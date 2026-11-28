@@ -1,12 +1,10 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { useLabMode } from "@/components/mode-context";
 import CodeSnippet from "@/components/CodeSnippet";
 import { Activity, RefreshCw } from "lucide-react";
 
 export default function TokenizePage() {
-  const { mode } = useLabMode();
   const [text, setText] = useState("ትላንትና ማታ ወደ መርካቶ ሄዶ ነበረ። የአዲስ አበባ ከተማ እጅግ ትልቅ ነው።");
   const [sentences, setSentences] = useState<string[]>([]);
   const [words, setWords] = useState<string[]>([]);
@@ -34,10 +32,8 @@ export default function TokenizePage() {
   };
 
   useEffect(() => {
-    if (mode === "academic") {
-      performTokenization(text);
-    }
-  }, [text, mode]);
+    performTokenization(text);
+  }, [text]);
 
   const codeSnippet = `// Segment Words Functional API
 import { sentenceTokenize } from '@fidel-tools/core';

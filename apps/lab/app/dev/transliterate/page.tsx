@@ -1,13 +1,11 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import { useLabMode } from "@/components/mode-context";
 import CodeSnippet from "@/components/CodeSnippet";
 import GeezCharMap from "@/components/GeezCharMap";
 import { Keyboard, ArrowRightLeft, RefreshCw } from "lucide-react";
 
 export default function TransliteratePage() {
-  const { mode } = useLabMode();
   const [text, setText] = useState("ሰላም ጤና ይስጥልኝ።");
   const [result, setResult] = useState("");
   const [direction, setDirection] = useState<"to-sera" | "to-geez">("to-sera");
@@ -42,16 +40,14 @@ export default function TransliteratePage() {
   };
 
   useEffect(() => {
-    if (mode === "academic") {
-      if (debounceRef.current) clearTimeout(debounceRef.current);
-      debounceRef.current = setTimeout(() => {
-        runTransliteration(text, direction);
-      }, 450);
-    }
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => {
+      runTransliteration(text, direction);
+    }, 450);
     return () => {
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };
-  }, [text, direction, mode]);
+  }, [text, direction]);
 
   const toggleDirection = () => {
     const newDir = direction === "to-sera" ? "to-geez" : "to-sera";

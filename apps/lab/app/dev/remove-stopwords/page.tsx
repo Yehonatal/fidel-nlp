@@ -1,12 +1,10 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { useLabMode } from "@/components/mode-context";
 import CodeSnippet from "@/components/CodeSnippet";
 import { X, RefreshCw } from "lucide-react";
 
 export default function RemoveStopwordsPage() {
-  const { mode } = useLabMode();
   const [text, setText] = useState("እሱ እና ጓደኞቹ በከተማው ውስጥ ወደሚገኘው ትልቅ ት/ቤት አብረው ሄዱ።");
   const [cleanText, setCleanText] = useState("");
   const [loading, setLoading] = useState(false);
@@ -30,10 +28,8 @@ export default function RemoveStopwordsPage() {
   };
 
   useEffect(() => {
-    if (mode === "academic") {
-      runStopwords(text);
-    }
-  }, [text, mode]);
+    runStopwords(text);
+  }, [text]);
 
   const codeSnippet = `// Stopword Removal API Call
 const res = await fetch('/api/remove-stopwords', {

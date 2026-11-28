@@ -5,7 +5,6 @@ import { prettyJSON } from "hono/pretty-json";
 import { serve } from "@hono/node-server";
 import notifyRouter from "./routes/notify.js";
 import nlpRouter from "./routes/nlp.js";
-import puzzleRouter from "./routes/puzzle.js";
 import authRouter from "./routes/auth.js";
 import { initDb } from "./db.js";
 import { globalIpLimiter } from "./middleware/rateLimiter.js";
@@ -33,7 +32,6 @@ app.use("*", prettyJSON());
 // Mount active sub-routers
 app.route("/api/v1/notify", notifyRouter);
 app.route("/notify", notifyRouter); // Direct mount fallback for frontend subscriber form
-app.route("/api/v1/nlp/puzzle", puzzleRouter);
 app.route("/api/v1/nlp", nlpRouter);
 app.route("/api/v1/auth", authRouter);
 

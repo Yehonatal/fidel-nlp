@@ -1,12 +1,10 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { useLabMode } from "@/components/mode-context";
 import CodeSnippet from "@/components/CodeSnippet";
 import { BarChart3, RefreshCw } from "lucide-react";
 
 export default function LexicalAnalyzePage() {
-  const { mode } = useLabMode();
   const [text, setText] = useState("ት/ቤት መሄድ ግዴታ ነው። አ.አ 2015 ዓ.ም ተመሰረተ። መ/ቤት ተዘጋ።");
   const [resultText, setResultText] = useState("");
   const [loading, setLoading] = useState(false);
@@ -30,10 +28,8 @@ export default function LexicalAnalyzePage() {
   };
 
   useEffect(() => {
-    if (mode === "academic") {
-      runLexicalAnalyze(text);
-    }
-  }, [mode]);
+    runLexicalAnalyze(text);
+  }, []);
 
   const codeSnippet = `// Lexical Abbreviation Expansion API Call
 const res = await fetch('/api/lexical-analyze', {

@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   },
 };
 
-import { ModeProvider } from "@/components/mode-context";
+import { AuthGateProvider } from "@/components/auth-gate";
 
 export default function RootLayout({
   children,
@@ -68,9 +68,9 @@ export default function RootLayout({
 
         <div className="relative z-10 w-full min-h-screen flex flex-col">
           <AOSProvider>
-            <ModeProvider>
+            <AuthGateProvider>
               <LabShell>{children}</LabShell>
-            </ModeProvider>
+            </AuthGateProvider>
           </AOSProvider>
         </div>
       </body>

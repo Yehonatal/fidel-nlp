@@ -1,13 +1,11 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { useLabMode } from "@/components/mode-context";
 import CodeSnippet from "@/components/CodeSnippet";
 import TokenBadge from "@/components/TokenBadge";
 import { Search, Plus, RefreshCw, Trash2 } from "lucide-react";
 
 export default function SearchPage() {
-  const { mode } = useLabMode();
   const [query, setQuery] = useState("ሐኪም");
   const [docs, setDocs] = useState([
     { id: "doc-1", content: "የሀገሪቱ ሐኪሞች በሙሉ በሆስፒታሉ ውስጥ ይሰበሰባሉ።" },
@@ -55,10 +53,8 @@ export default function SearchPage() {
   };
 
   useEffect(() => {
-    if (mode === "academic") {
-      performSearch(query);
-    }
-  }, [docs, mode]);
+    performSearch(query);
+  }, [docs]);
 
   const handleAddDocument = (e: React.FormEvent) => {
     e.preventDefault();

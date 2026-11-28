@@ -1,12 +1,10 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { useLabMode } from "@/components/mode-context";
 import CodeSnippet from "@/components/CodeSnippet";
 import { Compass, RefreshCw } from "lucide-react";
 
 export default function StemPage() {
-  const { mode } = useLabMode();
   const [inputText, setInputText] = useState("ልጆች ቤቶቻቸውን ትምህርታቸውን እና ነገሮችን ይወዳሉ።");
   const [stemmedList, setStemmedList] = useState<Array<{ word: string; stem: string }>>([]);
   const [loading, setLoading] = useState(false);
@@ -37,10 +35,8 @@ export default function StemPage() {
   };
 
   useEffect(() => {
-    if (mode === "academic") {
-      runStem(inputText);
-    }
-  }, [mode]);
+    runStem(inputText);
+  }, []);
 
   const codeSnippet = `// Light Stemmer integration snippet
 const res = await fetch('/api/stem', {

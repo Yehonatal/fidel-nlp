@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import { useLabMode } from "@/components/mode-context";
 import CodeSnippet from "@/components/CodeSnippet";
 import PipelineVisualizer from "@/components/PipelineVisualizer";
 import {
@@ -108,7 +107,6 @@ const PRESETS = [
 ];
 
 export default function PipelinePage() {
-    const { mode } = useLabMode();
     const [text, setText] = useState(
         "የገንዘብ ሚኒስቴር ምክр ቤተ ከሃያ ዓመታት በፊት ያወጣውን የ ተጨማሪ እሴት ታክስ ቫት አዋጅን የሚተካ ረቂቅ ተዘጋጀ። ት/ቤት እና መስሪያ ቤት",
     );
@@ -150,12 +148,10 @@ export default function PipelinePage() {
     };
 
     useEffect(() => {
-        if (mode === "academic") {
-            runPipeline(text);
-        }
-    }, [mode, text]);
+        runPipeline(text);
+    }, [text]);
 
-    // ── ACADEMIC MODE: CONSOLE RUNNER ──────────────────────────────────────
+    // ── CONSOLE RUNNER ─────────────────────────────────────────────────────
     const codeSnippet = `import { Pipeline } from '@fidel-tools/core';
 import amPack from '@fidel-tools/lang-am';
 

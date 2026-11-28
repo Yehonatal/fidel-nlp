@@ -1,13 +1,11 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import { useLabMode } from "@/components/mode-context";
 import CodeSnippet from "@/components/CodeSnippet";
 import DiffHighlighter from "@/components/DiffHighlighter";
 import { Type, RefreshCw } from "lucide-react";
 
 export default function NormalizePage() {
-  const { mode } = useLabMode();
   const [rawText, setRawText] = useState("ሐኪሙ ኀይሉ ትላንትና ሠላምታ ሰጥቶን ወደ ት/ቤት ሄደ።");
   const [normalizedText, setNormalizedText] = useState("");
   const [loading, setLoading] = useState(false);
@@ -37,16 +35,14 @@ export default function NormalizePage() {
   };
 
   useEffect(() => {
-    if (mode === "academic") {
-      if (debounceRef.current) clearTimeout(debounceRef.current);
-      debounceRef.current = setTimeout(() => {
-        performNormalization(rawText);
-      }, 450);
-    }
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => {
+      performNormalization(rawText);
+    }, 450);
     return () => {
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };
-  }, [rawText, mode]);
+  }, [rawText]);
 
   const codeSnippet = `// Live Input Handler Example
 const handleInputChange = async (val: string) => {

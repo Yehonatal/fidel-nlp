@@ -1,45 +1,9 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect } from "react";
-import { useSearchParams, useRouter, usePathname } from "next/navigation";
+import React, { useState, useEffect } from "react";
 import { Lock, Key, ShieldAlert, Eye, EyeOff } from "lucide-react";
-import FidelLoader from "./FidelLoader";
 
-export type LabMode = "academic" | "fun";
-
-interface ModeContextType {
-  mode: LabMode;
-  toggleMode: () => void;
-  setMode: (mode: LabMode) => void;
-  isInitialized: boolean;
-}
-
-const ModeContext = createContext<ModeContextType | undefined>(undefined);
-
-function ModeTransitionLoader({ progress, targetMode }: { progress: number; targetMode: LabMode | null }) {
-  if (!targetMode) return null;
-
-  const mode = targetMode === "fun" ? "fun" : "academic";
-  const message = mode === "fun" ? "Compiling linguistic maps..." : "Initializing developer session...";
-
-  return (
-    <FidelLoader 
-      layout="page" 
-      mode={mode} 
-      progress={progress} 
-      message={message} 
-    />
-  );
-}
-
-function ModeProviderInner({ children }: { children: React.ReactNode }) {
-  const [mode, setModeState] = useState<LabMode>("academic");
-  const [isInitialized, setIsInitialized] = useState(false);
-  const [isTransitioning, setIsTransitioning] = useState(false);
-  const [transitionProgress, setTransitionProgress] = useState(0);
-  const [targetMode, setTargetMode] = useState<LabMode | null>(null);
-  
-  // Gate Security State
+export function AuthGateProvider({ children }: { children: React.ReactNode }) {
   const [isUnlocked, setIsUnlocked] = useState<boolean | null>(null);
   const [inputPasskey, setInputPasskey] = useState("");
   const [inputPassphrase, setInputPassphrase] = useState("");
@@ -48,11 +12,6 @@ function ModeProviderInner({ children }: { children: React.ReactNode }) {
   const [isVerifying, setIsVerifying] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
 
-  const searchParams = useSearchParams();
-  const router = useRouter();
-  const pathname = usePathname();
-
-  // Intercept window.fetch to inject secret passkey + passphrase headers on client side
   useEffect(() => {
     if (typeof window === "undefined") return;
 
@@ -70,7 +29,6 @@ function ModeProviderInner({ children }: { children: React.ReactNode }) {
         targetUrl = input.url;
       }
 
-      // Automatically append headers on calls pointing to local proxy route
       if (pk && pp && (targetUrl.startsWith("/api/") || targetUrl.includes("/api/"))) {
         const newInit = { ...init };
         const headersObj = new Headers(newInit.headers || {});
@@ -83,7 +41,6 @@ function ModeProviderInner({ children }: { children: React.ReactNode }) {
       return originalFetch(input, init);
     };
 
-    // Check credentials inside sessionStorage
     const savedPk = sessionStorage.getItem("fidel-passkey");
     const savedPp = sessionStorage.getItem("fidel-passphrase");
 
@@ -93,67 +50,6 @@ function ModeProviderInner({ children }: { children: React.ReactNode }) {
       setIsUnlocked(false);
     }
   }, []);
-
-  // Load mode from localStorage or URL on mount
-  useEffect(() => {
-    const savedMode = localStorage.getItem("fidel-lab-mode") as LabMode | null;
-    const urlMode = searchParams.get("mode") as LabMode | null;
-
-    let initialMode: LabMode = "academic";
-
-    if (urlMode === "fun" || urlMode === "academic") {
-      initialMode = urlMode;
-    } else if (savedMode === "fun" || savedMode === "academic") {
-      initialMode = savedMode;
-    }
-
-    setModeState(initialMode);
-    localStorage.setItem("fidel-lab-mode", initialMode);
-    setIsInitialized(true);
-  }, [searchParams]);
-
-  const setMode = (newMode: LabMode) => {
-    if (newMode === mode && pathname !== "/") return;
-
-    // Trigger transition loader
-    setTargetMode(newMode);
-    setIsTransitioning(true);
-    setTransitionProgress(0);
-
-    const duration = 1400; // Fast and dramatic
-    const intervalTime = 25;
-    const step = 100 / (duration / intervalTime);
-    let currentProgress = 0;
-
-    const timer = setInterval(() => {
-      currentProgress += step;
-      if (currentProgress >= 100) {
-        clearInterval(timer);
-        setTransitionProgress(100);
-        
-        // Complete transition
-        setModeState(newMode);
-        localStorage.setItem("fidel-lab-mode", newMode);
-        
-        if (newMode === "fun") {
-          router.push("/puzzle");
-        } else {
-          router.push("/dev");
-        }
-        
-        setTimeout(() => {
-          setIsTransitioning(false);
-          setTargetMode(null);
-        }, 350);
-      } else {
-        setTransitionProgress(currentProgress);
-      }
-    }, intervalTime);
-  };
-
-  const toggleMode = () => {
-    setMode(mode === "academic" ? "fun" : "academic");
-  };
 
   const handleUnlockSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -166,7 +62,6 @@ function ModeProviderInner({ children }: { children: React.ReactNode }) {
     setErrorMsg("");
 
     try {
-      // Exchange credentials for cookies and access token via our Next.js Route Handler
       const res = await fetch("/api/auth/token", {
         method: "POST",
         headers: {
@@ -186,7 +81,7 @@ function ModeProviderInner({ children }: { children: React.ReactNode }) {
         const json = await res.json().catch(() => ({}));
         setErrorMsg(json.message || json.error || "Invalid passkey or passphrase. Access denied.");
       }
-    } catch (err) {
+    } catch {
       setErrorMsg("Failed to verify access. Ensure the API server is listening.");
     } finally {
       setIsVerifying(false);
@@ -194,15 +89,15 @@ function ModeProviderInner({ children }: { children: React.ReactNode }) {
   };
 
   if (isUnlocked === null) {
-    return null; // Prevent SSR Hydration Mismatch Flashes
+    return null;
   }
 
-  // Render Gate Lock screen if unauthorized
   if (!isUnlocked) {
     return (
       <div className="fixed inset-0 z-[150000] bg-zinc-950 flex items-center justify-center font-sans overflow-y-auto px-4 py-8">
-        <style dangerouslySetInnerHTML={{
-          __html: `
+        <style
+          dangerouslySetInnerHTML={{
+            __html: `
             @keyframes scanline {
               0% { transform: translateY(-100%); }
               100% { transform: translateY(100%); }
@@ -214,8 +109,9 @@ function ModeProviderInner({ children }: { children: React.ReactNode }) {
               animation: scanline 8s linear infinite;
               pointer-events: none;
             }
-          `
-        }} />
+          `,
+          }}
+        />
         <div className="scanline-effect" />
 
         <div className="max-w-md w-full rounded-2xl border border-zinc-800 bg-zinc-900/60 backdrop-blur-xl p-8 shadow-2xl relative">
@@ -226,19 +122,16 @@ function ModeProviderInner({ children }: { children: React.ReactNode }) {
 
             <div className="space-y-1">
               <div className="flex items-center justify-center gap-1.5 leading-none select-none">
-                <span className="font-loga text-2xl font-light text-white">
-                  ፊደል
-                </span>
-                <span className="font-sans font-semibold text-zinc-400 text-sm mt-1">
-                  LAB
-                </span>
+                <span className="font-loga text-2xl font-light text-white">ፊደል</span>
+                <span className="font-sans font-semibold text-zinc-400 text-sm mt-1">LAB</span>
               </div>
               <p className="text-[11px] font-bold font-mono tracking-widest text-zinc-550 uppercase">
                 API GATEWAY SECURITY LOCK
               </p>
             </div>
             <p className="text-xs text-zinc-400 max-w-xs leading-relaxed">
-              This sandbox accesses high-performance natural language models. Please enter your credentials to activate your terminal session.
+              This sandbox accesses high-performance natural language models. Please enter your
+              credentials to activate your terminal session.
             </p>
           </div>
 
@@ -314,7 +207,6 @@ function ModeProviderInner({ children }: { children: React.ReactNode }) {
             </a>
           </div>
 
-          {/* Console footer logs */}
           <div className="mt-8 border-t border-zinc-850 pt-4 flex flex-col gap-1 text-[8px] font-mono text-zinc-600">
             <div>[SYS] SYSTEM ENCRYPTION KEY VALIDATION: ACTIVE</div>
             <div>[SYS] SESSION STATUS: WAITING FOR TOKEN RESPONSE</div>
@@ -324,28 +216,5 @@ function ModeProviderInner({ children }: { children: React.ReactNode }) {
     );
   }
 
-  return (
-    <ModeContext.Provider value={{ mode, toggleMode, setMode, isInitialized }}>
-      {isTransitioning && (
-        <ModeTransitionLoader progress={transitionProgress} targetMode={targetMode} />
-      )}
-      {children}
-    </ModeContext.Provider>
-  );
-}
-
-export function ModeProvider({ children }: { children: React.ReactNode }) {
-  return (
-    <React.Suspense fallback={null}>
-      <ModeProviderInner>{children}</ModeProviderInner>
-    </React.Suspense>
-  );
-}
-
-export function useLabMode() {
-  const context = useContext(ModeContext);
-  if (context === undefined) {
-    throw new Error("useLabMode must be used within a ModeProvider");
-  }
-  return context;
+  return <>{children}</>;
 }

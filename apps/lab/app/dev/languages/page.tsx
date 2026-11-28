@@ -1,12 +1,10 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { useLabMode } from "@/components/mode-context";
 import CodeSnippet from "@/components/CodeSnippet";
 import { BookOpen, RefreshCw } from "lucide-react";
 
 export default function LanguagesPage() {
-  const { mode } = useLabMode();
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState<any>(null);
 

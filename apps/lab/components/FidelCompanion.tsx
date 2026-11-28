@@ -32,14 +32,14 @@ const PAGE_CONTEXTS: Record<
     "/": {
         name: "Overview Dashboard",
         greeting:
-            "ሰላም! Welcome to the Fidel NLP Lab overview dashboard. How can I help you get started?",
-        question: "How do I choose between Academic and Arcade modes?",
-        answer: "You can toggle the workspace mode at any time using the console/joystick icon in the top header, or select it on this landing dashboard card!",
+            "ሰላም! Welcome to the Fidel NLP Lab developer console. How can I help you get started?",
+        question: "What can I test in the Fidel NLP Lab?",
+        answer: "You can inspect every stage of the Amharic NLP pipeline—normalization, tokenization, stopword removal, stemming, transliteration, lexical analysis, and search indexing.",
     },
     "/dev/languages": {
         name: "Supported Languages Tool",
         greeting:
-            "ሰላም! You are on the languages page. Ready to choose your linguist warrior class?",
+            "ሰላም! You are on the languages page. Inspect supported locales and language pack metadata here.",
         question: "What language parameters are returned by the API?",
         answer: "The API returns supported locales and the language metadata needed by the lab tools.",
     },
@@ -74,27 +74,27 @@ const PAGE_CONTEXTS: Record<
     "/dev/stem": {
         name: "Morphological Stemmer Tool",
         greeting:
-            "ሰላም! You are in the Stem Sprint arena. Let's find some word bases.",
+            "ሰላም! You are on the Stemmer tool. Let's inspect root extraction and affix stripping.",
         question: "How does light stemming work?",
         answer: "It reduces inflected forms to a lighter root form for search and analysis.",
     },
     "/dev/transliterate": {
         name: "Transliteration Tool",
         greeting:
-            "ሰላም! Converting Ge'ez Unicode to ASCII SERA? Ready for the typing rush?",
+            "ሰላም! Converting Ge'ez Unicode to ASCII SERA? Test bidirectional transliteration here.",
         question: "What keyboard mapping scheme is used?",
         answer: "The lab uses a phonetic transliteration scheme to convert between Ge'ez script and ASCII representations.",
     },
     "/dev/lexical-analyze": {
         name: "Lexical Expansion Tool",
-        greeting: "ሰላም! Expanding abbreviations? Let's bust some contractions.",
+        greeting: "ሰላም! Expanding abbreviations and stripping punctuation.",
         question: "How does abbreviation expansion work?",
         answer: "It expands shortened forms into their fuller dictionary equivalents before later processing steps.",
     },
     "/dev/search": {
         name: "Full-Text Search Engine",
         greeting:
-            "ሰላም! Prepared for the index card-showdown? Let's query the corpus.",
+            "ሰላም! Test document indexing and TF-IDF relevance ranking over the corpus.",
         question: "How does search rank results?",
         answer: "It builds an inverted index and scores matches using relevance ranking over the indexed corpus.",
     },

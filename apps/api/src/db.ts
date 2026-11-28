@@ -118,19 +118,6 @@ export async function initDb() {
       "CREATE INDEX IF NOT EXISTS usage_logs_created_at_idx ON usage_logs (created_at);",
     );
 
-    // Create daily_puzzles table
-    await client.query(`
-      CREATE TABLE IF NOT EXISTS daily_puzzles (
-        id SERIAL PRIMARY KEY,
-        puzzle_id TEXT NOT NULL,
-        date DATE NOT NULL,
-        payload JSONB NOT NULL,
-        day_number INTEGER NOT NULL,
-        created_at TIMESTAMPTZ DEFAULT NOW(),
-        UNIQUE (puzzle_id, date)
-      );
-    `);
-
     const isProd = process.env.NODE_ENV === "production";
 
     if (!isProd) {
