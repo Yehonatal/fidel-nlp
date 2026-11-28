@@ -9,7 +9,7 @@ on:
 jobs:
   publish-npm:
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
     steps:
     - uses: actions/checkout@v4
 
@@ -33,22 +33,57 @@ jobs:
 
     - name: Publish to NPM
       run: |
-        cd packages/core-native
-        VERSION=$(node -p "require('./package.json').version")
-        if ! npm info @fidel-tools/core-native@$VERSION >/dev/null 2>&1; then
-          npm publish --access public
-        else
-          echo "@fidel-tools/core-native@$VERSION is already published"
-        fi
-        cd ../..
-        pnpm --filter @fidel-tools/core publish --no-git-checks
-        pnpm --filter @fidel-tools/lang-am publish --no-git-checks
-        pnpm --filter @fidel-tools/validate-pack publish --no-git-checks
+        publish_if_new() {
+          local dir="$1"
+          local pkg="$2"
+          local version
+          version=$(node -p "require('./${dir}/package.json').version")
+          if ! npm info "${pkg}@${version}" >/dev/null 2>&1; then
+            echo "Publishing ${pkg}@${version}..."
+            if [ "$dir" = "packages/core-native" ]; then
+              (cd "$dir" && npm publish --access public)
+            else
+              pnpm --filter "$pkg" publish --no-git-checks
+            fi
+          else
+            echo "${pkg}@${version} is already published, skipping."
+          fi
+        }
+
+        publish_if_new "packages/core-native" "@fidel-tools/core-native"
+        publish_if_new "packages/core" "@fidel-tools/core"
+        publish_if_new "packages/lang-am" "@fidel-tools/lang-am"
+        publish_if_new "packages/validate-pack" "@fidel-tools/validate-pack"
       env:
         NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
+  check-pypi:
+    name: Check if PyPI version is already published
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    outputs:
+      should_publish: ${{ steps.check.outputs.should_publish }}
+      version: ${{ steps.check.outputs.version }}
+    steps:
+    - uses: actions/checkout@v4
+    - name: Check PyPI release status
+      id: check
+      run: |
+        VERSION=$(python3 -c 'import tomllib; print(tomllib.load(open("packages/py-fidel-tools/pyproject.toml", "rb"))["project"]["version"])')
+        echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+        STATUS=$(curl -s -o /dev/null -w "%{http_code}" "https://pypi.org/pypi/fidel-tools/${VERSION}/json")
+        if [ "$STATUS" = "200" ]; then
+          echo "fidel-tools==${VERSION} is already published on PyPI, skipping wheel build and upload."
+          echo "should_publish=false" >> "$GITHUB_OUTPUT"
+        else
+          echo "fidel-tools==${VERSION} not found on PyPI (HTTP ${STATUS}), will build and publish."
+          echo "should_publish=true" >> "$GITHUB_OUTPUT"
+        fi
+
   build-wheels:
     name: Build wheels on ${{ matrix.platform.os }} (${{ matrix.platform.target }})
+    needs: [ check-pypi ]
+    if: needs.check-pypi.outputs.should_publish == 'true'
     runs-on: ${{ matrix.platform.os }}
     strategy:
       matrix:
@@ -85,8 +120,8 @@ jobs:
   publish-pypi:
     name: Publish Python wheels to PyPI
     runs-on: ubuntu-latest
-    needs: [ build-wheels ]
-    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    needs: [ check-pypi, build-wheels ]
+    if: needs.check-pypi.outputs.should_publish == 'true' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch')
     permissions:
       id-token: write
     steps:
@@ -100,4 +135,3 @@ jobs:
         with:
           packages-dir: dist
           skip-existing: true
-

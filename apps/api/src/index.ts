@@ -40,7 +40,7 @@ app.get("/", (c) => {
   return c.json({
     name: "fidel-tools-api",
     description: "ፊደል (Fidel) Tools is a developer-first suite of high-performance natural language processing APIs built specifically for Ethiopic languages.",
-    version: "0.1.9",
+    version: "0.1.10",
     status: "operational",
     documentation: "/docs",
     endpoints: {

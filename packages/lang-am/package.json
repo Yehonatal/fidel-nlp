@@ -1,6 +1,6 @@
 {
   "name": "@fidel-tools/lang-am",
-  "version": "0.1.9",
+  "version": "0.1.10",
   "description": "Amharic language pack for Fidel Tools",
   "type": "module",
   "main": "dist/index.js",
