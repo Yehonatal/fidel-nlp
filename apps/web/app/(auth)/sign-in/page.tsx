@@ -76,7 +76,7 @@ export default function SignInPage() {
           {/* Logo representation on mobile */}
           <div className="text-center md:hidden mb-8">
             <Link href="/" className="inline-flex items-center gap-2 group">
-              <span className="font-loga text-4xl font-light text-slate-800 dark:text-zinc-150 select-none">
+              <span className="font-loga text-4xl font-light text-slate-800 dark:text-zinc-100 select-none">
                 ፊደል
               </span>
               <span className="text-xs font-bold tracking-wider text-slate-400 dark:text-zinc-500 uppercase mt-2 font-mono">

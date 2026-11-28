@@ -10,6 +10,9 @@ jobs:
   publish-npm:
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    permissions:
+      contents: read
+      id-token: write
     steps:
     - uses: actions/checkout@v4
 
@@ -33,10 +36,36 @@ jobs:
 
     - name: Publish to NPM
       run: |
-        publish_if_new() {
-          local dir="$1"
-          local pkg="$2"
-          local version
+        PACKAGES=(
+          "packages/core-native:@fidel-tools/core-native"
+          "packages/core:@fidel-tools/core"
+          "packages/lang-am:@fidel-tools/lang-am"
+          "packages/validate-pack:@fidel-tools/validate-pack"
+        )
+
+        NEEDS_PUBLISH=false
+        for entry in "${PACKAGES[@]}"; do
+          dir="${entry%%:*}"
+          pkg="${entry#*:}"
+          version=$(node -p "require('./${dir}/package.json').version")
+          if ! npm info "${pkg}@${version}" >/dev/null 2>&1; then
+            NEEDS_PUBLISH=true
+          fi
+        done
+
+        if [ "$NEEDS_PUBLISH" = "false" ]; then
+          echo "All npm packages are already up to date, skipping."
+          exit 0
+        fi
+
+        if [ -z "${NODE_AUTH_TOKEN:-}" ] || ! npm whoami >/dev/null 2>&1; then
+          echo "::error::npm authentication failed (npm returns E404 on PUT when the token is missing, expired, revoked, or lacks Read+Write scope). Refresh secrets.NPM_TOKEN in GitHub Repository Settings -> Secrets and variables -> Actions with a Granular Access Token (Read & Write on @fidel-tools + Bypass 2FA), npm classic tokens / >90-day tokens expire automatically."
+          exit 1
+        fi
+
+        for entry in "${PACKAGES[@]}"; do
+          dir="${entry%%:*}"
+          pkg="${entry#*:}"
           version=$(node -p "require('./${dir}/package.json').version")
           if ! npm info "${pkg}@${version}" >/dev/null 2>&1; then
             echo "Publishing ${pkg}@${version}..."
@@ -48,12 +77,7 @@ jobs:
           else
             echo "${pkg}@${version} is already published, skipping."
           fi
-        }
-
-        publish_if_new "packages/core-native" "@fidel-tools/core-native"
-        publish_if_new "packages/core" "@fidel-tools/core"
-        publish_if_new "packages/lang-am" "@fidel-tools/lang-am"
-        publish_if_new "packages/validate-pack" "@fidel-tools/validate-pack"
+        done
       env:
         NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 

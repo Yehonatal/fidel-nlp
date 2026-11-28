@@ -326,16 +326,12 @@ print(response.json())`;
             {/* Overview Header */}
             <div className="space-y-3 pb-5 border-b border-slate-200/50 dark:border-zinc-900">
               <h1 className="text-3xl font-light text-zinc-900 dark:text-white tracking-tight flex items-center gap-2">
-                <span className="font-loga text-3xl font-light mr-4">ፊደል</span>
                 <span className="font-sans font-bold text-2xl text-zinc-900 dark:text-white">
-                  (Fidel) Tools API Reference
+                  ፊደል (Fidel) Tools API Reference
                 </span>
               </h1>
-              <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed max-w-3xl font-medium">
-                <span className="font-loga font-light text-[15px] mr-3">ፊደል</span>
-                <span className="font-sans">
-                  (Fidel) Tools is a developer-first suite of high-performance natural language processing APIs built specifically for Ethiopic languages. This reference provides interactive documentation for our production-grade NLP preprocessing endpoints.
-                </span>
+              <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed max-w-3xl font-medium font-sans">
+                ፊደል (Fidel) Tools is a developer-first suite of high-performance natural language processing APIs built specifically for Ethiopic languages. This reference provides interactive documentation for our production-grade NLP preprocessing endpoints.
               </p>
             </div>
 

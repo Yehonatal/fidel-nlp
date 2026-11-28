@@ -102,7 +102,7 @@ export default function PlaygroundClient() {
 
   useEffect(() => {
     setRunLogs([
-      `[sys] Fidel NLP Engine version 0.1.6 initialized.`,
+      `[sys] Fidel NLP Engine version 0.1.10 initialized.`,
       `[sys] Ready. Select a file from the explorer to run.`,
     ]);
   }, [activeFile]);
@@ -178,7 +178,7 @@ const normalized = nlp.lexAnalyze("ት/ቤት እና መስሪያ ቤት");
             .filter(Boolean)
             .map((w) => nlp.stem(w)),
         },
-        languagePack: "amharic-v0.1.6",
+        languagePack: "amharic-v0.1.10",
         env: "sandbox-local",
       },
       null,

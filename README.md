@@ -37,10 +37,10 @@ Fidel Tools is managed as a monorepo workspace. Check the individual package dir
 
 | Package | Description | Version | Changelog |
 | :--- | :--- | :--- | :--- |
-| [`@fidel-tools/core`](./packages/core) | Core processing pipeline and NLP engine | `0.1.9` | [Changelog](./packages/core/CHANGELOG.md) |
-| [`@fidel-tools/lang-am`](./packages/lang-am) | Amharic language pack & schema configurations | `0.1.9` | [Changelog](./packages/lang-am/CHANGELOG.md) |
-| [`@fidel-tools/validate-pack`](./packages/validate-pack) | CLI tool to validate & fix language packs | `0.1.9` | [Changelog](./packages/validate-pack/CHANGELOG.md) |
-| [`fidel-tools` (Python)](./packages/py-fidel-tools) | Python bindings for the core native Rust engine | `0.1.9` | [README](./packages/py-fidel-tools/README.md) |
+| [`@fidel-tools/core`](./packages/core) | Core processing pipeline and NLP engine | `0.1.10` | [Changelog](./packages/core/CHANGELOG.md) |
+| [`@fidel-tools/lang-am`](./packages/lang-am) | Amharic language pack & schema configurations | `0.1.10` | [Changelog](./packages/lang-am/CHANGELOG.md) |
+| [`@fidel-tools/validate-pack`](./packages/validate-pack) | CLI tool to validate & fix language packs | `0.1.10` | [Changelog](./packages/validate-pack/CHANGELOG.md) |
+| [`fidel-tools` (Python)](./packages/py-fidel-tools) | Python bindings for the core native Rust engine | `0.1.10` | [README](./packages/py-fidel-tools/README.md) |
 
 ---
 
@@ -115,9 +115,9 @@ Benchmarks evaluated on standard medium-length paragraphs (~200 characters):
 
 | Environment | Language / Tech | Throughput | Average Latency | Speedup |
 | :--- | :--- | :--- | :--- | :--- |
-| **Python Package** | Python + PyO3 Native | ~117,000 ops/s | ~8.50 μs | **1.70x** (Fastest) |
-| **WASM Engine** | Node.js + WebAssembly | ~93,000 ops/s | ~10.75 μs | **1.35x** |
-| **JS Fallback** | Pure JavaScript | ~69,000 ops/s | ~14.50 μs | Baseline (1.00x) |
+| **Python Package** | Python + PyO3 Native | ~82,700 ops/s | ~12.09 μs | **2.46x** (Fastest) |
+| **WASM Engine** | Node.js + WebAssembly | ~42,300 ops/s | ~18.83 μs | **1.26x** |
+| **JS Fallback** | Pure JavaScript | ~33,600 ops/s | ~27.25 μs | Baseline (1.00x) |
 
 *For complete performance percentiles (p50, p95, p99), category breakdowns, and linguistic accuracy benchmarks, please refer to the detailed [BENCHMARKS.md](BENCHMARKS.md) report.*
 

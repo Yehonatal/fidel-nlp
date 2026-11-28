@@ -60,14 +60,14 @@ export default function HomePage() {
 
   const getLabelClass = (ops: number) => {
     return ops === maxOps
-      ? "text-[10px] font-mono text-emerald-555 uppercase font-bold"
-      : "text-[10px] font-mono text-zinc-550 dark:text-zinc-500 uppercase font-bold";
+      ? "text-[10px] font-mono text-emerald-500 uppercase font-bold"
+      : "text-[10px] font-mono text-zinc-500 dark:text-zinc-500 uppercase font-bold";
   };
 
   const getValueClass = (ops: number) => {
     return ops === maxOps
-      ? "text-2xl font-extrabold text-emerald-555 font-mono"
-      : "text-2xl font-extrabold text-zinc-850 dark:text-zinc-200 font-mono";
+      ? "text-2xl font-extrabold text-emerald-500 font-mono"
+      : "text-2xl font-extrabold text-zinc-800 dark:text-zinc-200 font-mono";
   };
 
   const getBarColor = (ops: number) => {
@@ -96,7 +96,7 @@ export default function HomePage() {
         <div className="lg:w-[50%] space-y-6" data-aos="fade-right">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-slate-200 bg-slate-100 dark:border-zinc-800 dark:bg-zinc-900/50 text-[10px] font-bold font-mono tracking-wider text-slate-800 dark:text-zinc-400 uppercase">
             <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse"></span>
-            Introducing Fidel Tools Console v0.1.6
+            Introducing Fidel Tools Console v0.1.10
           </div>
           <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-[1.05] font-sans">
             The most comprehensive Ethiopic NLP toolkit
@@ -104,7 +104,7 @@ export default function HomePage() {
           <p className="text-sm sm:text-base font-semibold text-slate-600 dark:text-zinc-400 leading-relaxed max-w-xl font-sans">
             Fully composable, local-first rule stemmers, lexical normalizers, tokenizers, and
             loss-free ASCII transliteration. Powered by a high-performance Rust core with WASM and
-            native Python bindings, running up to 35% faster than pure JavaScript implementations.
+            native Python bindings, running up to 47% faster than pure JavaScript implementations.
           </p>
           <div className="flex flex-wrap gap-3 pt-2">
             {session ? (
@@ -190,7 +190,7 @@ export default function HomePage() {
             </div>
 
             {/* Snippet Code block */}
-            <div className="p-5 text-zinc-305 min-h-[160px] max-h-[200px] overflow-y-auto bg-[#0a0a0e] font-mono text-xs">
+            <div className="p-5 text-zinc-300 min-h-[160px] max-h-[200px] overflow-y-auto bg-[#0a0a0e] font-mono text-xs">
               <pre className="whitespace-pre-wrap leading-relaxed select-all">
                 <code>{codeSnippets[activeCodeTab]}</code>
               </pre>
@@ -211,7 +211,7 @@ export default function HomePage() {
           <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white font-sans">
             Interactive Execution Console
           </h2>
-          <p className="text-xs font-semibold text-slate-505 dark:text-zinc-400 leading-relaxed font-sans">
+          <p className="text-xs font-semibold text-slate-500 dark:text-zinc-400 leading-relaxed font-sans">
             Type custom words or sentences to watch the pipeline execute normalizers, filters, and
             morphological rules.
           </p>
@@ -314,7 +314,7 @@ export default function HomePage() {
               <span className="text-[10px] font-bold font-mono text-emerald-500 dark:text-emerald-400 uppercase tracking-wider block">
                 Targeted Business Value
               </span>
-              <p className="text-[11px] font-semibold text-slate-650 dark:text-zinc-400 leading-relaxed font-sans">
+              <p className="text-[11px] font-semibold text-slate-600 dark:text-zinc-400 leading-relaxed font-sans">
                 Power accurate search engine indexing (matching{" "}
                 <code className="font-mono bg-slate-100 dark:bg-zinc-900 px-1 py-0.5 rounded text-[10px]">
                   ልጆቻቸውን
@@ -337,7 +337,7 @@ export default function HomePage() {
               <h3 className="text-xs font-bold text-slate-800 dark:text-white font-sans">
                 Schema-First (JSON vs. Code)
               </h3>
-              <p className="text-[11px] text-slate-655 dark:text-zinc-400 leading-relaxed font-semibold font-sans">
+              <p className="text-[11px] text-slate-600 dark:text-zinc-400 leading-relaxed font-semibold font-sans">
                 In legacy systems, supporting a new regional language requires writing complex
                 Python parsing classes. In Fidel Tools, it's just a JSON configuration file.
                 Linguists define language specifications without coding, opening up rapid support
@@ -352,7 +352,7 @@ export default function HomePage() {
               <h3 className="text-xs font-bold text-slate-800 dark:text-white font-sans">
                 Normalization-First Pipeline
               </h3>
-              <p className="text-[11px] text-slate-655 dark:text-zinc-400 leading-relaxed font-semibold font-sans">
+              <p className="text-[11px] text-slate-600 dark:text-zinc-400 leading-relaxed font-semibold font-sans">
                 Orthographic ambiguity is the silent killer of Ethiopic text analysis. Fidel Tools
                 collapses spelling variations (e.g.{" "}
                 <code className="font-mono bg-slate-100 dark:bg-zinc-900 px-1 py-0.5 rounded text-[10px]">
@@ -370,7 +370,7 @@ export default function HomePage() {
               <h3 className="text-xs font-bold text-slate-800 dark:text-white font-sans">
                 Lightweight & Edge-Ready
               </h3>
-              <p className="text-[11px] text-slate-655 dark:text-zinc-400 leading-relaxed font-semibold font-sans">
+              <p className="text-[11px] text-slate-600 dark:text-zinc-400 leading-relaxed font-semibold font-sans">
                 No heavy neural networks or 500MB weights. The core rules engine is under{" "}
                 <code className="font-mono">250KB</code>. Run processing locally inside browser
                 packages, serverless functions, or edge runtimes with zero API network latency.
@@ -384,7 +384,7 @@ export default function HomePage() {
               <h3 className="text-xs font-bold text-slate-800 dark:text-white font-sans">
                 Shared Script Adapters
               </h3>
-              <p className="text-[11px] text-slate-655 dark:text-zinc-400 leading-relaxed font-semibold font-sans">
+              <p className="text-[11px] text-slate-600 dark:text-zinc-400 leading-relaxed font-semibold font-sans">
                 Instead of reinventing the wheel, the core engine abstracts script mechanics
                 (syllabary, unicode mappings) into a{" "}
                 <code className="font-mono bg-slate-100 dark:bg-zinc-900 px-1 py-0.5 rounded text-[10px]">
@@ -429,14 +429,14 @@ export default function HomePage() {
           {/* JS Fallback */}
           <div className={getCardClass(jsOps)}>
             {jsOps === maxOps && (
-              <div className="absolute right-4 top-4 bg-emerald-500/10 text-emerald-555 text-[8px] font-bold font-mono px-2 py-0.5 rounded-full border border-emerald-500/20">
+              <div className="absolute right-4 top-4 bg-emerald-500/10 text-emerald-500 text-[8px] font-bold font-mono px-2 py-0.5 rounded-full border border-emerald-500/20">
                 {maxSpeedup}x FASTEST
               </div>
             )}
             <div className="flex justify-between items-start">
               <span className={getLabelClass(jsOps)}>JavaScript Fallback</span>
               <span
-                className={`text-xs font-mono ${jsOps === maxOps ? "text-emerald-555" : "text-zinc-500"}`}
+                className={`text-xs font-mono ${jsOps === maxOps ? "text-emerald-500" : "text-zinc-500"}`}
               >
                 {speedData.medium.js.p50.toFixed(2)} μs
               </span>
@@ -458,14 +458,14 @@ export default function HomePage() {
           {/* WASM/Rust Engine */}
           <div className={getCardClass(wasmOps)}>
             {wasmOps === maxOps && (
-              <div className="absolute right-4 top-4 bg-emerald-500/10 text-emerald-555 text-[8px] font-bold font-mono px-2 py-0.5 rounded-full border border-emerald-500/20">
+              <div className="absolute right-4 top-4 bg-emerald-500/10 text-emerald-500 text-[8px] font-bold font-mono px-2 py-0.5 rounded-full border border-emerald-500/20">
                 {maxSpeedup}x FASTEST
               </div>
             )}
             <div className="flex justify-between items-start">
               <span className={getLabelClass(wasmOps)}>WASM/Rust Engine</span>
               <span
-                className={`text-xs font-mono ${wasmOps === maxOps ? "text-emerald-555" : "text-zinc-500"}`}
+                className={`text-xs font-mono ${wasmOps === maxOps ? "text-emerald-500" : "text-zinc-500"}`}
               >
                 {speedData.medium.wasm.p50.toFixed(2)} μs
               </span>
@@ -487,14 +487,14 @@ export default function HomePage() {
           {/* Python Package */}
           <div className={getCardClass(pyOps)}>
             {pyOps === maxOps && (
-              <div className="absolute right-4 top-4 bg-emerald-500/10 text-emerald-555 text-[8px] font-bold font-mono px-2 py-0.5 rounded-full border border-emerald-500/20">
+              <div className="absolute right-4 top-4 bg-emerald-500/10 text-emerald-500 text-[8px] font-bold font-mono px-2 py-0.5 rounded-full border border-emerald-500/20">
                 {maxSpeedup}x FASTEST
               </div>
             )}
             <div className="flex justify-between items-start">
               <span className={getLabelClass(pyOps)}>Python PyO3</span>
               <span
-                className={`text-xs font-mono ${pyOps === maxOps ? "text-emerald-555" : "text-zinc-500"}`}
+                className={`text-xs font-mono ${pyOps === maxOps ? "text-emerald-500" : "text-zinc-500"}`}
               >
                 {pySpeedData.medium.avg.toFixed(2)} μs
               </span>
@@ -504,7 +504,7 @@ export default function HomePage() {
                 {Math.round(pyOps).toLocaleString()}{" "}
                 <span className="text-xs text-zinc-500 font-sans">ops/s</span>
               </div>
-              <div className="h-2 rounded-full bg-slate-105 dark:bg-zinc-950 overflow-hidden">
+              <div className="h-2 rounded-full bg-slate-100 dark:bg-zinc-950 overflow-hidden">
                 <div
                   className={`h-full ${getBarColor(pyOps)} rounded-full`}
                   style={{ width: pyPercent }}

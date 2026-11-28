@@ -1,10 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
-import { 
+import { useState } from "react";
+import {
   Cpu,
   CheckCircle,
-  AlertTriangle,
   TrendingUp
 } from "lucide-react";
 
@@ -17,37 +16,37 @@ export default function DevHubPage() {
       title: "Short Sentences",
       size: "~15 characters",
       payload: "ሐኪም ኀይሉ ሄደ።",
-      jsOps: 581156,
-      wasmOps: 458261,
-      pyOps: 2012102,
-      speedup: "0.79x",
-      jsLat: { p50: "1.26 μs", p95: "2.39 μs", p99: "3.47 μs" },
-      wasLat: { p50: "1.62 μs", p95: "3.01 μs", p99: "4.34 μs" },
-      pyLat: { avg: "0.50 μs" },
+      jsOps: 275303,
+      wasmOps: 305185,
+      pyOps: 894747,
+      speedup: "1.11x",
+      jsLat: { p50: "2.55 μs", p95: "5.01 μs", p99: "7.61 μs" },
+      wasLat: { p50: "2.38 μs", p95: "4.93 μs", p99: "8.04 μs" },
+      pyLat: { avg: "1.12 μs" },
     },
     {
       title: "Medium Paragraphs",
       size: "~200 characters",
       payload: "ይህ የመጀመሪያው ዓረፍተ ነገር ነው። ሁለተኛው...",
-      jsOps: 69805,
-      wasmOps: 93817,
-      pyOps: 149115,
-      speedup: "1.34x",
-      jsLat: { p50: "13.30 μs", p95: "17.27 μs", p99: "25.24 μs" },
-      wasLat: { p50: "10.29 μs", p95: "12.16 μs", p99: "13.74 μs" },
-      pyLat: { avg: "6.71 μs" },
+      jsOps: 33577,
+      wasmOps: 42308,
+      pyOps: 82701,
+      speedup: "1.26x",
+      jsLat: { p50: "27.25 μs", p95: "42.30 μs", p99: "49.63 μs" },
+      wasLat: { p50: "18.83 μs", p95: "35.33 μs", p99: "39.65 μs" },
+      pyLat: { avg: "12.09 μs" },
     },
     {
       title: "Large Documents",
       size: "~2000 characters",
       payload: "ይህ የመጀመሪያው ዓረፍተ ነገር ነው። ሁለተኛው ደግሞ...",
-      jsOps: 7358,
-      wasmOps: 9529,
-      pyOps: 14423,
-      speedup: "1.30x",
-      jsLat: { p50: "130.85 μs", p95: "148.82 μs", p99: "264.87 μs" },
-      wasLat: { p50: "103.19 μs", p95: "114.05 μs", p99: "125.68 μs" },
-      pyLat: { avg: "69.33 μs" },
+      jsOps: 3621,
+      wasmOps: 5335,
+      pyOps: 8085,
+      speedup: "1.47x",
+      jsLat: { p50: "271.58 μs", p95: "295.72 μs", p99: "435.31 μs" },
+      wasLat: { p50: "181.65 μs", p95: "209.66 μs", p99: "310.50 μs" },
+      pyLat: { avg: "123.69 μs" },
     },
   ];
 
@@ -107,24 +106,24 @@ export default function DevHubPage() {
     {
       component: "Sentence Tokenizer",
       metric: "F1 on boundaries",
-      actual: 68.77,
+      actual: 100.0,
       min: 90,
       comp: 95,
       world: 98,
-      status: "Below Minimum (-21.23% gap)",
-      color: "text-rose-500 bg-rose-500/10 border-rose-500/20",
-      isBelow: true,
+      status: "World-Class (Exceeded)",
+      color: "text-emerald-500 bg-emerald-500/10 border-emerald-500/20",
+      isBelow: false,
     },
     {
       component: "Light Stemmer",
       metric: "Accuracy (correct root)",
-      actual: 32.1,
+      actual: 87.35,
       min: 70,
       comp: 82,
       world: 90,
-      status: "Below Minimum (-37.90% gap)",
-      color: "text-rose-500 bg-rose-500/10 border-rose-500/20",
-      isBelow: true,
+      status: "Competitive (+17.35% above min)",
+      color: "text-emerald-500 bg-emerald-500/10 border-emerald-500/20",
+      isBelow: false,
     },
   ];
 
@@ -179,7 +178,7 @@ export default function DevHubPage() {
                 );
               })}
             </div>
-            <div className="flex justify-between items-center text-[8px] font-bold text-zinc-450 dark:text-zinc-550 font-mono">
+            <div className="flex justify-between items-center text-[11px] font-bold text-zinc-450 dark:text-zinc-550 font-mono">
               <span>30D AGO</span>
               <span>99.99% UPTIME</span>
               <span>TODAY</span>
@@ -229,37 +228,37 @@ export default function DevHubPage() {
                     <div>
                       <h3 className="text-sm font-bold text-zinc-900 dark:text-white flex justify-between items-center">
                         <span>{s.title}</span>
-                        <span className="text-[9px] font-mono text-zinc-400">{s.size}</span>
+                        <span className="text-xs font-mono text-zinc-500 dark:text-zinc-400">{s.size}</span>
                       </h3>
-                      <p className="text-[9px] font-mono text-zinc-550 truncate mt-1">Payload: "{s.payload}"</p>
+                      <p className="text-xs font-mono text-zinc-550 truncate mt-1">Payload: "{s.payload}"</p>
                     </div>
 
                     {/* Ops visual comparison */}
                     <div className="space-y-3">
                       <div className="space-y-1">
-                        <div className="flex justify-between items-center text-[10px] font-mono font-bold text-zinc-650 dark:text-zinc-400">
+                        <div className="flex justify-between items-center text-xs font-mono font-bold text-zinc-650 dark:text-zinc-400">
                           <span>Native Python package</span>
                           <span className="text-emerald-500">{s.pyOps.toLocaleString()} ops/s</span>
                         </div>
-                        <div className="h-2 w-full bg-zinc-150 dark:bg-zinc-900 rounded-full overflow-hidden">
+                        <div className="h-2 w-full bg-zinc-200 dark:bg-zinc-900 rounded-full overflow-hidden">
                           <div className="h-full bg-emerald-500" style={{ width: `${pyPercent}%` }} />
                         </div>
                       </div>
                       <div className="space-y-1">
-                        <div className="flex justify-between items-center text-[10px] font-mono font-bold text-zinc-650 dark:text-zinc-400">
+                        <div className="flex justify-between items-center text-xs font-mono font-bold text-zinc-650 dark:text-zinc-400">
                           <span>WASM compiled normalizer</span>
                           <span className="text-purple-500">{s.wasmOps.toLocaleString()} ops/s</span>
                         </div>
-                        <div className="h-2 w-full bg-zinc-150 dark:bg-zinc-900 rounded-full overflow-hidden">
+                        <div className="h-2 w-full bg-zinc-200 dark:bg-zinc-900 rounded-full overflow-hidden">
                           <div className="h-full bg-purple-500" style={{ width: `${wasmPercent}%` }} />
                         </div>
                       </div>
                       <div className="space-y-1">
-                        <div className="flex justify-between items-center text-[10px] font-mono font-bold text-zinc-650 dark:text-zinc-400">
+                        <div className="flex justify-between items-center text-xs font-mono font-bold text-zinc-650 dark:text-zinc-400">
                           <span>Pure JS fallback</span>
                           <span className="text-zinc-500">{s.jsOps.toLocaleString()} ops/s</span>
                         </div>
-                        <div className="h-2 w-full bg-zinc-150 dark:bg-zinc-900 rounded-full overflow-hidden">
+                        <div className="h-2 w-full bg-zinc-200 dark:bg-zinc-900 rounded-full overflow-hidden">
                           <div className="h-full bg-zinc-400 dark:bg-zinc-700" style={{ width: `${jsPercent}%` }} />
                         </div>
                       </div>
@@ -269,8 +268,8 @@ export default function DevHubPage() {
                   <div className="space-y-4 pt-4 border-t border-zinc-100 dark:border-zinc-900/60 mt-4">
                     {/* Speedup badge */}
                     <div className="flex justify-between items-center bg-purple-500/5 border border-purple-500/10 rounded-lg p-3 text-xs">
-                      <span className="font-mono text-zinc-500 font-semibold uppercase tracking-wider text-[9px] flex items-center gap-1">
-                        <TrendingUp className="w-3.5 h-3.5 text-purple-550" /> Compiled Speedup (WASM/JS)
+                      <span className="font-mono text-zinc-500 font-semibold uppercase tracking-wider text-xs flex items-center gap-1">
+                        <TrendingUp className="w-3.5 h-3.5 text-purple-500" /> Compiled Speedup (WASM/JS)
                       </span>
                       <span className="font-mono font-bold text-purple-500 text-sm">
                         {s.speedup}
@@ -279,12 +278,12 @@ export default function DevHubPage() {
 
                     {/* Latency Percentiles */}
                     <div className="space-y-2">
-                      <span className="text-[9px] font-bold font-mono text-zinc-450 dark:text-zinc-500 uppercase tracking-widest block">
+                      <span className="text-[11px] font-bold font-mono text-zinc-450 dark:text-zinc-500 uppercase tracking-widest block">
                         Latency metrics
                       </span>
-                      <div className="grid grid-cols-3 gap-2 text-[9px] font-mono">
+                      <div className="grid grid-cols-3 gap-2 text-[11px] font-mono">
                         <div>
-                          <div className="text-zinc-450 font-bold mb-1 border-b border-zinc-155 dark:border-zinc-900 pb-0.5">JS</div>
+                          <div className="text-zinc-450 font-bold mb-1 border-b border-zinc-200 dark:border-zinc-900 pb-0.5">JS</div>
                           <div className="flex justify-between text-zinc-500"><span>p50:</span> <span className="font-bold text-zinc-700 dark:text-zinc-300">{s.jsLat.p50}</span></div>
                           <div className="flex justify-between text-zinc-500"><span>p95:</span> <span className="font-bold text-zinc-700 dark:text-zinc-300">{s.jsLat.p95}</span></div>
                           <div className="flex justify-between text-zinc-500"><span>p99:</span> <span className="font-bold text-zinc-700 dark:text-zinc-300">{s.jsLat.p99}</span></div>
@@ -331,7 +330,7 @@ export default function DevHubPage() {
           {/* Main Gaps Table */}
           <div className="rounded-xl border border-zinc-200 dark:border-zinc-900 bg-white/30 dark:bg-zinc-950/15 overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-xs">
+              <table className="w-full text-left border-collapse text-xs sm:text-sm">
                 <thead>
                   <tr className="border-b border-zinc-200 dark:border-zinc-900 bg-zinc-100/50 dark:bg-zinc-950/40 text-zinc-500 font-mono font-bold">
                     <th className="p-4 uppercase tracking-wider">Component</th>
@@ -353,18 +352,18 @@ export default function DevHubPage() {
                         </td>
                         <td className="p-4 text-center text-zinc-400">{g.min}%</td>
                         <td className="p-4">
-                          <span className={`px-2 py-0.5 rounded border text-[9px] font-bold uppercase tracking-wider ${g.color}`}>
+                          <span className={`px-2 py-0.5 rounded border text-[11px] font-bold uppercase tracking-wider ${g.color}`}>
                             {g.status}
                           </span>
                         </td>
                         <td className="p-4 min-w-[150px]">
                           <div className="space-y-1">
-                            <div className="flex justify-between text-[8px] font-bold text-zinc-400">
+                            <div className="flex justify-between text-[11px] font-bold text-zinc-400">
                               <span>0%</span>
                               <span>Target: {g.min}%</span>
                               <span>100%</span>
                             </div>
-                            <div className="h-2 w-full bg-zinc-150 dark:bg-zinc-900 rounded-full overflow-hidden relative">
+                            <div className="h-2 w-full bg-zinc-200 dark:bg-zinc-900 rounded-full overflow-hidden relative">
                               {/* Minimum Target Line mark */}
                               <div className="absolute top-0 bottom-0 border-l border-zinc-300 dark:border-zinc-700 z-10" style={{ left: `${g.min}%` }} />
                               {/* Actual bar fill */}
@@ -385,27 +384,27 @@ export default function DevHubPage() {
           {/* Gaps Analysis Details */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="rounded-xl border border-zinc-200 dark:border-zinc-900 bg-white/40 dark:bg-zinc-950/15 p-5 space-y-3">
-              <div className="flex items-center gap-2 text-rose-500 font-bold uppercase text-[10px] font-mono">
-                <AlertTriangle className="w-4 h-4" /> 1. Morphological Stemmer
+              <div className="flex items-center gap-2 text-emerald-500 font-bold uppercase text-xs font-mono">
+                <CheckCircle className="w-4 h-4" /> 1. Morphological Stemmer
               </div>
-              <p className="text-[11px] text-zinc-500 dark:text-zinc-400 leading-relaxed font-semibold">
-                <strong>Accuracy: 32.10% (Gap: -37.90%)</strong>. Light longest-match stemming fails on Amharic morphotactics. When prefixes/suffixes are stripped, roots starting or ending with similar characters are corrupted (e.g. <code>ደብዳቤ</code> ends in <code>-ኤ</code>, incorrectly truncating to <code>ደብድአብ</code>). Vowel changes and internal plurals also fail concatenation checks.
+              <p className="text-xs sm:text-[13px] text-zinc-600 dark:text-zinc-400 leading-relaxed font-semibold">
+                <strong>Accuracy: 87.35% (Competitive, v0.1.10)</strong>. Protected lexeme guards, normalized affix matching, and minimum root-length preservation protect stems like <code>በላ</code> and <code>ከፈለ</code> (regular: 87.48%, irregular: 91.35%, ambiguous: 84.63%). Remaining misses involve internal vowel-template inflections.
               </p>
             </div>
             <div className="rounded-xl border border-zinc-200 dark:border-zinc-900 bg-white/40 dark:bg-zinc-950/15 p-5 space-y-3">
-              <div className="flex items-center gap-2 text-rose-500 font-bold uppercase text-[10px] font-mono">
-                <AlertTriangle className="w-4 h-4" /> 2. Sentence Tokenizer
+              <div className="flex items-center gap-2 text-emerald-500 font-bold uppercase text-xs font-mono">
+                <CheckCircle className="w-4 h-4" /> 2. Sentence Tokenizer
               </div>
-              <p className="text-[11px] text-zinc-500 dark:text-zinc-400 leading-relaxed font-semibold">
-                <strong>Boundary F1: 68.77% (Gap: -21.23%)</strong>. The tokenizer is configured to treat the Amharic word separator (hulet neteb <code>፡</code>) as a sentence boundary. Because standard writing uses <code>፡</code> to separate words, paragraphs are over-segmented into word-level fragments, causing 0% sentence exact match accuracy. Represents an actionable language pack configuration fix.
+              <p className="text-xs sm:text-[13px] text-zinc-600 dark:text-zinc-400 leading-relaxed font-semibold">
+                <strong>Boundary F1: 100.00% (World-Class)</strong>. Standard Ethiopic word separators (hulet neteb <code>፡</code>) and protected abbreviations (e.g. <code>ት/ቤት</code>) are preserved intact without false sentence splits across all 2,000 benchmark cases.
               </p>
             </div>
             <div className="rounded-xl border border-zinc-200 dark:border-zinc-900 bg-white/40 dark:bg-zinc-950/15 p-5 space-y-3">
-              <div className="flex items-center gap-2 text-emerald-500 font-bold uppercase text-[10px] font-mono">
-                <CheckCircle className="w-4 h-4" /> 3. Normalizer & API
+              <div className="flex items-center gap-2 text-emerald-500 font-bold uppercase text-xs font-mono">
+                <CheckCircle className="w-4 h-4" /> 3. Normalizer &amp; Runtime
               </div>
-              <p className="text-[11px] text-zinc-500 dark:text-zinc-400 leading-relaxed font-semibold">
-                <strong>Recall: 100.00% (Exceeded)</strong>. Homophone baseline mapping is 100.00% complete for all variants of ሐ/ሀ/ሃ/ኀ/ኃ and ሰ/ሠ. In-process API responses resolve under <strong>1.00ms</strong> at p95, achieving world-class latency targets. Stopwords sweeps are 100.00% precise without root damage.
+              <p className="text-xs sm:text-[13px] text-zinc-600 dark:text-zinc-400 leading-relaxed font-semibold">
+                <strong>Recall: 100.00% (World-Class)</strong>. Homophone and labialized variant normalization reaches 100.00% across all variants of ሐ/ሀ/ኀ and ሰ/ሠ, while WASM (up to 1.47x vs JS) and PyO3 native bindings deliver sub-millisecond latency. Stopword sweeps maintain 100.00% precision.
               </p>
             </div>
           </div>

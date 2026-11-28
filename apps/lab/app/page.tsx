@@ -13,7 +13,7 @@ export default function LabLandingPage() {
 
       {/* Header Info */}
       <div className="text-center max-w-2xl space-y-4 mb-10 md:mb-12 animate-in fade-in slide-in-from-bottom-4 duration-500">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/5 dark:bg-blue-500/10 border border-blue-500/15 dark:border-blue-500/20 text-[10px] font-mono font-bold text-blue-600 dark:text-sky-450 uppercase tracking-wider">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/5 dark:bg-blue-500/10 border border-blue-500/15 dark:border-blue-500/20 text-[10px] font-mono font-bold text-blue-600 dark:text-sky-400 uppercase tracking-wider">
           <Cpu className="w-3.5 h-3.5 animate-pulse" />
           <span>Fidel NLP Lab</span>
         </div>

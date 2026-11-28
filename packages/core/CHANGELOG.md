@@ -4,6 +4,13 @@ All notable changes to this package will be documented in this file.
 
 ---
 
+## [0.1.10] - 2026-11-28
+
+### Changed
+- Upgraded light stemmer with normalized affix matching, protected lexeme guards, and minimum root-length preservation (accuracy improved from 32.10% to 87.35%).
+- Updated sentence segmentation to preserve Ethiopic word separators (`፡`) and abbreviations cleanly (100.00% Boundary F1).
+- Maintained WASM fallback parity with `@fidel-tools/core-native` (up to 1.47x speedup on large documents).
+
 ## [0.1.0] - 2026-06-13
 
 ### Added

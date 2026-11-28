@@ -4,7 +4,7 @@
     "name": "Amharic",
     "native_name": "አማርኛ",
     "script": "ethiopic",
-    "version": "0.1.6",
+    "version": "0.1.10",
     "authors": ["fidel-tools"]
   },
   "normalization": {

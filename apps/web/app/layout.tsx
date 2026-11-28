@@ -52,7 +52,7 @@ export default function RootLayout({
       </head>
       <body
         suppressHydrationWarning
-        className="min-h-screen antialiased relative text-slate-900 dark:text-zinc-555 transition-colors duration-300"
+        className="min-h-screen antialiased relative text-slate-900 dark:text-zinc-300 transition-colors duration-300"
       >
         <PageLoader />
 

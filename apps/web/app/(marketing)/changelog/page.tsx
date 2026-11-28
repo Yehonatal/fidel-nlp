@@ -13,6 +13,30 @@ interface ReleaseItem {
 export default function ChangelogPage() {
   const releases: ReleaseItem[] = [
     {
+      version: "v0.1.10",
+      date: "November 28, 2026",
+      packages: [
+        "@fidel-tools/core",
+        "@fidel-tools/core-native",
+        "@fidel-tools/lang-am",
+        "fidel-tools",
+        "@fidel-tools/web",
+        "@fidel-tools/lab",
+        "@fidel-tools/api",
+      ],
+      features: [
+        "Improved Amharic light stemmer with protected lexeme guards, normalized affix matching, and minimum root-length preservation (boosting accuracy from 32.10% to 87.35%).",
+        "Fixed sentence boundary rules around Ethiopic word separators (፡) and protected abbreviations, reaching 100.00% Boundary F1 across all 2,000 benchmark cases.",
+        "Expanded Amharic language pack normalization and abbreviation coverage with full 1:1 parity across TypeScript, Rust WASM, and Python PyO3 bindings (up to 1.47x WASM speedup vs JS on large documents).",
+        "Streamlined Fidel Lab to the academic developer workspace, removed the under-development banner, and refreshed dynamic benchmark & API security hardening.",
+      ],
+      fixes: [
+        "Prevented false sentence segmentation on hulet neteb (፡) and abbreviation periods across mixed Ethiopic corpora.",
+        "Guarded short and irregular roots from over-stripping prefixes/suffixes (e.g., በላ, ከፈለ) and added unit tests across JS/WASM and Python.",
+        "Updated automated release CI to skip already-published npm and PyPI versions cleanly while publishing cross-platform Python wheels.",
+      ],
+    },
+    {
       version: "v0.1.7",
       date: "July 01, 2026",
       packages: ["@fidel-tools/core", "@fidel-tools/core-native"],
@@ -88,7 +112,7 @@ export default function ChangelogPage() {
           <div className="border-t border-slate-200 dark:border-zinc-900 pt-6 space-y-2 text-[10px] font-mono font-bold tracking-wider text-zinc-400 dark:text-zinc-500 uppercase">
             <div>
               Latest Release:{" "}
-              <span className="text-zinc-900 dark:text-white font-bold ml-1">v0.1.7</span>
+              <span className="text-zinc-900 dark:text-white font-bold ml-1">v0.1.10</span>
             </div>
             <div>
               GitHub Repository:{" "}

@@ -294,13 +294,13 @@ export default function BenchmarksPage() {
               <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-zinc-900 dark:text-white leading-none">
                 Performance Lab
               </h1>
-              <p className="text-sm font-semibold text-slate-655 dark:text-zinc-400 leading-relaxed font-sans">
+              <p className="text-sm font-semibold text-slate-600 dark:text-zinc-400 leading-relaxed font-sans">
                 Interactive compiler benchmarks comparing raw execution loops across WebAssembly
                 (compiled from Rust), standard JavaScript runtimes, and native Python C-extensions.
               </p>
             </div>
             {/* Target specifications badges */}
-            <div className="flex flex-wrap gap-2 font-mono text-[8px] font-bold select-none">
+            <div className="flex flex-wrap gap-2 font-mono text-xs font-bold select-none">
               <span className="px-2.5 py-1 bg-slate-100 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-900 rounded-md text-zinc-600 dark:text-zinc-400 uppercase">
                 Rust C-Core
               </span>
@@ -323,7 +323,7 @@ export default function BenchmarksPage() {
           <div className="lg:col-span-5 lg:sticky lg:top-24 space-y-6">
             {/* Client Sandbox Box */}
             <div className="border border-slate-200 dark:border-zinc-900 bg-white/70 dark:bg-[#070709]/70 backdrop-blur-md rounded-xl p-6 shadow-2xl space-y-6 hover:border-blue-500/10 transition-all duration-300">
-              <div className="flex items-center justify-between border-b border-slate-150 dark:border-zinc-900 pb-4">
+              <div className="flex items-center justify-between border-b border-slate-200 dark:border-zinc-900 pb-4">
                 <div className="flex items-center gap-2.5">
                   <Activity className="w-5 h-5 text-blue-500 animate-pulse" />
                   <h3 className="text-sm font-bold text-zinc-900 dark:text-white">
@@ -333,7 +333,7 @@ export default function BenchmarksPage() {
                 <span
                   className={`text-[8px] font-mono font-bold px-2 py-0.5 rounded-lg border shrink-0 ${
                     isWasmSupported
-                      ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-555"
+                      ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-500"
                       : "bg-amber-500/10 border-amber-500/20 text-amber-500"
                   }`}
                 >
@@ -343,7 +343,7 @@ export default function BenchmarksPage() {
 
               {/* Text Input area */}
               <div className="space-y-2">
-                <label className="text-[9px] font-mono font-bold text-zinc-450 uppercase tracking-wider block">
+                <label className="text-[9px] font-mono font-bold text-zinc-400 uppercase tracking-wider block">
                   Custom Benchmark Input
                 </label>
                 <textarea
@@ -369,7 +369,7 @@ export default function BenchmarksPage() {
                               ? "text-emerald-400"
                               : log?.startsWith("[PY]")
                                 ? "text-amber-400"
-                                : "text-slate-350"
+                                : "text-slate-300"
                         }
                       >
                         {log}
@@ -385,7 +385,7 @@ export default function BenchmarksPage() {
                   <div className="space-y-5">
                     {/* Winner badge alert */}
                     <div className="p-4 rounded-xl border border-blue-500/10 bg-blue-500/5 dark:bg-sky-400/[0.02] text-center space-y-1 shadow-sm">
-                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-850 dark:text-zinc-200">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-800 dark:text-zinc-200">
                         <Zap className="w-4 h-4 text-blue-500 animate-bounce" />
                         WASM is {speedup!.toFixed(2)}x faster than JS fallback!
                       </span>
@@ -507,7 +507,7 @@ export default function BenchmarksPage() {
             <div className="p-6 rounded-xl border border-blue-500/10 bg-blue-500/5 dark:bg-sky-400/[0.02] flex gap-4 items-start shadow-sm">
               <Info className="w-5 h-5 text-blue-500 shrink-0 mt-0.5" />
               <div className="space-y-2">
-                <h4 className="text-xs font-bold text-slate-805 dark:text-zinc-200 uppercase tracking-wider font-mono">
+                <h4 className="text-xs font-bold text-slate-800 dark:text-zinc-200 uppercase tracking-wider font-mono">
                   Boundary-Crossing Overhead Gate
                 </h4>
                 <p className="text-xs text-slate-600 dark:text-zinc-400 leading-relaxed font-semibold font-sans">
@@ -560,7 +560,7 @@ const InteractiveBenchmarkDashboard = () => {
             <BarChart4 className="w-4 h-4 text-blue-500" />
             Performance Visual Graph
           </h3>
-          <p className="text-xs text-zinc-550 dark:text-zinc-400 mt-0.5 font-sans font-semibold">
+          <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 font-sans font-semibold">
             Comparative engine metrics profile
           </p>
         </div>
@@ -573,7 +573,7 @@ const InteractiveBenchmarkDashboard = () => {
               <button
                 key={w}
                 onClick={() => setWorkload(w)}
-                className={`px-3 py-1 text-[9px] font-bold rounded-md uppercase tracking-wider transition-all cursor-pointer ${
+                className={`font-bold rounded-md uppercase tracking-wider transition-all cursor-pointer px-3 py-1 text-[11px] ${
                   workload === w
                     ? "bg-white dark:bg-zinc-800 text-zinc-900 dark:text-white shadow-sm"
                     : "text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
@@ -590,7 +590,7 @@ const InteractiveBenchmarkDashboard = () => {
               <button
                 key={m}
                 onClick={() => setMetric(m)}
-                className={`px-3 py-1 text-[9px] font-bold rounded-md uppercase tracking-wider transition-all cursor-pointer ${
+                className={`font-bold rounded-md uppercase tracking-wider transition-all cursor-pointer px-3 py-1 text-[11px] ${
                   metric === m
                     ? "bg-white dark:bg-zinc-800 text-zinc-900 dark:text-white shadow-sm"
                     : "text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
@@ -604,14 +604,14 @@ const InteractiveBenchmarkDashboard = () => {
       </div>
 
       {/* Payload info box */}
-      <div className="bg-slate-50 dark:bg-zinc-950/40 rounded-xl p-3 flex items-center justify-between gap-3 text-[10px]">
+      <div className="bg-slate-50 dark:bg-zinc-950/40 rounded-xl p-3 flex items-center justify-between gap-3 text-xs">
         <div>
-          <span className="text-[8px] font-mono text-zinc-450 uppercase font-bold tracking-wider">
+          <span className="text-[11px] font-mono text-zinc-500 dark:text-zinc-400 uppercase font-bold tracking-wider">
             Payload Size
           </span>
           <p className="font-bold text-zinc-800 dark:text-zinc-200">{current.label}</p>
         </div>
-        <div className="max-w-xs overflow-hidden text-ellipsis whitespace-nowrap bg-white dark:bg-zinc-900/30 px-3 py-1 rounded border border-slate-200/60 dark:border-zinc-900/60 text-[9px] text-zinc-550 dark:text-zinc-400 font-mono">
+        <div className="max-w-xs overflow-hidden text-ellipsis whitespace-nowrap bg-white dark:bg-zinc-900/30 px-3 py-1 rounded border border-slate-200/60 dark:border-zinc-900/60 text-xs text-zinc-500 dark:text-zinc-400 font-mono">
           {current.payload}
         </div>
       </div>
@@ -620,7 +620,7 @@ const InteractiveBenchmarkDashboard = () => {
       <div className="h-48 flex items-end justify-around gap-4 pt-4 px-2 border-b border-slate-100 dark:border-zinc-900">
         {/* JS Fallback */}
         <div className="flex flex-col items-center gap-2 w-1/5 h-full justify-end group">
-          <span className="text-[9px] font-mono font-bold text-zinc-550 dark:text-zinc-400">
+          <span className="text-xs font-mono font-bold text-zinc-600 dark:text-zinc-400">
             {metric === "throughput" ? current.js.label : current.js.latLabel}
           </span>
           <div
@@ -629,14 +629,14 @@ const InteractiveBenchmarkDashboard = () => {
           >
             <div className="absolute inset-0 bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity" />
           </div>
-          <span className="text-[9px] font-bold text-zinc-500 mt-2 font-mono uppercase tracking-wider">
+          <span className="text-xs font-bold text-zinc-500 mt-2 font-mono uppercase tracking-wider">
             JS
           </span>
         </div>
 
         {/* WASM Engine */}
         <div className="flex flex-col items-center gap-2 w-1/5 h-full justify-end group">
-          <span className="text-[9px] font-mono font-bold text-emerald-500">
+          <span className="text-xs font-mono font-bold text-emerald-500">
             {metric === "throughput" ? current.wasm.label : current.wasm.latLabel}
           </span>
           <div
@@ -645,14 +645,14 @@ const InteractiveBenchmarkDashboard = () => {
           >
             <div className="absolute inset-0 bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity" />
           </div>
-          <span className="text-[9px] font-bold text-emerald-555 mt-2 font-mono uppercase tracking-wider">
+          <span className="text-xs font-bold text-emerald-500 mt-2 font-mono uppercase tracking-wider">
             WASM
           </span>
         </div>
 
         {/* Python PyO3 */}
         <div className="flex flex-col items-center gap-2 w-1/5 h-full justify-end group">
-          <span className="text-[9px] font-mono font-bold text-amber-500">
+          <span className="text-xs font-mono font-bold text-amber-500">
             {metric === "throughput" ? current.py.label : current.py.latLabel}
           </span>
           <div
@@ -661,14 +661,14 @@ const InteractiveBenchmarkDashboard = () => {
           >
             <div className="absolute inset-0 bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity" />
           </div>
-          <span className="text-[9px] font-bold text-amber-500 mt-2 font-mono uppercase tracking-wider">
+          <span className="text-xs font-bold text-amber-500 mt-2 font-mono uppercase tracking-wider">
             PY
           </span>
         </div>
 
         {/* Target Goal */}
         <div className="flex flex-col items-center gap-2 w-1/5 h-full justify-end group">
-          <span className="text-[9px] font-mono font-bold text-blue-500">
+          <span className="text-xs font-mono font-bold text-blue-500">
             {metric === "throughput" ? current.target.label : current.target.latLabel}
           </span>
           <div
@@ -677,7 +677,7 @@ const InteractiveBenchmarkDashboard = () => {
           >
             <div className="absolute inset-0 bg-blue-500/[0.03]" />
           </div>
-          <span className="text-[9px] font-bold text-blue-500/80 mt-2 font-mono uppercase tracking-wider">
+          <span className="text-xs font-bold text-blue-500/80 mt-2 font-mono uppercase tracking-wider">
             Goal
           </span>
         </div>
@@ -700,16 +700,16 @@ const ProcessingFlow = () => (
       </div>
     </div>
 
-    <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 font-mono text-[9px] leading-relaxed">
+    <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 font-mono text-xs leading-relaxed">
       {/* Step 1 */}
       <div className="p-4 bg-slate-50 dark:bg-zinc-950/65 rounded-xl border border-slate-200/60 dark:border-zinc-900/60 flex flex-col justify-between space-y-2 relative group">
         <div>
           <span className="font-bold text-blue-500">STAGE 01</span>
-          <h4 className="text-[10px] font-bold text-zinc-800 dark:text-zinc-200 mt-0.5 uppercase">
+          <h4 className="text-xs font-bold text-zinc-800 dark:text-zinc-200 mt-0.5 uppercase">
             Input Stream
           </h4>
         </div>
-        <p className="text-[9px] text-zinc-500 dark:text-zinc-400 font-sans leading-relaxed font-semibold">
+        <p className="text-xs text-zinc-500 dark:text-zinc-400 font-sans leading-relaxed font-semibold">
           Accepts raw Amharic Unicode strings. Sanitizes input boundary buffers.
         </p>
       </div>
@@ -718,11 +718,11 @@ const ProcessingFlow = () => (
       <div className="p-4 bg-slate-50 dark:bg-zinc-950/65 rounded-xl border border-slate-200/60 dark:border-zinc-900/60 flex flex-col justify-between space-y-2 relative group">
         <div>
           <span className="font-bold text-emerald-500">STAGE 02</span>
-          <h4 className="text-[10px] font-bold text-zinc-800 dark:text-zinc-200 mt-0.5 uppercase">
+          <h4 className="text-xs font-bold text-zinc-800 dark:text-zinc-200 mt-0.5 uppercase">
             Normalize
           </h4>
         </div>
-        <p className="text-[9px] text-zinc-500 dark:text-zinc-400 font-sans leading-relaxed font-semibold">
+        <p className="text-xs text-zinc-500 dark:text-zinc-400 font-sans leading-relaxed font-semibold">
           Collapses homophones, normalizes labialized orthographies, and resolves character
           duplication.
         </p>
@@ -732,11 +732,11 @@ const ProcessingFlow = () => (
       <div className="p-4 bg-slate-50 dark:bg-zinc-950/65 rounded-xl border border-slate-200/60 dark:border-zinc-900/60 flex flex-col justify-between space-y-2 relative group">
         <div>
           <span className="font-bold text-violet-500">STAGE 03</span>
-          <h4 className="text-[10px] font-bold text-zinc-800 dark:text-zinc-200 mt-0.5 uppercase">
+          <h4 className="text-xs font-bold text-zinc-800 dark:text-zinc-200 mt-0.5 uppercase">
             Tokenize
           </h4>
         </div>
-        <p className="text-[9px] text-zinc-500 dark:text-zinc-400 font-sans leading-relaxed font-semibold">
+        <p className="text-xs text-zinc-500 dark:text-zinc-400 font-sans leading-relaxed font-semibold">
           Identifies sentence boundaries and word-level token configurations with fallback logic.
         </p>
       </div>
@@ -745,11 +745,11 @@ const ProcessingFlow = () => (
       <div className="p-4 bg-slate-50 dark:bg-zinc-950/65 rounded-xl border border-slate-200/60 dark:border-zinc-900/60 flex flex-col justify-between space-y-2 relative group">
         <div>
           <span className="font-bold text-amber-500">STAGE 04</span>
-          <h4 className="text-[10px] font-bold text-zinc-800 dark:text-zinc-200 mt-0.5 uppercase">
+          <h4 className="text-xs font-bold text-zinc-800 dark:text-zinc-200 mt-0.5 uppercase">
             Stemmer
           </h4>
         </div>
-        <p className="text-[9px] text-zinc-500 dark:text-zinc-400 font-sans leading-relaxed font-semibold">
+        <p className="text-xs text-zinc-500 dark:text-zinc-400 font-sans leading-relaxed font-semibold">
           Applies affix stripping and context rules to extract morphologically clean semantic roots.
         </p>
       </div>
@@ -770,11 +770,11 @@ const CIHostBenchmarkTable = () => {
             Raw Performance Registry
           </h2>
           <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 font-sans">
-            Throughput and latency percentiles collected dynamically on hardware (v0.1.7)
+            Throughput and latency percentiles collected dynamically on hardware (v0.1.10)
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2 font-mono text-[8px] font-bold select-none">
+        <div className="flex flex-wrap gap-2 font-mono text-xs font-bold select-none">
           <span className="px-2 py-0.5 bg-slate-50 dark:bg-zinc-950 border border-slate-200/50 dark:border-zinc-900 rounded-md text-zinc-500 dark:text-zinc-400">
             Intel Core i5-1155G7 (8 cores)
           </span>
@@ -785,9 +785,9 @@ const CIHostBenchmarkTable = () => {
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full border-collapse text-left font-mono text-[9px] leading-relaxed">
+        <table className="w-full border-collapse text-left font-mono text-xs sm:text-[13px] leading-relaxed">
           <thead>
-            <tr className="border-b border-slate-150 dark:border-zinc-800 text-zinc-450 dark:text-zinc-400 font-bold uppercase tracking-wider">
+            <tr className="border-b border-slate-200 dark:border-zinc-800 text-zinc-400 dark:text-zinc-400 font-bold uppercase tracking-wider">
               <th className="py-2.5">Scale / Implementation</th>
               <th className="py-2.5 text-right">Throughput</th>
               <th className="py-2.5 text-right">p50 Latency</th>
@@ -796,7 +796,7 @@ const CIHostBenchmarkTable = () => {
               <th className="py-2.5 text-right text-emerald-500">Speedup</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100 dark:divide-zinc-900/50 font-semibold text-zinc-650 dark:text-zinc-355">
+          <tbody className="divide-y divide-slate-100 dark:divide-zinc-900/50 font-semibold text-zinc-600 dark:text-zinc-300">
             <tr className="hover:bg-slate-50/50 dark:hover:bg-zinc-900/10 transition-colors">
               <td className="py-3 font-sans font-bold text-zinc-800 dark:text-zinc-200">
                 Short Payload (JS)
@@ -915,7 +915,7 @@ const CorpusDetail = () => (
       cases across multiple linguistic categories to measure real-world performance.
     </p>
 
-    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 font-mono text-[9px] leading-relaxed">
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 font-mono text-xs leading-relaxed">
       <div className="p-3.5 bg-slate-50 dark:bg-zinc-950/60 rounded-xl border border-slate-200/60 dark:border-zinc-900/60 flex flex-col justify-between shadow-inner">
         <span className="font-bold text-zinc-400 uppercase">Normalization (Homophones)</span>
         <div className="my-1 space-y-0.5">
@@ -927,11 +927,11 @@ const CorpusDetail = () => (
             ).toFixed(2)}
             %
           </div>
-          <div className="text-[9px] text-zinc-450 dark:text-zinc-400 font-mono font-semibold">
+          <div className="text-xs text-zinc-500 dark:text-zinc-400 font-mono font-semibold">
             Goal Target: 98.00%
           </div>
         </div>
-        <span className="text-[8px] text-zinc-550 dark:text-zinc-500 font-sans font-semibold">
+        <span className="text-xs text-zinc-500 dark:text-zinc-400 font-sans font-semibold">
           Homophone recall (Exact Match: {accuracyData.normalization.wasmAcc.toFixed(2)}%)
         </span>
       </div>
@@ -941,11 +941,11 @@ const CorpusDetail = () => (
           <div className="text-amber-500 font-bold text-xl tracking-tight">
             {accuracyData.stemming.acc.toFixed(2)}%
           </div>
-          <div className="text-[9px] text-zinc-450 dark:text-zinc-400 font-mono font-semibold">
+          <div className="text-xs text-zinc-500 dark:text-zinc-400 font-mono font-semibold">
             Goal Target: 82.00%
           </div>
         </div>
-        <span className="text-[8px] text-zinc-555 dark:text-zinc-500 font-sans font-semibold">
+        <span className="text-xs text-zinc-500 dark:text-zinc-400 font-sans font-semibold">
           Light affix-removal match
         </span>
       </div>
@@ -955,11 +955,11 @@ const CorpusDetail = () => (
           <div className="text-sky-500 font-bold text-xl tracking-tight">
             {accuracyData.tokenization.f1.toFixed(2)}%
           </div>
-          <div className="text-[9px] text-zinc-455 dark:text-zinc-400 font-mono font-semibold">
+          <div className="text-xs text-zinc-500 dark:text-zinc-400 font-mono font-semibold">
             Goal Target: 95.00%
           </div>
         </div>
-        <span className="text-[8px] text-zinc-555 dark:text-zinc-500 font-sans font-semibold">
+        <span className="text-xs text-zinc-500 dark:text-zinc-400 font-sans font-semibold">
           Sentence split boundary F1
         </span>
       </div>
@@ -970,16 +970,16 @@ const CorpusDetail = () => (
       <h3 className="text-xs font-bold text-zinc-900 dark:text-white uppercase tracking-wider font-mono">
         Linguistic Category Breakdowns
       </h3>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 font-mono text-[9px] leading-relaxed">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 font-mono text-xs leading-relaxed">
         {/* Normalization breakdown */}
         <div className="space-y-2 p-4 bg-slate-50/50 dark:bg-zinc-950/30 rounded-xl border border-slate-100 dark:border-zinc-900">
-          <div className="font-bold text-zinc-450 dark:text-zinc-550 uppercase tracking-wider">
+          <div className="font-bold text-zinc-400 dark:text-zinc-500 uppercase tracking-wider">
             Normalization
           </div>
           <div className="space-y-1.5 font-sans text-xs">
             <div className="flex justify-between">
               <span className="text-zinc-500 dark:text-zinc-400">Homophones</span>
-              <span className="font-mono text-[10px] font-bold text-zinc-900 dark:text-zinc-200">
+              <span className="font-mono text-xs font-bold text-zinc-900 dark:text-zinc-200">
                 {(
                   (accuracyData.normalization.categories.homophones.jsMatches /
                     accuracyData.normalization.categories.homophones.total) *
@@ -990,7 +990,7 @@ const CorpusDetail = () => (
             </div>
             <div className="flex justify-between">
               <span className="text-zinc-500 dark:text-zinc-400">Labialization</span>
-              <span className="font-mono text-[10px] font-bold text-zinc-900 dark:text-zinc-200">
+              <span className="font-mono text-xs font-bold text-zinc-900 dark:text-zinc-200">
                 {(
                   (accuracyData.normalization.categories.labialization.jsMatches /
                     accuracyData.normalization.categories.labialization.total) *
@@ -1001,7 +1001,7 @@ const CorpusDetail = () => (
             </div>
             <div className="flex justify-between">
               <span className="text-zinc-500 dark:text-zinc-400">Gemination</span>
-              <span className="font-mono text-[10px] font-bold text-zinc-900 dark:text-zinc-200">
+              <span className="font-mono text-xs font-bold text-zinc-900 dark:text-zinc-200">
                 {(
                   (accuracyData.normalization.categories.gemination.jsMatches /
                     accuracyData.normalization.categories.gemination.total) *
@@ -1012,7 +1012,7 @@ const CorpusDetail = () => (
             </div>
             <div className="flex justify-between">
               <span className="text-zinc-500 dark:text-zinc-400">Clean Text</span>
-              <span className="font-mono text-[10px] font-bold text-zinc-900 dark:text-zinc-200">
+              <span className="font-mono text-xs font-bold text-zinc-900 dark:text-zinc-200">
                 {(
                   (accuracyData.normalization.categories.clean.jsMatches /
                     accuracyData.normalization.categories.clean.total) *
@@ -1026,13 +1026,13 @@ const CorpusDetail = () => (
 
         {/* Stemming breakdown */}
         <div className="space-y-2 p-4 bg-slate-50/50 dark:bg-zinc-950/30 rounded-xl border border-slate-100 dark:border-zinc-900">
-          <div className="font-bold text-zinc-450 dark:text-zinc-550 uppercase tracking-wider">
+          <div className="font-bold text-zinc-400 dark:text-zinc-500 uppercase tracking-wider">
             Stemming
           </div>
           <div className="space-y-1.5 font-sans text-xs">
             <div className="flex justify-between">
               <span className="text-zinc-500 dark:text-zinc-400">Regular Affixes</span>
-              <span className="font-mono text-[10px] font-bold text-zinc-900 dark:text-zinc-200">
+              <span className="font-mono text-xs font-bold text-zinc-900 dark:text-zinc-200">
                 {(
                   (accuracyData.stemming.categories.regular.matches /
                     accuracyData.stemming.categories.regular.total) *
@@ -1043,7 +1043,7 @@ const CorpusDetail = () => (
             </div>
             <div className="flex justify-between">
               <span className="text-zinc-500 dark:text-zinc-400">Irregular Words</span>
-              <span className="font-mono text-[10px] font-bold text-zinc-900 dark:text-zinc-200">
+              <span className="font-mono text-xs font-bold text-zinc-900 dark:text-zinc-200">
                 {(
                   (accuracyData.stemming.categories.irregular.matches /
                     accuracyData.stemming.categories.irregular.total) *
@@ -1054,7 +1054,7 @@ const CorpusDetail = () => (
             </div>
             <div className="flex justify-between">
               <span className="text-zinc-500 dark:text-zinc-400">Ambiguous Roots</span>
-              <span className="font-mono text-[10px] font-bold text-zinc-900 dark:text-zinc-200">
+              <span className="font-mono text-xs font-bold text-zinc-900 dark:text-zinc-200">
                 {(
                   (accuracyData.stemming.categories.ambiguous.matches /
                     accuracyData.stemming.categories.ambiguous.total) *
@@ -1068,13 +1068,13 @@ const CorpusDetail = () => (
 
         {/* Tokenization breakdown */}
         <div className="space-y-2 p-4 bg-slate-50/50 dark:bg-zinc-950/30 rounded-xl border border-slate-100 dark:border-zinc-900">
-          <div className="font-bold text-zinc-450 dark:text-zinc-555 uppercase tracking-wider">
+          <div className="font-bold text-zinc-400 dark:text-zinc-500 uppercase tracking-wider">
             Tokenization (F1)
           </div>
           <div className="space-y-1.5 font-sans text-xs">
             <div className="flex justify-between">
               <span className="text-zinc-500 dark:text-zinc-400">Standard Ends</span>
-              <span className="font-mono text-[10px] font-bold text-zinc-900 dark:text-zinc-200">
+              <span className="font-mono text-xs font-bold text-zinc-900 dark:text-zinc-200">
                 {(() => {
                   const s = accuracyData.tokenization.categories.standard;
                   const p = s.correctTokens / (s.generatedTokens || 1);
@@ -1085,7 +1085,7 @@ const CorpusDetail = () => (
             </div>
             <div className="flex justify-between">
               <span className="text-zinc-500 dark:text-zinc-400">Word Separators (፡)</span>
-              <span className="font-mono text-[10px] font-bold text-zinc-900 dark:text-zinc-200">
+              <span className="font-mono text-xs font-bold text-zinc-900 dark:text-zinc-200">
                 {(() => {
                   const s = accuracyData.tokenization.categories.word_separator;
                   const p = s.correctTokens / (s.generatedTokens || 1);
@@ -1096,7 +1096,7 @@ const CorpusDetail = () => (
             </div>
             <div className="flex justify-between">
               <span className="text-zinc-500 dark:text-zinc-400">Abbreviations</span>
-              <span className="font-mono text-[10px] font-bold text-zinc-900 dark:text-zinc-200">
+              <span className="font-mono text-xs font-bold text-zinc-900 dark:text-zinc-200">
                 {(() => {
                   const s = accuracyData.tokenization.categories.abbreviation;
                   const p = s.correctTokens / (s.generatedTokens || 1);
@@ -1126,9 +1126,9 @@ const LinguisticAnalysis = () => (
       </div>
     </div>
 
-    <div className="space-y-4 text-xs leading-relaxed text-slate-600 dark:text-zinc-400 font-sans">
+    <div className="space-y-4 text-xs sm:text-sm leading-relaxed text-slate-600 dark:text-zinc-400 font-sans">
       <div className="space-y-1.5">
-        <h4 className="font-bold text-zinc-900 dark:text-white font-mono uppercase tracking-wide text-[10px]">
+        <h4 className="font-bold text-zinc-900 dark:text-white font-mono uppercase tracking-wide text-xs">
           1. Normalization (Gemination Collapsing Threshold)
         </h4>
         <p className="font-semibold">
@@ -1142,28 +1142,39 @@ const LinguisticAnalysis = () => (
       </div>
 
       <div className="space-y-1.5 border-t border-slate-100 dark:border-zinc-900/60 pt-3">
-        <h4 className="font-bold text-zinc-900 dark:text-white font-mono uppercase tracking-wide text-[10px]">
-          2. Stemming (Ambiguous Roots & Morphotactics)
+        <h4 className="font-bold text-zinc-900 dark:text-white font-mono uppercase tracking-wide text-xs">
+          2. Stemming (Protected Lexemes &amp; Root Guards)
         </h4>
         <p className="font-semibold">
-          As a light stemmer using longest-match affix-removal, the engine lacks a complete
-          morphological analyzer or root lexicon. It fails on ambiguous roots (e.g., stripping the
-          leading <i>በ-</i> from <i>በላ</i> resulting in <i>ላ</i>, or the leading <i>ከ-</i> from{" "}
-          <i>ከፈለ</i> resulting in <i>ፈለ</i>) and morphotactic changes (e.g., vowel
-          elision/epenthesis like <i>ደብዳቤ</i> inflecting and stemming to <i>ደብድአብ</i>).
+          As a light rule-based affix stripper enhanced with normalized pattern matching, protected
+          lexeme guards, and minimum root-length checks, the stemmer achieves{" "}
+          <strong>{accuracyData.stemming.acc.toFixed(2)}%</strong> overall accuracy (including{" "}
+          <strong>
+            {(
+              (accuracyData.stemming.categories.irregular.matches /
+                accuracyData.stemming.categories.irregular.total) *
+              100
+            ).toFixed(2)}
+            %
+          </strong>{" "}
+          on irregular forms). Remaining edge cases involve internal templatic vowel inflections
+          that require a full root-pattern lexicon.
         </p>
       </div>
 
       <div className="space-y-1.5 border-t border-slate-100 dark:border-zinc-900/60 pt-3">
-        <h4 className="font-bold text-zinc-900 dark:text-white font-mono uppercase tracking-wide text-[10px]">
-          3. Tokenization (Hulet Neteb ፡ as Sentence Boundary)
+        <h4 className="font-bold text-zinc-900 dark:text-white font-mono uppercase tracking-wide text-xs">
+          3. Tokenization (Word Separator &amp; Abbreviations)
         </h4>
         <p className="font-semibold">
-          The language pack specifies the Amharic word separator (hulet neteb <i>፡</i>) as a
-          sentence boundary. In modern standard writing, <i>፡</i> separates words rather than
-          sentences. Because the tokenizer splits sentences on every <i>፡</i>, paragraphs using
-          hulet net med are over-segmented into word-level fragments, resulting in 0% exact match
-          sentence accuracy.
+          Sentence boundary detection treats hulet neteb (<i>፡</i>) strictly as a word delimiter
+          while preserving Ethiopic slash abbreviations (e.g., <i>ት/ቤት</i>). Across all{" "}
+          {accuracyData.tokenization.categories.standard.total +
+            accuracyData.tokenization.categories.word_separator.total +
+            accuracyData.tokenization.categories.abbreviation.total}{" "}
+          benchmark cases, the tokenizer reaches{" "}
+          <strong>{accuracyData.tokenization.f1.toFixed(2)}% Boundary F1</strong> and{" "}
+          <strong>{accuracyData.tokenization.exactAcc.toFixed(2)}% exact match</strong>.
         </p>
       </div>
     </div>
@@ -1185,9 +1196,9 @@ const QualityTargetsTable = () => (
     </div>
 
     <div className="overflow-x-auto">
-      <table className="w-full border-collapse text-left font-mono text-[9px] leading-relaxed">
+      <table className="w-full border-collapse text-left font-mono text-xs sm:text-[13px] leading-relaxed">
         <thead>
-          <tr className="border-b border-slate-150 dark:border-zinc-800 text-zinc-450 dark:text-zinc-400 font-bold uppercase tracking-wider">
+          <tr className="border-b border-slate-200 dark:border-zinc-800 text-zinc-400 dark:text-zinc-400 font-bold uppercase tracking-wider">
             <th className="py-2.5">Feature</th>
             <th className="py-2.5">Metric</th>
             <th className="py-2.5 text-center">Actual</th>
@@ -1197,7 +1208,7 @@ const QualityTargetsTable = () => (
             <th className="py-2.5 text-right">Status / Gap</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100 dark:divide-zinc-900/50 font-semibold text-zinc-650 dark:text-zinc-350">
+        <tbody className="divide-y divide-slate-100 dark:divide-zinc-900/50 font-semibold text-zinc-600 dark:text-zinc-300">
           <tr>
             <td className="py-3 font-sans font-bold text-zinc-800 dark:text-zinc-200">
               Normalizer
@@ -1225,8 +1236,16 @@ const QualityTargetsTable = () => (
             <td className="py-3 text-center">90%</td>
             <td className="py-3 text-center">95%</td>
             <td className="py-3 text-center">98%</td>
-            <td className="py-3 text-right text-red-500 font-bold">
-              Below Minimum (-{(90 - accuracyData.tokenization.f1).toFixed(1)}%)
+            <td
+              className={`py-3 text-right font-bold ${
+                accuracyData.tokenization.f1 >= 90 ? "text-emerald-500" : "text-red-500"
+              }`}
+            >
+              {accuracyData.tokenization.f1 >= 98
+                ? "Exceeded"
+                : accuracyData.tokenization.f1 >= 90
+                  ? "Met Minimum"
+                  : `Below Minimum (-${(90 - accuracyData.tokenization.f1).toFixed(1)}%)`}
             </td>
           </tr>
           <tr>
@@ -1238,8 +1257,18 @@ const QualityTargetsTable = () => (
             <td className="py-3 text-center">70%</td>
             <td className="py-3 text-center">82%</td>
             <td className="py-3 text-center">90%+</td>
-            <td className="py-3 text-right text-red-500 font-bold">
-              Below Minimum (-{(70 - accuracyData.stemming.acc).toFixed(1)}%)
+            <td
+              className={`py-3 text-right font-bold ${
+                accuracyData.stemming.acc >= 70 ? "text-emerald-500" : "text-red-500"
+              }`}
+            >
+              {accuracyData.stemming.acc >= 90
+                ? "Exceeded"
+                : accuracyData.stemming.acc >= 82
+                  ? "Competitive"
+                  : accuracyData.stemming.acc >= 70
+                    ? "Met Minimum"
+                    : `Below Minimum (-${(70 - accuracyData.stemming.acc).toFixed(1)}%)`}
             </td>
           </tr>
           <tr>
@@ -1247,7 +1276,7 @@ const QualityTargetsTable = () => (
               Stopword Removal
             </td>
             <td className="py-3 text-zinc-500">Precision (no corruption)</td>
-            <td className="py-3 text-center">100.0%</td>
+            <td className="py-3 text-center">{accuracyData.stopwords.acc.toFixed(1)}%</td>
             <td className="py-3 text-center">97%</td>
             <td className="py-3 text-center">99%</td>
             <td className="py-3 text-center">99.8%</td>
@@ -1258,7 +1287,7 @@ const QualityTargetsTable = () => (
               Transliterator
             </td>
             <td className="py-3 text-zinc-500">Round-trip accuracy</td>
-            <td className="py-3 text-center">100.0%</td>
+            <td className="py-3 text-center">{accuracyData.transliteration.acc.toFixed(1)}%</td>
             <td className="py-3 text-center">92%</td>
             <td className="py-3 text-center">97%</td>
             <td className="py-3 text-center">99%</td>

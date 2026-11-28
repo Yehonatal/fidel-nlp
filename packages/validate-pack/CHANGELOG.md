@@ -4,6 +4,11 @@ All notable changes to this package will be documented in this file.
 
 ---
 
+## [0.1.10] - 2026-11-28
+
+### Changed
+- Aligned package release version to `0.1.10` alongside workspace packages.
+
 ## [0.1.0] - 2026-06-13
 
 ### Added

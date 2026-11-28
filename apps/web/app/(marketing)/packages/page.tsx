@@ -72,24 +72,23 @@ const normalized = normalizer.normalize('ሐኪም ኀይሉ');
 
 console.log(amPack.stopwords.slice(0, 5));
 // -> ['እነዚህ', 'እንደ', 'ነበር', 'ግን', 'ወደ']
-console.log(amPack.charMap['ሃ']); // -> 'ሀ'`,
+console.log(amPack.normalization.char_map['ሐ']); // -> 'ሃ'`,
     },
     {
       name: "fidel-tools",
       lang: "Python",
       installCmd: "pip install fidel-tools",
       description:
-        "Native Python port of the Amharic NLP pre-processing framework. Optimized for integration with machine learning libraries like PyTorch, HuggingFace, or SpaCy.",
+        "Native Python bindings powered by the Rust PyO3 engine with bundled Amharic rules. Optimized for machine learning pipelines using PyTorch, HuggingFace, or SpaCy.",
       features: [
-        "Zero C-dependencies, pure Python",
+        "Pre-compiled native Rust wheels via PyO3",
         "Complies with Python >= 3.8",
-        "Compatible with Pandas, NumPy pipelines",
-        "Reflects 1:1 morphological parsing matching the TS SDK",
+        "1:1 parity with TypeScript & WASM SDKs",
+        "Fast batch normalization and light stemming",
       ],
-      codeExample: `from fidel_tools import Pipeline
-from fidel_tools.lang.am import AmPack
+      codeExample: `from fidel_tools import Pipeline, get_amharic_pack
 
-nlp = Pipeline(AmPack())
+nlp = Pipeline(get_amharic_pack())
 result = nlp.stem("ልጆቻቸውን")
 print(result) # -> "ልጅ"`,
     },
@@ -149,7 +148,7 @@ const activeUser = await db.query.users.findFirst({
           <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-zinc-900 dark:text-white leading-none font-sans">
             Modular SDKs &amp; Tooling
           </h1>
-          <p className="text-xs sm:text-sm font-semibold text-slate-650 dark:text-zinc-400 leading-relaxed max-w-sm">
+          <p className="text-xs sm:text-sm font-semibold text-slate-600 dark:text-zinc-400 leading-relaxed max-w-sm">
             Fidel Tools is built as a series of modular packages. Install what you need locally,
             validate custom configurations, or query managed cloud telemetry.
           </p>
@@ -188,7 +187,7 @@ const activeUser = await db.query.users.findFirst({
                   {pkg.features.map((feat, idx) => (
                     <li
                       key={idx}
-                      className="flex items-start gap-2 text-xs font-semibold text-slate-705 dark:text-zinc-300"
+                      className="flex items-start gap-2 text-xs font-semibold text-slate-700 dark:text-zinc-300"
                     >
                       <Check className="w-3.5 h-3.5 text-blue-500 shrink-0 mt-0.5" />
                       <span>{feat}</span>
@@ -200,7 +199,7 @@ const activeUser = await db.query.users.findFirst({
               {/* Package Installation & Snippet */}
               <div className="space-y-3 pt-2">
                 {/* Installation Command */}
-                <div className="flex items-center justify-between bg-zinc-50 dark:bg-black/40 border border-slate-200 dark:border-zinc-900 px-3 py-2 rounded text-xs font-mono text-slate-700 dark:text-zinc-350 transition-colors">
+                <div className="flex items-center justify-between bg-zinc-50 dark:bg-black/40 border border-slate-200 dark:border-zinc-900 px-3 py-2 rounded text-xs font-mono text-slate-700 dark:text-zinc-300 transition-colors">
                   <div className="flex items-center gap-2">
                     <Terminal className="w-3.5 h-3.5 text-zinc-400 dark:text-zinc-500" />
                     <span>{pkg.installCmd}</span>

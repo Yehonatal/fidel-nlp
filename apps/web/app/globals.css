@@ -47,7 +47,7 @@
 
   /* ── Typography ────────────────────────────────────────── */
   --font-loga: "Loga", "Outfit", sans-serif;
-  --font-jakarta: "Plus Jakarta Sans", "Loga", "Outfit", sans-serif;
+  --font-jakarta: "Plus Jakarta Sans", "Outfit", sans-serif;
   --font-sans: var(--font-jakarta);
   --font-mono: "JetBrains Mono", "Fira Code", "Cascadia Code", monospace;
 
