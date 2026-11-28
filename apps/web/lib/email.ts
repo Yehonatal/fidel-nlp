@@ -19,6 +19,19 @@ function getTransporter() {
   return transporter;
 }
 
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function getAppUrl(): string {
+  return process.env.NEXT_PUBLIC_APP_URL || "https://fidel-tools.vercel.app";
+}
+
 // ─── Base send helper ─────────────────────────────────────────────────────────
 
 async function sendMail(options: { to: string; subject: string; html: string; text?: string }) {
@@ -32,6 +45,7 @@ async function sendMail(options: { to: string; subject: string; html: string; te
 // ─── Email Templates ──────────────────────────────────────────────────────────
 
 export async function sendVerificationEmail(to: string, url: string) {
+  const safeUrl = escapeHtml(url);
   await sendMail({
     to,
     subject: "Verify your email — Fidel Tools",
@@ -45,7 +59,7 @@ export async function sendVerificationEmail(to: string, url: string) {
     <p style="color:#555;margin:0 0 24px">
       Welcome to Fidel Tools! Click below to verify your email address and activate your account.
     </p>
-    <a href="${url}"
+    <a href="${safeUrl}"
       style="background:#1a1a1a;color:#fff;padding:12px 28px;border-radius:8px;
              text-decoration:none;font-weight:600;display:inline-block">
       Verify Email
@@ -60,6 +74,7 @@ export async function sendVerificationEmail(to: string, url: string) {
 }
 
 export async function sendPasswordResetEmail(to: string, url: string) {
+  const safeUrl = escapeHtml(url);
   await sendMail({
     to,
     subject: "Reset your password — Fidel Tools",
@@ -73,7 +88,7 @@ export async function sendPasswordResetEmail(to: string, url: string) {
     <p style="color:#555;margin:0 0 24px">
       We received a request to reset your Fidel Tools password. Click below to choose a new one.
     </p>
-    <a href="${url}"
+    <a href="${safeUrl}"
       style="background:#1a1a1a;color:#fff;padding:12px 28px;border-radius:8px;
              text-decoration:none;font-weight:600;display:inline-block">
       Reset Password
@@ -88,6 +103,9 @@ export async function sendPasswordResetEmail(to: string, url: string) {
 }
 
 export async function sendApiKeyCreatedEmail(to: string, keyName: string, keyPrefix: string) {
+  const safeKeyName = escapeHtml(keyName);
+  const safePrefix = escapeHtml(keyPrefix);
+  const safeAppUrl = escapeHtml(getAppUrl());
   await sendMail({
     to,
     subject: `New API key created — ${keyName}`,
@@ -102,13 +120,13 @@ export async function sendApiKeyCreatedEmail(to: string, keyName: string, keyPre
       A new API key was just added to your Fidel Tools account:
     </p>
     <div style="background:#f4f4f4;border-radius:6px;padding:16px;font-family:monospace;margin-bottom:24px">
-      <strong>${keyName}</strong><br/>
-      <span style="color:#666">${keyPrefix}••••••••••••••••••••••••••••••••</span>
+      <strong>${safeKeyName}</strong><br/>
+      <span style="color:#666">${safePrefix}••••••••••••••••••••••••••••••••</span>
     </div>
     <p style="color:#555;margin:0 0 16px">
       If you didn't create this key, revoke it immediately from your dashboard:
     </p>
-    <a href="${process.env.NEXT_PUBLIC_APP_URL}/dashboard/api-keys"
+    <a href="${safeAppUrl}/dashboard/api-keys"
       style="background:#dc2626;color:#fff;padding:12px 28px;border-radius:8px;
              text-decoration:none;font-weight:600;display:inline-block">
       Review API Keys
@@ -120,6 +138,7 @@ export async function sendApiKeyCreatedEmail(to: string, keyName: string, keyPre
 }
 
 export async function sendApiKeyRevokedEmail(to: string, keyName: string) {
+  const safeKeyName = escapeHtml(keyName);
   await sendMail({
     to,
     subject: `API key revoked — ${keyName}`,
@@ -131,7 +150,7 @@ export async function sendApiKeyRevokedEmail(to: string, keyName: string) {
   <div style="max-width:480px;margin:0 auto;background:#fff;border-radius:12px;padding:40px;border:1px solid #e5e5e5">
     <h1 style="font-size:22px;margin:0 0 8px">API key revoked</h1>
     <p style="color:#555;margin:0">
-      The API key <strong>"${keyName}"</strong> has been revoked and can no longer be used to authenticate requests.
+      The API key <strong>"${safeKeyName}"</strong> has been revoked and can no longer be used to authenticate requests.
     </p>
   </div>
 </body>
@@ -140,16 +159,18 @@ export async function sendApiKeyRevokedEmail(to: string, keyName: string) {
 }
 
 export async function sendWelcomeEmail(to: string, name: string) {
+  const safeName = escapeHtml(name);
+  const safeAppUrl = escapeHtml(getAppUrl());
   await sendMail({
     to,
     subject: "Welcome to Fidel Tools 🇪🇹",
-    text: `Hi ${name}, welcome to Fidel Tools — the NLP toolkit for Amharic. Create your first API key at ${process.env.NEXT_PUBLIC_APP_URL}/dashboard/api-keys`,
+    text: `Hi ${name}, welcome to Fidel Tools — the NLP toolkit for Amharic. Create your first API key at ${getAppUrl()}/dashboard/api-keys`,
     html: `
 <!DOCTYPE html>
 <html>
 <body style="font-family:sans-serif;background:#f9f9f9;margin:0;padding:40px 0">
   <div style="max-width:480px;margin:0 auto;background:#fff;border-radius:12px;padding:40px;border:1px solid #e5e5e5">
-    <h1 style="font-size:22px;margin:0 0 8px">Welcome, ${name}!</h1>
+    <h1 style="font-size:22px;margin:0 0 8px">Welcome, ${safeName}!</h1>
     <p style="color:#555;margin:0 0 16px">
       Your Fidel Tools account is active. You now have access to the most comprehensive
       NLP pre-processing framework for Amharic — normalization, tokenization, stemming,
@@ -161,7 +182,7 @@ export async function sendWelcomeEmail(to: string, name: string) {
       <li>Install the SDK: <code>pnpm add @fidel-tools/core @fidel-tools/lang-am</code></li>
       <li>Make your first API call</li>
     </ol>
-    <a href="${process.env.NEXT_PUBLIC_APP_URL}/dashboard/api-keys"
+    <a href="${safeAppUrl}/dashboard/api-keys"
       style="background:#1a1a1a;color:#fff;padding:12px 28px;border-radius:8px;
              text-decoration:none;font-weight:600;display:inline-block">
       Go to Dashboard

@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
 import { callFidelApi } from "@/lib/api-client";
 
 export async function POST(req: NextRequest) {
@@ -9,8 +9,14 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Missing or invalid text input" }, { status: 400 });
     }
 
-    const pipelineSteps = steps || ["normalize", "lexAnalyze", "removeStopwords", "stem", "transliterate"];
-    
+    const pipelineSteps = steps || [
+      "normalize",
+      "lexAnalyze",
+      "removeStopwords",
+      "stem",
+      "transliterate",
+    ];
+
     let current = text;
     const trace: Record<string, string> = {};
 
@@ -42,7 +48,14 @@ export async function POST(req: NextRequest) {
           method: "POST",
           body: { words, lang },
         });
-        current = data.stems ? data.stems.join(" ") : current;
+        current = Array.isArray(data.stems)
+          ? data.stems
+              .map((s: string | { stem?: string | null }) =>
+                typeof s === "string" ? s : (s?.stem ?? ""),
+              )
+              .filter(Boolean)
+              .join(" ")
+          : current;
         trace.stem = current;
       } else if (step === "transliterate") {
         const data = await callFidelApi("/transliterate", {

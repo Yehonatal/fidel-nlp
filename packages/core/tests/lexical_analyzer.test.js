@@ -1,6 +1,6 @@
-import lexAnalyze from "../dist/lexical_analyzer.js";
 import fs from "fs";
 import { resolve } from "path";
+import lexAnalyze from "../dist/lexical_analyzer.js";
 
 const amPack = JSON.parse(fs.readFileSync(resolve(__dirname, "../../lang-am/am.json"), "utf8"));
 
@@ -11,4 +11,10 @@ const smpl_corpus_output =
 
 test("Separates words, expands abbreviations, removes numbers, breaks up hyphenated words, and removes punctuation from Amharic corpus", () => {
   expect(lexAnalyze(smpl_corpus_input, amPack)).toBe(smpl_corpus_output);
+});
+
+test("Expands longest abbreviations first and strips Ethiopic comma/hulet neteb/10000", () => {
+  const input = "ለም/ቤቱ፣ ሰላም፡ ፼ 2026!";
+  const output = lexAnalyze(input, amPack).trim();
+  expect(output).toBe("ለምክር ቤቱ ሰላም");
 });

@@ -1,6 +1,6 @@
-import { stem } from "../dist/stemmer.js";
 import fs from "fs";
 import { resolve } from "path";
+import { stem } from "../dist/stemmer.js";
 
 const amPack = JSON.parse(fs.readFileSync(resolve(__dirname, "../../lang-am/am.json"), "utf8"));
 
@@ -92,7 +92,7 @@ const amh_testWords_output = [
   "ፈለገ",
   "ፈለገ",
   "ፈለገ",
-  "ሠደበ",
+  "ሰደበ",
   "ቀደደ",
   "ሸፈነ",
   "ቅጠል",
@@ -103,10 +103,10 @@ const amh_testWords_output = [
   "በላ",
   "ፈለገ",
   "መከረ",
-  "ትብኢት",
+  "ትቢተ",
   "ፎከረ",
-  "መሠለ",
-  "ሥሥትከለ",
+  "መሰለ",
+  "ስስትከለ",
   "ንከባከበ",
   "ተከል",
   "መንከባከብ",

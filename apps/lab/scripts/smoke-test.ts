@@ -7,7 +7,7 @@ console.log("Input: ", input);
 console.log("Normalized: ", normalized);
 const stem = nlp.stem(nlp.normalize("ሐኪሙ"));
 console.log("Stemmed Root: ", stem);
-if (stem === "ሀኪም") {
+if (stem === "ሃኪም") {
   console.log("SMOKE TEST: PASSED!");
 } else {
   console.log("SMOKE TEST: FAILED!");

@@ -18,11 +18,16 @@ export async function getTracePuzzle(date?: string) {
   return res.json();
 }
 
-export async function checkTraceGuess(text: string, steps: string[], date: string) {
+export async function checkTraceGuess(
+  text: string,
+  steps: string[],
+  date: string,
+  attemptNumber?: number,
+) {
   const res = await fetch("/api/puzzle/check-trace-guess", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text, steps, date }),
+    body: JSON.stringify({ text, steps, date, attemptNumber }),
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));

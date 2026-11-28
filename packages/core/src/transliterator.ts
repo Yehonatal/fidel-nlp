@@ -1,26 +1,52 @@
 // JavaScript implementations of Amharic to ASCII transliterator
 import type { LanguagePack } from "./types.js";
 
-// Cache for reverse maps to ensure O(1) lookups instead of O(n) linear scans
-const reverseMapCache = new WeakMap<Record<string, string>, Record<string, string>>();
-
-function getReverseMap(map: Record<string, string>): Record<string, string> {
-  let reverseMap = reverseMapCache.get(map);
-  if (!reverseMap) {
-    reverseMap = {};
-    for (const [key, value] of Object.entries(map)) {
-      if (reverseMap[value] === undefined) {
-        reverseMap[value] = key;
-      }
-    }
-    reverseMapCache.set(map, reverseMap);
-  }
-  return reverseMap;
+interface ReverseLookup {
+  table: Record<string, string>;
+  maxKeyLen: number;
 }
 
-function isPunctuationOrSpace(char: string): boolean {
+// Cache for reverse maps to ensure O(1) lookups instead of O(n) linear scans
+const reverseMapCache = new WeakMap<Record<string, string>, ReverseLookup>();
+
+function getReverseLookup(
+  map: Record<string, string>,
+  charMap?: Record<string, string>,
+): ReverseLookup {
+  let cached = reverseMapCache.get(map);
+  if (!cached) {
+    const table: Record<string, string> = {};
+    let maxKeyLen = 1;
+
+    // First pass: prefer canonical Ethiopic keys (those not mapped away by normalization.char_map)
+    for (const [key, value] of Object.entries(map)) {
+      if (!value) continue;
+      if (charMap && key in charMap) continue;
+      if (table[value] === undefined) {
+        table[value] = key;
+        if (value.length > maxKeyLen) maxKeyLen = value.length;
+      }
+    }
+
+    // Second pass: fill any remaining values from non-canonical keys
+    for (const [key, value] of Object.entries(map)) {
+      if (!value) continue;
+      if (table[value] === undefined) {
+        table[value] = key;
+        if (value.length > maxKeyLen) maxKeyLen = value.length;
+      }
+    }
+
+    cached = { table, maxKeyLen };
+    reverseMapCache.set(map, cached);
+  }
+  return cached;
+}
+
+function isPreservedChar(char: string): boolean {
   return (
     /\s/.test(char) ||
+    /[0-9]/.test(char) ||
     char === "።" ||
     char === "፣" ||
     char === "፤" ||
@@ -35,130 +61,84 @@ function isPunctuationOrSpace(char: string): boolean {
   );
 }
 
+function transliterateToLatin(word: string, lookupMap: Record<string, string>): string {
+  let transWord = "";
+  for (const letter of word) {
+    if (lookupMap[letter] !== undefined) {
+      transWord += lookupMap[letter];
+    } else if (isPreservedChar(letter)) {
+      transWord += letter;
+    }
+  }
+  return transWord;
+}
+
+function transliterateFromLatin(
+  word: string,
+  lookupMap: Record<string, string>,
+  charMap?: Record<string, string>,
+): string {
+  const { table, maxKeyLen } = getReverseLookup(lookupMap, charMap);
+  let transWord = "";
+  let i = 0;
+
+  while (i < word.length) {
+    const ch = word[i];
+    if (isPreservedChar(ch)) {
+      transWord += ch;
+      i += 1;
+      continue;
+    }
+
+    let matched = false;
+    const maxLen = Math.min(maxKeyLen, word.length - i);
+    for (let len = maxLen; len >= 1; len--) {
+      const slice = word.slice(i, i + len);
+      const found = table[slice];
+      if (found !== undefined) {
+        transWord += found;
+        i += len;
+        matched = true;
+        break;
+      }
+    }
+
+    if (!matched) {
+      i += 1;
+    }
+  }
+
+  return transWord;
+}
+
 /**
  * @deprecated Internal fallback only. Use {@link felig_transliterate} instead.
  */
 export function sera_transliterate(word: string, lang: "am" | "en", pack: LanguagePack) {
-  let trans_word = "";
-  const sera_transliteration_lookup_table = pack.transliteration.sera.map;
-
+  if (!word) return "";
+  const lookupTable = pack.transliteration.sera.map;
   if (lang === "am") {
-    let tokens: string[] = word.split("");
-    tokens.forEach((letter) => {
-      if (sera_transliteration_lookup_table[letter] !== undefined) {
-        trans_word += sera_transliteration_lookup_table[letter];
-      } else if (isPunctuationOrSpace(letter)) {
-        trans_word += letter;
-      }
-    });
-  } else if (lang === "en") {
-    let tokens: string[] = word.split(/(\s+)/);
-    const reverseTable = getReverseMap(sera_transliteration_lookup_table);
-
-    tokens.forEach((token) => {
-      if (/^\s+$/.test(token)) {
-        trans_word += token;
-        return;
-      }
-
-      let subTokens = token.match(/.{1,2}/g);
-      if (subTokens) {
-        subTokens.forEach((letter) => {
-          const en_letter = reverseTable[letter];
-          if (en_letter !== undefined) {
-            trans_word += en_letter;
-          } else {
-            letter.split("").forEach((ltr) => {
-              if (isPunctuationOrSpace(ltr)) {
-                trans_word += ltr;
-              }
-            });
-          }
-        });
-      }
-    });
+    return transliterateToLatin(word, lookupTable);
   }
-
-  return trans_word;
+  return transliterateFromLatin(word, lookupTable, pack.normalization?.char_map);
 }
 
 /**
  * Transliterates between Amharic and English
  * @param word : English or Amharic word
- * @param lang : language to transliterate form
+ * @param lang : language to transliterate from
  * @returns : a transliterated string
  *
  * @example { transliterate Amharic word to English }
- * felig_transliterate("ወንበር","am") // returns "wenber"
+ * felig_transliterate("ወንበር","am", amPack) // returns "wenber"
  */
 export function felig_transliterate(word: string, lang: "am" | "en", pack: LanguagePack) {
-  let trans_word = "";
-  const felig_transliteration_lookup_table = pack.transliteration.felig.map;
-
+  if (!word) return "";
+  const lookupTable = pack.transliteration.felig.map;
   if (lang === "am") {
-    let tokens = word.split("");
-    tokens.forEach((letter) => {
-      if (felig_transliteration_lookup_table[letter] !== undefined) {
-        trans_word += felig_transliteration_lookup_table[letter];
-      } else if (isPunctuationOrSpace(letter)) {
-        trans_word += letter;
-      }
-    });
-  } else if (lang === "en") {
-    let tokens = word.split(/(\s+)/);
-    const reverseTable = getReverseMap(felig_transliteration_lookup_table);
-
-    tokens.forEach((token) => {
-      if (/^\s+$/.test(token)) {
-        trans_word += token;
-        return;
-      }
-
-      let subTokens = token.match(/.{1,2}/g);
-      if (subTokens === null) {
-        return;
-      }
-
-      subTokens.forEach((letter) => {
-        if (/[^aeiou][aeiou]/i.test(letter)) {
-          let am_letter: string = "";
-
-          if (/[W][a]/g.test(letter)) {
-            am_letter = reverseTable[letter.toLowerCase()]!;
-          } else {
-            am_letter = reverseTable[letter]!;
-          }
-
-          if (am_letter !== undefined) {
-            trans_word += am_letter;
-          } else {
-            letter.split("").forEach((ltr) => {
-              if (isPunctuationOrSpace(ltr)) {
-                trans_word += ltr;
-              }
-            });
-          }
-        } else {
-          let ltrs = letter.split("");
-          let am_letter = "";
-          ltrs.forEach((ltr) => {
-            const found = reverseTable[ltr];
-            if (found !== undefined) {
-              am_letter += found;
-            } else if (isPunctuationOrSpace(ltr)) {
-              am_letter += ltr;
-            }
-          });
-
-          if (am_letter !== "" && am_letter !== "ኧ") {
-            trans_word += am_letter;
-          }
-        }
-      });
-    });
+    return transliterateToLatin(word, lookupTable);
   }
-
-  return trans_word;
+  return transliterateFromLatin(word, lookupTable, pack.normalization?.char_map);
 }
 
 const transliterate = {

@@ -128,3 +128,40 @@ impl WasmNormalizer {
     }
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn test_normalizer() -> Normalizer {
+        let mut char_map = HashMap::new();
+        char_map.insert('ሐ', 'ሃ');
+        char_map.insert('ኀ', 'ሃ');
+        char_map.insert('ሠ', 'ሰ');
+
+        let mut labialized_map = HashMap::new();
+        labialized_map.insert('ቷ', "ቱዋ".to_string());
+        labialized_map.insert('ሟ', "ሙዋ".to_string());
+
+        Normalizer::new(char_map, labialized_map, Some(2))
+    }
+
+    #[test]
+    fn normalizes_homophones_and_labialization() {
+        let normalizer = test_normalizer();
+        assert_eq!(normalizer.normalize("ሐኪም ኀይሉ በልቷል ሟች"), "ሃኪም ሃይሉ በልቱዋል ሙዋች");
+    }
+
+    #[test]
+    fn collapses_gemination_to_threshold() {
+        let normalizer = test_normalizer();
+        assert_eq!(normalizer.normalize("እባክህህህህ በጣምምም"), "እባክህህ በጣምም");
+        assert_eq!(normalizer.normalize("ሰላም   ነው"), "ሰላም   ነው");
+    }
+
+    #[test]
+    fn handles_empty_string() {
+        let normalizer = test_normalizer();
+        assert_eq!(normalizer.normalize(""), "");
+    }
+}
+

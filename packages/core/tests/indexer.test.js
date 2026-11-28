@@ -1,8 +1,8 @@
-import { Pipeline } from "../dist/pipeline.js";
-import { indexDocuments, indexQuery } from "../dist/indexer.js";
-import { weighTerms } from "../dist/term_weighter.js";
 import fs from "fs";
 import { resolve } from "path";
+import { indexDocuments, indexQuery } from "../dist/indexer.js";
+import { Pipeline } from "../dist/pipeline.js";
+import { weighTerms } from "../dist/term_weighter.js";
 
 const amPack = JSON.parse(fs.readFileSync(resolve(__dirname, "../../lang-am/am.json"), "utf8"));
 
@@ -22,8 +22,8 @@ describe("Amharic Indexer & Term Weighter", () => {
     expect(docIndex.corpus_word_count["doc2"]).toBe(4);
 
     // Words should have index entry lists
-    expect(docIndex.words).toHaveProperty("መህኧፍ");
-    expect(docIndex.words["መህኧፍ"]).toBeInstanceOf(Array);
+    expect(docIndex.words).toHaveProperty("መጽሃፍ");
+    expect(docIndex.words["መጽሃፍ"]).toBeInstanceOf(Array);
   });
 
   test("indexes query correctly", () => {
@@ -31,24 +31,24 @@ describe("Amharic Indexer & Term Weighter", () => {
 
     expect(queryIndex.corpus_size).toBe(1);
     expect(queryIndex.corpus_word_count).toBe(2);
-    expect(queryIndex.words).toHaveProperty("መህኧፍ");
-    expect(queryIndex.words["መህኧፍ"]).toBe(1);
+    expect(queryIndex.words).toHaveProperty("መጽሃፍ");
+    expect(queryIndex.words["መጽሃፍ"]).toBe(1);
   });
 
   test("weighs document terms correctly using TF-IDF", () => {
     const docIndex = indexDocuments(sampleDocs, amPack);
     const weighted = weighTerms(docIndex, "doc");
 
-    expect(weighted).toHaveProperty("መህኧፍ");
-    expect(weighted["መህኧፍ"]).toBeInstanceOf(Array);
+    expect(weighted).toHaveProperty("መጽሃፍ");
+    expect(weighted["መጽሃፍ"]).toBeInstanceOf(Array);
   });
 
   test("weighs query terms correctly", () => {
     const queryIndex = indexQuery("መጽሐፍ ገዛ", amPack);
     const weighted = weighTerms(queryIndex, "query");
 
-    expect(weighted).toHaveProperty("መህኧፍ");
-    expect(typeof weighted["መህኧፍ"]).toBe("number");
+    expect(weighted).toHaveProperty("መጽሃፍ");
+    expect(typeof weighted["መጽሃፍ"]).toBe("number");
   });
 
   test("pipeline wrappers execute correctly", () => {
@@ -59,7 +59,7 @@ describe("Amharic Indexer & Term Weighter", () => {
     expect(queryIndex.corpus_size).toBe(1);
 
     const weighted = pipeline.weighTerms(docIndex, "doc");
-    expect(weighted).toHaveProperty("መህኧፍ");
+    expect(weighted).toHaveProperty("መጽሃፍ");
   });
 
   test("pipeline handles empty/invalid inputs gracefully", () => {

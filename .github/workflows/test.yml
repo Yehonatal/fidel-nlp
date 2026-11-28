@@ -30,6 +30,12 @@ jobs:
     - name: Build packages
       run: pnpm build
 
+    - name: Validate language pack
+      run: node packages/validate-pack/dist/bin.js packages/lang-am/am.json
+
+    - name: Run Rust unit tests
+      run: cargo test --manifest-path packages/core-native/Cargo.toml
+
     - name: Run tests
       run: pnpm test
 

@@ -7,6 +7,63 @@ function escapeRegExp(str: string): string {
   return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+interface CachedAffixes {
+  prefixes: string[];
+  suffixes: string[];
+  protectedSet: Set<string>;
+}
+
+const affixCache = new WeakMap<LanguagePack, CachedAffixes>();
+
+function getAffixes(pack: LanguagePack): CachedAffixes {
+  let cached = affixCache.get(pack);
+  if (!cached) {
+    const sfxSet = new Set<string>();
+    for (const suffix of pack.stemmer.suffixes || []) {
+      const t = felig_transliterate(suffix, "am", pack);
+      if (t) sfxSet.add(t);
+      if (suffix.startsWith("ዎ")) {
+        const altSuffix = "ኦ" + suffix.substring(1);
+        const altT = felig_transliterate(altSuffix, "am", pack);
+        if (altT) sfxSet.add(altT);
+      }
+    }
+    sfxSet.add("Wa"); // Special case for ሯ
+
+    const pfxSet = new Set<string>();
+    for (const prefix of pack.stemmer.prefixes || []) {
+      const t = felig_transliterate(prefix, "am", pack);
+      if (t) pfxSet.add(t);
+    }
+
+    const protectedSet = new Set<string>(pack.stemmer.protected_words || []);
+
+    cached = {
+      suffixes: Array.from(sfxSet).sort((a, b) => b.length - a.length),
+      prefixes: Array.from(pfxSet).sort((a, b) => b.length - a.length),
+      protectedSet,
+    };
+    affixCache.set(pack, cached);
+  }
+  return cached;
+}
+
+function normalizeHomophones(word: string, pack: LanguagePack): string {
+  const charMap = pack.normalization?.char_map;
+  if (!charMap) return word;
+  let out = "";
+  for (const ch of word) {
+    out += charMap[ch] ?? ch;
+  }
+  return out;
+}
+
+function hasMinimumStemLength(cv: string, pack: LanguagePack): boolean {
+  if (!cv) return false;
+  const am = felig_transliterate(cv, "en", pack);
+  return am.length >= 2;
+}
+
 /**
  * Takes an Amharic word and returns the stem through affix-removal with longest match.
  * @param word : word possibly containing one or more affix
@@ -17,78 +74,70 @@ function escapeRegExp(str: string): string {
  * stem("ልጆቻቸውን", amPack) // returns "ልጅ"
  */
 export function stem(word: string, pack: LanguagePack): string {
-  if (pack.stemmer.protected_words) {
-    if (pack.stemmer.protected_words.includes(word)) {
-      return word;
-    }
-    // Check if stripping any prefix yields a protected word
-    const prefixes = pack.stemmer.prefixes || [];
-    for (const prefix of prefixes) {
+  if (!word) return "";
+
+  const { prefixes, suffixes, protectedSet } = getAffixes(pack);
+  const normWord = normalizeHomophones(word, pack);
+
+  if (protectedSet.size > 0) {
+    if (protectedSet.has(word)) return word;
+    if (protectedSet.has(normWord)) return normWord;
+    for (const prefix of pack.stemmer.prefixes || []) {
       if (word.startsWith(prefix)) {
         const stripped = word.substring(prefix.length);
-        if (pack.stemmer.protected_words.includes(stripped)) {
+        if (protectedSet.has(stripped)) {
           return stripped;
         }
       }
     }
   }
 
-  let cv_string = felig_transliterate(word, "am", pack); // consonant-vowel string
+  let cv_string = felig_transliterate(normWord, "am", pack); // consonant-vowel string
 
-  const sfx_arr: string[] = [];
-  const pfx_arr: string[] = [];
-
-  // Prepare suffix array
-  const sarr = pack.stemmer.suffixes || [];
-  sarr.forEach((suffix) => {
-    sfx_arr.push(felig_transliterate(suffix, "am", pack));
-    if (suffix.startsWith("ዎ")) {
-      const altSuffix = "ኦ" + suffix.substring(1);
-      sfx_arr.push(felig_transliterate(altSuffix, "am", pack));
-    }
-  });
-
-  sfx_arr.push("Wa"); // Special case for ሯ
-  sfx_arr.sort((a, b) => b.length - a.length);
-
-  // Prepare prefix array
-  const parr = pack.stemmer.prefixes || [];
-  parr.forEach((prefix) => {
-    pfx_arr.push(felig_transliterate(prefix, "am", pack));
-  });
-  pfx_arr.sort((a, b) => b.length - a.length);
-
-  // Remove suffixes
-  sfx_arr.every(function (sfx, index) {
+  // Remove suffixes (guarding minimum stem length)
+  for (const sfx of suffixes) {
     if (cv_string.endsWith(sfx)) {
-      let regex = new RegExp(`${escapeRegExp(sfx)}$`, `i`);
-      cv_string = cv_string.replace(regex, "");
-      return false;
-    } else return true;
-  });
-
-  // Remove prefixes
-  pfx_arr.every(function (pfx, index) {
-    if (cv_string.startsWith(pfx)) {
-      let regex = new RegExp(`^${escapeRegExp(pfx)}`);
-      cv_string = cv_string.replace(regex, "");
-      return false;
-    } else return true;
-  });
-
-  // Remove infixes
-  if (/.+([^aeiou])[aeiou]\1[aeiou].?/i.test(cv_string)) {
-    cv_string = cv_string.replace(/\S\S[^aeiou][aeiou]/i, cv_string[0] + cv_string[1]);
-  } else if (/^(.+)a\1$/i.test(cv_string)) {
-    cv_string = cv_string.replace(/a.+/i, "");
+      const candidate = cv_string.slice(0, cv_string.length - sfx.length);
+      if (hasMinimumStemLength(candidate, pack)) {
+        cv_string = candidate;
+        break;
+      }
+    }
   }
 
-  const ccvMatch = cv_string.match(/[bcdfghjklmnpqrstvwxyz]{2}e/i);
-  if (ccvMatch) {
-    cv_string = cv_string.replace(
-      /[bcdfghjklmnpqrstvwxyz]{2}e/i,
-      ccvMatch[0].substring(0, 1) + "X" + ccvMatch[0].substring(1),
-    );
+  // Check if stripping suffix revealed a protected word (with or without a leading prefix)
+  if (protectedSet.size > 0) {
+    const afterSuffix = felig_transliterate(cv_string, "en", pack);
+    if (protectedSet.has(afterSuffix)) return afterSuffix;
+    for (const prefix of pack.stemmer.prefixes || []) {
+      if (afterSuffix.startsWith(prefix)) {
+        const stripped = afterSuffix.substring(prefix.length);
+        if (protectedSet.has(stripped)) return stripped;
+      }
+    }
+  }
+
+  // Remove prefixes (guarding minimum stem length)
+  for (const pfx of prefixes) {
+    if (cv_string.startsWith(pfx)) {
+      const candidate = cv_string.slice(pfx.length);
+      if (hasMinimumStemLength(candidate, pack)) {
+        cv_string = candidate;
+        break;
+      }
+    }
+  }
+
+  if (protectedSet.size > 0) {
+    const afterPrefix = felig_transliterate(cv_string, "en", pack);
+    if (protectedSet.has(afterPrefix)) return afterPrefix;
+  }
+
+  // Remove infixes (reduplication)
+  if (cv_string.length >= 4 && /.+([^aeiou])[aeiou]\1[aeiou].?/i.test(cv_string)) {
+    cv_string = cv_string.replace(/\S\S[^aeiou][aeiou]/i, cv_string[0] + cv_string[1]);
+  } else if (cv_string.length >= 3 && /^(.+)a\1$/i.test(cv_string)) {
+    cv_string = cv_string.replace(new RegExp(`${escapeRegExp("a")}.+`, "i"), "");
   }
 
   return felig_transliterate(cv_string, "en", pack);

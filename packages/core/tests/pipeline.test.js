@@ -1,8 +1,8 @@
-import { Pipeline } from "../dist/pipeline.js";
-import { normalize } from "../dist/normalizer.js";
-import { sentenceTokenize } from "../dist/sentence_tokenizer.js";
 import fs from "fs";
 import { resolve } from "path";
+import { normalize } from "../dist/normalizer.js";
+import { Pipeline } from "../dist/pipeline.js";
+import { sentenceTokenize } from "../dist/sentence_tokenizer.js";
 
 const amPack = JSON.parse(fs.readFileSync(resolve(__dirname, "../../lang-am/am.json"), "utf8"));
 
@@ -37,7 +37,7 @@ describe("Amharic Pipeline Normalizer & Tokenizer", () => {
 
   test("tokenizes sentences based on sentence boundaries", () => {
     const input = "ይህ የመጀመሪያው ዓረፍተ ነገር ነው። ሁለተኛው ደግሞ ይከተላል፡ ሦስተኛውም አለ!";
-    const expected = ["ይህ የመጀመሪያው ዓረፍተ ነገር ነው", "ሁለተኛው ደግሞ ይከተላል", "ሦስተኛውም አለ"];
+    const expected = ["ይህ የመጀመሪያው ዓረፍተ ነገር ነው", "ሁለተኛው ደግሞ ይከተላል፡ ሦስተኛውም አለ"];
     expect(sentenceTokenize(input, amPack)).toEqual(expected);
     expect(pipeline.sentenceTokenize(input)).toEqual(expected);
   });

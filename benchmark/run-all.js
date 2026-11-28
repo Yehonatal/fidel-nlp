@@ -1,9 +1,8 @@
-import fs from "fs";
-import path from "url";
-import pathModule from "path";
-import { fileURLToPath } from "url";
 import { execSync } from "child_process";
+import fs from "fs";
 import os from "os";
+import pathModule from "path";
+import path, { fileURLToPath } from "url";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = pathModule.dirname(__filename);
@@ -49,16 +48,16 @@ try {
     );
   }
 
-  const stemThresh = 30.0;
+  const stemThresh = 80.0;
   if (accuracy.stemming.acc < stemThresh) {
     throw new Error(`Stemming accuracy regression! Got: ${accuracy.stemming.acc}%`);
   }
 
-  const tokenThresh = 65.0; // F1 threshold
+  const tokenThresh = 95.0; // F1 threshold
   if (accuracy.tokenization.f1 < tokenThresh) {
     throw new Error(`Tokenization F1 regression! Got: ${accuracy.tokenization.f1}%`);
   }
-  console.log("✓ All accuracy metrics met honest regression baselines.");
+  console.log("✓ All accuracy metrics met regression baselines.");
 
   // 5. Generate BENCHMARKS.md
   console.log("\nStep 4: Regenerating BENCHMARKS.md...");
@@ -85,6 +84,22 @@ try {
     return `${((stats.exactMatches / stats.total) * 100).toFixed(2)}%`;
   };
 
+  const formatTargetStatus = (actual, min, competitive, worldClass) => {
+    if (actual >= worldClass) return "**Exceeded** (World-Class)";
+    if (actual >= competitive) return "**Exceeded** (Competitive)";
+    if (actual >= min) return "**Met Minimum** (Shippable)";
+    return `**Below Minimum** (-${(min - actual).toFixed(2)}% gap)`;
+  };
+
+  const homophoneAcc =
+    (accuracy.normalization.categories.homophones.jsMatches /
+      accuracy.normalization.categories.homophones.total) *
+    100;
+  const tokF1 = accuracy.tokenization.f1;
+  const stemAcc = accuracy.stemming.acc;
+  const stopAcc = accuracy.stopwords?.acc ?? 0;
+  const translitAcc = accuracy.transliteration?.acc ?? 0;
+
   const mdContent = `# Fidel Tools Performance & Accuracy Benchmarks
 
 This page documents the performance characteristics (latency percentiles and throughput) and accuracy metrics of the Fidel Tools Amharic pre-processing engine.
@@ -102,11 +117,11 @@ Comparing current library performance against target benchmarks (Shippable, Comp
 
 | Feature / Component | Metric | Current Actual | Minimum (Shippable) | Target (Competitive) | World-Class | Status / Gap |
 | --- | --- | :---: | :---: | :---: | :---: | --- |
-| **Normalizer** | Homophone recall | **${((accuracy.normalization.categories.homophones.jsMatches / accuracy.normalization.categories.homophones.total) * 100).toFixed(2)}%** | 95.00% | 98.00% | 99.50% | **Exceeded** (World-Class) |
-| **Sentence Tokenizer** | F1 on boundaries | **${accuracy.tokenization.f1.toFixed(2)}%** | 90.00% | 95.00% | 98.00% | **Below Minimum** (-${(90.0 - accuracy.tokenization.f1).toFixed(2)}% gap) |
-| **Light Stemmer** | Accuracy (correct root) | **${accuracy.stemming.acc.toFixed(2)}%** | 70.00% | 82.00% | 90.00%+ | **Below Minimum** (-${(70.0 - accuracy.stemming.acc).toFixed(2)}% gap) |
-| **Stopword Removal** | Precision (no root corruption) | **100.00%** (test set) | 97.00% | 99.00% | 99.80% | **Exceeded** (on test cases) |
-| **Transliterator** | Round-trip accuracy | **100.00%** (test set) | 92.00% | 97.00% | 99.00% | **Exceeded** (on test cases) |
+| **Normalizer** | Homophone recall | **${homophoneAcc.toFixed(2)}%** | 95.00% | 98.00% | 99.50% | ${formatTargetStatus(homophoneAcc, 95.0, 98.0, 99.5)} |
+| **Sentence Tokenizer** | F1 on boundaries | **${tokF1.toFixed(2)}%** | 90.00% | 95.00% | 98.00% | ${formatTargetStatus(tokF1, 90.0, 95.0, 98.0)} |
+| **Light Stemmer** | Accuracy (correct root) | **${stemAcc.toFixed(2)}%** | 70.00% | 82.00% | 90.00%+ | ${formatTargetStatus(stemAcc, 70.0, 82.0, 90.0)} |
+| **Stopword Removal** | Precision (test cases) | **${stopAcc.toFixed(2)}%** | 97.00% | 99.00% | 99.80% | ${formatTargetStatus(stopAcc, 97.0, 99.0, 99.8)} |
+| **Transliterator** | Round-trip accuracy | **${translitAcc.toFixed(2)}%** | 92.00% | 97.00% | 99.00% | ${formatTargetStatus(translitAcc, 92.0, 97.0, 99.0)} |
 | **Word Tokenizer** | Token F1 | *Not Evaluated* | 85.00% | 92.00% | 96.00% | *Planned Roadmap* |
 | **POS Tagger** | Accuracy | *Not Evaluated* | 85.00% | 91.00% | 95.00% | *Planned Roadmap* |
 | **NER** | F1 per entity type | *Not Evaluated* | 75.00% | 85.00% | 92.00% | *Planned Roadmap* |
@@ -117,11 +132,11 @@ Comparing current library performance against target benchmarks (Shippable, Comp
 ## Accuracy Verification Suite
 Evaluated against a labeled test corpus of 2,000 sentences/words with independent, non-circular ground truth.
 
-| Task | Metric | JS Fallback | WASM Engine | Target Threshold |
+| Task | Metric | JS Engine | WASM Engine | Target Threshold |
 | --- | --- | :---: | :---: | :---: |
 | **Normalization** | Exact Match Accuracy | ${accuracy.normalization.jsAcc.toFixed(2)}% | ${accuracy.normalization.wasmAcc.toFixed(2)}% | ${normThresh.toFixed(2)}% |
-| **Stemming** | Root Match Accuracy | ${accuracy.stemming.acc.toFixed(2)}% | ${accuracy.stemming.acc.toFixed(2)}% | ${stemThresh.toFixed(2)}% |
-| **Tokenization** | Token Boundary F1 Score | 100.00% | ${accuracy.tokenization.f1.toFixed(2)}% | ${tokenThresh.toFixed(2)}% |
+| **Stemming** | Root Match Accuracy | ${accuracy.stemming.acc.toFixed(2)}% | N/A (JS only) | ${stemThresh.toFixed(2)}% |
+| **Tokenization** | Token Boundary F1 Score | ${accuracy.tokenization.f1.toFixed(2)}% | N/A (JS only) | ${tokenThresh.toFixed(2)}% |
 
 ### Linguistic Category Breakdowns
 

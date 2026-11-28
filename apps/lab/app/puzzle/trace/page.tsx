@@ -1,13 +1,25 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import {
+  ArrowRight,
+  Award,
+  Check,
+  ChevronRight,
+  Flame,
+  GripVertical,
+  HelpCircle,
+  Play,
+  RefreshCw,
+  Share2,
+  X,
+} from "lucide-react";
 import Link from "next/link";
-import { Award, Flame, Share2, ArrowRight, Play, RefreshCw, X, Check, HelpCircle, GripVertical, ChevronRight } from "lucide-react";
-import { getTracePuzzle, checkTraceGuess } from "@/lib/puzzle/api-client";
-import { addPuzzleResult, loadPuzzleHistory, PuzzleResult } from "@/lib/puzzle/store";
-import { renderShareGrid, copyToClipboard } from "@/lib/puzzle/share";
-import { getTodayDateStringUTC } from "@/lib/puzzle/seed";
+import React, { useEffect, useState } from "react";
 import FidelLoader from "@/components/FidelLoader";
+import { checkTraceGuess, getTracePuzzle } from "@/lib/puzzle/api-client";
+import { getTodayDateStringUTC } from "@/lib/puzzle/seed";
+import { copyToClipboard, renderShareGrid } from "@/lib/puzzle/share";
+import { addPuzzleResult, loadPuzzleHistory, type PuzzleResult } from "@/lib/puzzle/store";
 
 interface GuessAttempt {
   steps: string[];
@@ -19,10 +31,11 @@ export default function TracePage() {
   const [mounted, setMounted] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  
+
   // Daily Puzzle Data
   const [inputSentence, setInputSentence] = useState("");
   const [targetOutput, setTargetOutput] = useState("");
+  const [stepsCount, setStepsCount] = useState(0);
   const [targetSteps, setTargetSteps] = useState<string[]>([]);
   const [dayNumber, setDayNumber] = useState(1);
   const [dateStr, setDateStr] = useState("");
@@ -45,6 +58,11 @@ export default function TracePage() {
         const data = await getTracePuzzle(today);
         setInputSentence(data.payload.input);
         setTargetOutput(data.payload.targetOutput);
+        setStepsCount(
+          typeof data.payload.stepsCount === "number"
+            ? data.payload.stepsCount
+            : (data.payload.steps?.length ?? 0),
+        );
         setTargetSteps(data.payload.steps || []);
         setDayNumber(data.day_number || 1);
 
@@ -56,17 +74,24 @@ export default function TracePage() {
           if (existing.guesses) {
             // Re-verify guesses to retrieve outputs
             const verifiedGuesses: GuessAttempt[] = [];
-            for (const g of existing.guesses) {
-              const check = await checkTraceGuess(data.payload.input, g, today);
+            let solved = false;
+            let revealedSteps: string[] = [];
+            for (let i = 0; i < existing.guesses.length; i++) {
+              const g = existing.guesses[i];
+              const check = await checkTraceGuess(data.payload.input, g, today, i + 1);
               verifiedGuesses.push({
                 steps: g,
                 feedback: check.feedback,
                 output: check.output,
               });
+              if (check.solved) solved = true;
+              if (Array.isArray(check.correctSteps)) revealedSteps = check.correctSteps;
             }
             setGuesses(verifiedGuesses);
-            
-            const solved = verifiedGuesses.some((g) => g.steps.join(",") === data.payload.steps.join(","));
+            if (revealedSteps.length > 0) {
+              setTargetSteps(revealedSteps);
+            }
+
             if (solved) {
               setGameStatus("won");
             } else if (verifiedGuesses.length >= 6) {
@@ -88,12 +113,7 @@ export default function TracePage() {
   if (!mounted) return null;
 
   if (loading) {
-    return (
-      <FidelLoader 
-        layout="component" 
-        mode="fun" 
-      />
-    );
+    return <FidelLoader layout="component" mode="fun" />;
   }
 
   if (error) {
@@ -113,11 +133,16 @@ export default function TracePage() {
     );
   }
 
-  const stepsLength = targetSteps.length;
+  const stepsLength = stepsCount || targetSteps.length;
   const availableSteps = ["normalize", "tokenize", "stopwords", "stem"];
 
   const handleSelectStep = (step: string) => {
-    if (currentGuess.includes(step) || currentGuess.length >= stepsLength || gameStatus !== "playing") return;
+    if (
+      currentGuess.includes(step) ||
+      currentGuess.length >= stepsLength ||
+      gameStatus !== "playing"
+    )
+      return;
     setCurrentGuess((prev) => [...prev, step]);
   };
 
@@ -131,8 +156,13 @@ export default function TracePage() {
 
     setSubmitting(true);
     try {
-      const result = await checkTraceGuess(inputSentence, currentGuess, dateStr);
-      
+      const attemptNumber = guesses.length + 1;
+      const result = await checkTraceGuess(inputSentence, currentGuess, dateStr, attemptNumber);
+
+      if (Array.isArray(result.correctSteps)) {
+        setTargetSteps(result.correctSteps);
+      }
+
       const newAttempt: GuessAttempt = {
         steps: currentGuess,
         feedback: result.feedback,
@@ -165,8 +195,11 @@ export default function TracePage() {
           "Pipeline Trace",
           dayNumber,
           feedbackGrid,
-          `Guesses: ${updatedGuesses.length}/6`
-        ).split("\n").slice(1, -2).join("\n"); // Get just the grid lines
+          `Guesses: ${updatedGuesses.length}/6`,
+        )
+          .split("\n")
+          .slice(1, -2)
+          .join("\n"); // Get just the grid lines
 
         const newResult: PuzzleResult = {
           puzzleId: "trace",
@@ -200,7 +233,7 @@ export default function TracePage() {
       "Pipeline Trace",
       dayNumber,
       feedbackGrid,
-      `Guesses: ${guesses.length}/6`
+      `Guesses: ${guesses.length}/6`,
     );
 
     copyToClipboard(shareText).then((success) => {
@@ -222,9 +255,7 @@ export default function TracePage() {
     <div className="space-y-8 w-full">
       {/* Header Info */}
       <div className="flex items-center justify-between border-b border-zinc-205 dark:border-zinc-900 pb-4">
-        <span className="text-xs font-bold font-mono uppercase text-zinc-400">
-          Trace Deduction
-        </span>
+        <span className="text-xs font-bold font-mono uppercase text-zinc-400">Trace Deduction</span>
         <span className="text-xs font-bold font-mono uppercase text-zinc-400">
           Fidel Trace #{dayNumber}
         </span>
@@ -269,8 +300,8 @@ export default function TracePage() {
                     f === "green"
                       ? "bg-emerald-500 text-white border-emerald-500"
                       : f === "yellow"
-                      ? "bg-amber-500 text-white border-amber-500"
-                      : "bg-zinc-700 text-zinc-300 border-zinc-750 dark:bg-zinc-900 dark:text-zinc-500 dark:border-zinc-800";
+                        ? "bg-amber-500 text-white border-amber-500"
+                        : "bg-zinc-700 text-zinc-300 border-zinc-750 dark:bg-zinc-900 dark:text-zinc-500 dark:border-zinc-800";
                   return (
                     <span
                       key={stepIdx}
@@ -291,9 +322,10 @@ export default function TracePage() {
             </div>
           </div>
         ))}
-        
+
         {/* Fill remaining empty rows */}
-        {guesses.length < 6 && gameStatus === "playing" && (
+        {guesses.length < 6 &&
+          gameStatus === "playing" &&
           Array.from({ length: 6 - guesses.length - 1 }).map((_, i) => (
             <div
               key={i}
@@ -302,8 +334,7 @@ export default function TracePage() {
               <span>Attempt {guesses.length + i + 2}</span>
               <span>••••</span>
             </div>
-          ))
-        )}
+          ))}
       </div>
 
       {/* Active Guess Entry / Game End Panel */}
@@ -313,7 +344,7 @@ export default function TracePage() {
             <span className="text-[9px] font-bold font-mono tracking-widest text-zinc-400 uppercase block">
               Deduce Step Order ({stepsLength} slots)
             </span>
-            
+
             {/* Slot indicators */}
             <div className="flex gap-3 justify-center">
               {Array.from({ length: stepsLength }).map((_, idx) => {
@@ -420,7 +451,11 @@ export default function TracePage() {
               <span>Why Order Matters</span>
             </div>
             <p className="text-[11px] text-zinc-555 dark:text-zinc-400 leading-relaxed font-medium">
-              In this case, the sequence starts by normalising spelling variants (like ሐ $\to$ ሀ), then sweeps stopwords (like &quot;ወደ&quot;), followed by tokenizing sentences, and finally extracting morphological stems (like ሐኪሙ $\to$ ሐኪም). Changing this sequence — e.g. stemming before normalising — leads to unrecognised affixes because spelling variants aren&apos;t collapsed first.
+              In this case, the sequence starts by normalising spelling variants (like ሐ $\to$ ሀ),
+              then sweeps stopwords (like &quot;ወደ&quot;), followed by tokenizing sentences, and
+              finally extracting morphological stems (like ሐኪሙ $\to$ ሐኪም). Changing this sequence —
+              e.g. stemming before normalising — leads to unrecognised affixes because spelling
+              variants aren&apos;t collapsed first.
             </p>
           </div>
 

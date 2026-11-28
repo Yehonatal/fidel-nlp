@@ -1,6 +1,6 @@
-import transliterate from "../dist/transliterator.js";
 import fs from "fs";
 import { resolve } from "path";
+import transliterate from "../dist/transliterator.js";
 
 const amPack = JSON.parse(fs.readFileSync(resolve(__dirname, "../../lang-am/am.json"), "utf8"));
 
@@ -116,59 +116,59 @@ const en_testWords = [
 ];
 
 const en_expected_output = [
-  "ወንብኧር",
-  "ወንብኧርኤ",
-  "ወንብኧርህ",
-  "ወንብኧርሽ",
-  "ወንብኧርኡ",
-  "ወንብኧርዋ",
-  "ወንብኧርአችን",
-  "ወንብኧርአችሁ",
-  "ወንብኧርአችኧው",
-  "ወንብኧርኦች",
-  "ወንብኧርኦችኤ",
-  "ወንብኧርኦችህ",
-  "ወንብኧርኦችሽ",
-  "ወንብኧርኦችኡ",
-  "ወንብኧርኦችዋ",
-  "ወንብኧርኦችአችን",
-  "ወንብኧርኦችአችሁ",
-  "ወንብኧርኦችአችኧው",
+  "ወንበር",
+  "ወንበሬ",
+  "ወንበርህ",
+  "ወንበርሽ",
+  "ወንበሩ",
+  "ወንበሯ",
+  "ወንበራችን",
+  "ወንበራችሁ",
+  "ወንበራቸው",
+  "ወንበሮች",
+  "ወንበሮቼ",
+  "ወንበሮችህ",
+  "ወንበሮችሽ",
+  "ወንበሮቹ",
+  "ወንበሮቿ",
+  "ወንበሮቻችን",
+  "ወንበሮቻችሁ",
+  "ወንበሮቻቸው",
   "ልጅ",
   "የልጅ",
-  "ልጅኦች",
-  "ልጅኦችአችን",
-  "ልጅኦችአችኧው",
-  "ልጅኦችአችኧውን",
+  "ልጆች",
+  "ልጆቻችን",
+  "ልጆቻቸው",
+  "ልጆቻቸውን",
   "ቤቶች",
   "ውል",
   "ጎረቤቶቻችን",
   "ፈለገ",
   "ፈለገችው",
   "ፈላለገ",
-  "ሠዳደበ",
+  "ሰዳደበ",
   "ቀዳደደ",
   "ሸፋፈነ",
-  "ቅጥኧል",
-  "ቅጥኧልኦች",
-  "ቅጥኧልአቅጠል",
+  "ቅጠል",
+  "ቅጠሎች",
+  "ቅጠላቅጠል",
   "ወጣወጥ",
-  "ሥልኧምአይለወጥ",
+  "ስለማይለወጥ",
   "ተበላ",
   "ተፈላለገ",
   "ተመካከረ",
-  "ትብኢትኧኝአንኧት",
+  "ትቢተኛነት",
   "ተፎካከረ",
-  "ተመሣሠለ",
-  "ተሥትኧክአክኧል",
-  "ተንክኧብአክኧብ",
-  "መሥትኧክአክኧል",
-  "መንክኧብአክኧብ",
+  "ተመሳሰለ",
+  "ተስተካከለ",
+  "ተንከባከበ",
+  "መስተካከል",
+  "መንከባከብ",
   "ጠቢብ",
   "ጠባብ",
   "ትምህርት",
-  "በኢትዮጵይአ",
-  "የኢትዮጵይአ",
+  "በኢትዮጵያ",
+  "የኢትዮጵያ",
 ];
 
 test("Amharic to ASCII transliterator", () => {
@@ -189,6 +189,6 @@ test("Preserves whitespace and punctuation during transliteration", () => {
   expect(transliterate.felig_transliterate(amh_input, "am", amPack)).toBe(expected_en);
 
   const en_input = "wenber lj bEtoc።";
-  const expected_amh = "ወንብኧር ልጅ ቤቶች።";
+  const expected_amh = "ወንበር ልጅ ቤቶች።";
   expect(transliterate.felig_transliterate(en_input, "en", amPack)).toBe(expected_amh);
 });

@@ -1,7 +1,14 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { Pipeline, normalize, sentenceTokenize, stem } from "../packages/core/dist/index.js";
+import {
+  felig_transliterate,
+  normalize,
+  Pipeline,
+  removeStopwords,
+  sentenceTokenize,
+  stem,
+} from "../packages/core/dist/index.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -187,9 +194,62 @@ function evaluateTokenization() {
   return { exactAcc, f1, categories };
 }
 
+function evaluateTransliteration() {
+  console.log("Evaluating Transliteration Round-Trip Accuracy...");
+  const corpusPath = path.resolve(__dirname, "corpus/normalization.jsonl");
+  const dataset = readJsonl(corpusPath);
+  // Evaluate on unique normalized expected sentences
+  const sentences = Array.from(new Set(dataset.map((d) => d.expected)));
+
+  let matches = 0;
+  for (const s of sentences) {
+    const normalized = pipeline.normalize(s);
+    const latin = felig_transliterate(normalized, "am", amPack);
+    const roundTrip = felig_transliterate(latin, "en", amPack);
+    if (roundTrip === normalized) {
+      matches++;
+    }
+  }
+
+  const acc = (matches / (sentences.length || 1)) * 100;
+  console.log(`  Transliterator Round-Trip: ${acc.toFixed(2)}% (${matches}/${sentences.length})`);
+  return { acc, matches, total: sentences.length };
+}
+
+function evaluateStopwords() {
+  console.log("Evaluating Stopword Removal Precision...");
+  const cases = [
+    { input: "ይህ ሞባይል እና ኮምፒዩተር", mustKeep: ["ሞባይል", "ኮምፒዩተር"], mustDrop: ["ይህ", "እና"] },
+    { input: "ያወጣውን የተጨማሪ እሴት", mustKeep: ["ያወጣውን", "እሴት"], mustDrop: ["ተጨማሪ"] },
+    { input: "ትምህርት ቤት እና መስሪያ ቤት", mustKeep: ["ትምህርት", "ቤት", "መስሪያ"], mustDrop: ["እና"] },
+    { input: "እነዚህ ልጆች ወደ ቤት ሄዱ", mustKeep: ["ልጆች", "ቤት", "ሄዱ"], mustDrop: ["እነዚህ", "ወደ"] },
+  ];
+
+  let checks = 0;
+  let passed = 0;
+  for (const c of cases) {
+    const out = removeStopwords(c.input, amPack);
+    const tokens = out.split(/\s+/).filter(Boolean);
+    for (const w of c.mustKeep) {
+      checks++;
+      if (tokens.includes(w)) passed++;
+    }
+    for (const w of c.mustDrop) {
+      checks++;
+      if (!tokens.includes(w)) passed++;
+    }
+  }
+
+  const acc = (passed / (checks || 1)) * 100;
+  console.log(`  Stopword Removal Precision: ${acc.toFixed(2)}% (${passed}/${checks})`);
+  return { acc, passed, total: checks };
+}
+
 const normResults = evaluateNormalization();
 const stemResults = evaluateStemming();
 const tokenResults = evaluateTokenization();
+const translitResults = evaluateTransliteration();
+const stopwordResults = evaluateStopwords();
 
 // Write results to JSON file for report consolidation
 const resultsFile = path.resolve(__dirname, "accuracy_results.json");
@@ -200,6 +260,8 @@ fs.writeFileSync(
       normalization: normResults,
       stemming: stemResults,
       tokenization: tokenResults,
+      transliteration: translitResults,
+      stopwords: stopwordResults,
     },
     null,
     2,

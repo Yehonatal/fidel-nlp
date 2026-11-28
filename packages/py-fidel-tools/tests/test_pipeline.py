@@ -36,17 +36,29 @@ def test_sentence_tokenization(am_pack, pipeline):
     input_text = "ይህ የመጀመሪያው ዓረፍተ ነገር ነው። ሁለተኛው ደግሞ ይከተላል፡ ሦስተኛውም አለ!"
     expected = [
         "ይህ የመጀመሪያው ዓረፍተ ነገር ነው",
-        "ሁለተኛው ደግሞ ይከተላል",
-        "ሦስተኛውም አለ"
+        "ሁለተኛው ደግሞ ይከተላል፡ ሦስተኛውም አለ"
     ]
     assert sentence_tokenize(input_text, am_pack) == expected
     assert pipeline.sentence_tokenize(input_text) == expected
     assert pipeline.sentenceTokenize(input_text) == expected
 
+    abbr_text = "በ 2015 ዓ.ም ዋጋው 3.14 ነበር። አ.አ. ትልቅ ከተማ ናት።"
+    assert sentence_tokenize(abbr_text, am_pack) == [
+        "በ 2015 ዓ.ም ዋጋው 3.14 ነበር",
+        "አ.አ. ትልቅ ከተማ ናት"
+    ]
+
 def test_stemming(am_pack, pipeline):
     # Test cases for stemmer
     assert stem("ልጆቻቸውን", am_pack) == "ልጅ"
     assert pipeline.stem("ልጆቻቸውን") == "ልጅ"
+    assert pipeline.stem("በበላኝ") == "በላ"
+
+def test_transliteration_round_trip(am_pack, pipeline):
+    assert felig_transliterate("ወንበር", "am", am_pack) == "wenber"
+    assert felig_transliterate("wenber", "en", am_pack) == "ወንበር"
+    assert pipeline.feligTransliterate("ልጆቻቸውን", "am") == "ljocacewn"
+    assert pipeline.feligTransliterate("ljocacewn", "en") == "ልጆቻቸውን"
 
 def test_stopwords_removal(am_pack, pipeline):
     res = remove_stopwords("ይህ ሞባይል እና ኮምፒዩተር", am_pack)
@@ -62,7 +74,8 @@ def test_lex_analyze(am_pack, pipeline):
     input_text = "ሰላም ፣ እንዴት ነህ 123?"
     res = pipeline.lexAnalyze(input_text)
     assert "123" not in res
-    assert "，" not in res or res.strip() == "ሰላም እንዴት ነህ"
+    assert "፣" not in res
+    assert res.strip() == "ሰላም እንዴት ነህ"
 
 def test_indexing_and_weighting(am_pack, pipeline):
     docs = [

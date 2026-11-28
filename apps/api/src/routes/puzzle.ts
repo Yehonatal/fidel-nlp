@@ -1,35 +1,54 @@
-import { Hono } from "hono";
-import { pool } from "../db.js";
-import { getPack } from "../lang-registry.js";
 import {
   indexDocuments,
   indexQuery,
-  weighTerms,
   normalize,
-  sentenceTokenize,
   removeStopwords,
+  sentenceTokenize,
   stem,
+  weighTerms,
 } from "@fidel-tools/core";
 import fs from "fs";
+import { Hono } from "hono";
 import path from "path";
+import { pool } from "../db.js";
+import { getPack } from "../lang-registry.js";
 
 const puzzleRouter = new Hono();
 
-// Curated corpus readers
+// Curated corpus readers (cached in memory)
+const corpusCache = new Map<string, any[]>();
 function getCorpus(filename: string): any[] {
+  const cached = corpusCache.get(filename);
+  if (cached) return cached;
   try {
     const filePath = path.join(process.cwd(), "data/corpus", filename);
     const data = fs.readFileSync(filePath, "utf-8");
-    return JSON.parse(data);
+    const parsed = JSON.parse(data);
+    corpusCache.set(filename, parsed);
+    return parsed;
   } catch (err) {
     console.error(`Failed to read corpus file ${filename}:`, err);
     return [];
   }
 }
 
+function parseValidDateParam(reqDate: string | undefined): string | null {
+  if (!reqDate) {
+    return new Date().toISOString().split("T")[0];
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(reqDate)) {
+    return null;
+  }
+  const parsed = new Date(`${reqDate}T00:00:00Z`);
+  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== reqDate) {
+    return null;
+  }
+  return reqDate;
+}
+
 // Deterministic Date-based seeding
 function mulberry32(seed: number) {
-  return function () {
+  return () => {
     let t = (seed += 0x6d2b79f5);
     t = Math.imul(t ^ (t >>> 15), t | 1);
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
@@ -83,7 +102,11 @@ function runSequential(text: string, steps: string[], pack: any): string | strin
     } else if (step === "stem") {
       current = Array.isArray(current)
         ? current.map((w: string) => stem(w, pack))
-        : current.split(/\s+/).filter(Boolean).map((w: string) => stem(w, pack)).join(" ");
+        : current
+            .split(/\s+/)
+            .filter(Boolean)
+            .map((w: string) => stem(w, pack))
+            .join(" ");
     }
   }
   return current;
@@ -118,8 +141,10 @@ const ALL_PERMUTATIONS = [...ALL_PERMUTATIONS_3, ...ALL_PERMUTATIONS_4];
 puzzleRouter.get("/daily/relevance-arena", async (c) => {
   try {
     // Get date param, fallback to current UTC date
-    const reqDate = c.req.query("date");
-    const dateStr = reqDate || new Date().toISOString().split("T")[0];
+    const dateStr = parseValidDateParam(c.req.query("date"));
+    if (!dateStr) {
+      return c.json({ error: "Invalid date format. Expected YYYY-MM-DD." }, 400);
+    }
 
     const puzzleId = "relevance-arena";
     const dayNumber = getDayNumber(dateStr);
@@ -127,7 +152,7 @@ puzzleRouter.get("/daily/relevance-arena", async (c) => {
     // 1. Check database cache
     const cachedQuery = await pool.query(
       "SELECT payload FROM daily_puzzles WHERE puzzle_id = $1 AND date = $2",
-      [puzzleId, dateStr]
+      [puzzleId, dateStr],
     );
 
     if (cachedQuery.rowCount && cachedQuery.rowCount > 0) {
@@ -147,7 +172,7 @@ puzzleRouter.get("/daily/relevance-arena", async (c) => {
 
     const seed = seedFromDate(dateStr + ":relevance-arena");
     const shuffledCorpus = seededShuffle(corpus, seed);
-    
+
     // Pick first 5 items for the 5 rounds of the daily puzzle
     const roundsToProcess = shuffledCorpus.slice(0, 5);
     const pack = await getPack("am");
@@ -208,8 +233,12 @@ puzzleRouter.get("/daily/relevance-arena", async (c) => {
         scoreA: Number(scoreA.toFixed(4)),
         scoreB: Number(scoreB.toFixed(4)),
         winner,
-        termsA: termsA.slice(0, 3).map(t => ({ term: t.term, weight: Number(t.weight.toFixed(4)) })),
-        termsB: termsB.slice(0, 3).map(t => ({ term: t.term, weight: Number(t.weight.toFixed(4)) })),
+        termsA: termsA
+          .slice(0, 3)
+          .map((t) => ({ term: t.term, weight: Number(t.weight.toFixed(4)) })),
+        termsB: termsB
+          .slice(0, 3)
+          .map((t) => ({ term: t.term, weight: Number(t.weight.toFixed(4)) })),
         relativeDiffPercent: Math.round(relativeDiff * 100),
       };
     });
@@ -219,13 +248,13 @@ puzzleRouter.get("/daily/relevance-arena", async (c) => {
     // 3. Write cache via upsert to prevent race condition crashes
     await pool.query(
       "INSERT INTO daily_puzzles (puzzle_id, date, payload, day_number) VALUES ($1, $2, $3, $4) ON CONFLICT (puzzle_id, date) DO NOTHING",
-      [puzzleId, dateStr, JSON.stringify(payload), dayNumber]
+      [puzzleId, dateStr, JSON.stringify(payload), dayNumber],
     );
 
     // Re-select in case another process inserted concurrently
     const selectQuery = await pool.query(
       "SELECT payload FROM daily_puzzles WHERE puzzle_id = $1 AND date = $2",
-      [puzzleId, dateStr]
+      [puzzleId, dateStr],
     );
 
     return c.json({
@@ -234,7 +263,6 @@ puzzleRouter.get("/daily/relevance-arena", async (c) => {
       day_number: dayNumber,
       payload: selectQuery.rows[0].payload,
     });
-
   } catch (err: any) {
     console.error("Relevance Arena daily puzzle generation failed:", err);
     return c.json({ error: err.message || "Failed to load Relevance Arena puzzle" }, 500);
@@ -244,8 +272,10 @@ puzzleRouter.get("/daily/relevance-arena", async (c) => {
 // Trace Route
 puzzleRouter.get("/daily/trace", async (c) => {
   try {
-    const reqDate = c.req.query("date");
-    const dateStr = reqDate || new Date().toISOString().split("T")[0];
+    const dateStr = parseValidDateParam(c.req.query("date"));
+    if (!dateStr) {
+      return c.json({ error: "Invalid date format. Expected YYYY-MM-DD." }, 400);
+    }
 
     const puzzleId = "trace";
     const dayNumber = getDayNumber(dateStr);
@@ -253,7 +283,7 @@ puzzleRouter.get("/daily/trace", async (c) => {
     // 1. Check database cache
     const cachedQuery = await pool.query(
       "SELECT payload FROM daily_puzzles WHERE puzzle_id = $1 AND date = $2",
-      [puzzleId, dateStr]
+      [puzzleId, dateStr],
     );
 
     if (cachedQuery.rowCount && cachedQuery.rowCount > 0) {
@@ -288,7 +318,7 @@ puzzleRouter.get("/daily/trace", async (c) => {
       const targetOutputStr = formatOutput(targetOutputRaw);
 
       // Verify that this sequence of the same length is unique in producing the output string
-      const sameLengthPerms = ALL_PERMUTATIONS.filter(p => p.length === targetSeq.length);
+      const sameLengthPerms = ALL_PERMUTATIONS.filter((p) => p.length === targetSeq.length);
       let matches = 0;
 
       for (const perm of sameLengthPerms) {
@@ -329,12 +359,12 @@ puzzleRouter.get("/daily/trace", async (c) => {
     // 3. Write cache via upsert to prevent race conditions
     await pool.query(
       "INSERT INTO daily_puzzles (puzzle_id, date, payload, day_number) VALUES ($1, $2, $3, $4) ON CONFLICT (puzzle_id, date) DO NOTHING",
-      [puzzleId, dateStr, JSON.stringify(foundPuzzle), dayNumber]
+      [puzzleId, dateStr, JSON.stringify(foundPuzzle), dayNumber],
     );
 
     const selectQuery = await pool.query(
       "SELECT payload FROM daily_puzzles WHERE puzzle_id = $1 AND date = $2",
-      [puzzleId, dateStr]
+      [puzzleId, dateStr],
     );
 
     return c.json({
@@ -343,7 +373,6 @@ puzzleRouter.get("/daily/trace", async (c) => {
       day_number: dayNumber,
       payload: selectQuery.rows[0].payload,
     });
-
   } catch (err: any) {
     console.error("Trace daily puzzle generation failed:", err);
     return c.json({ error: err.message || "Failed to load Trace puzzle" }, 500);

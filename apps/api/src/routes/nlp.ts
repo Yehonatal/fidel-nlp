@@ -1,20 +1,21 @@
+import {
+  felig_transliterate,
+  indexDocuments,
+  indexQuery,
+  lexAnalyze,
+  normalize,
+  removeStopwords,
+  sentenceTokenize,
+  sera_transliterate,
+  stem,
+  weighTerms,
+} from "@fidel-tools/core";
 import { Hono } from "hono";
 import { z } from "zod";
-import { getPack, getPipeline, SUPPORTED_LANGS } from "../lang-registry.js";
+import { getPack, SUPPORTED_LANGS } from "../lang-registry.js";
 import { authenticateApiKey } from "../middleware/auth.js";
 import { apiRateLimiter } from "../middleware/rateLimiter.js";
 import { logUsage } from "../middleware/usageLogger.js";
-import {
-  normalize,
-  sentenceTokenize,
-  stem,
-  removeStopwords,
-  felig_transliterate,
-  lexAnalyze,
-  indexDocuments,
-  indexQuery,
-  weighTerms,
-} from "@fidel-tools/core";
 
 const nlpRouter = new Hono();
 
@@ -23,54 +24,71 @@ nlpRouter.use("*", authenticateApiKey);
 nlpRouter.use("*", logUsage);
 nlpRouter.use("*", apiRateLimiter);
 
-// Schemas
+// Schemas with strict payload bounds
+const MAX_TEXT_LENGTH = 100_000;
+
 const commonSchema = z.object({
-  text: z.string().min(1),
-  lang: z.string().optional().default("am"),
+  text: z.string().min(1).max(MAX_TEXT_LENGTH),
+  lang: z.string().max(16).optional().default("am"),
 });
 
 const pipelineSchema = z.object({
-  text: z.string().min(1),
-  lang: z.string().optional().default("am"),
+  text: z.string().min(1).max(MAX_TEXT_LENGTH),
+  lang: z.string().max(16).optional().default("am"),
   steps: z
     .array(z.enum(["normalize", "tokenize", "stopwords", "stem"]))
+    .min(1)
+    .max(10)
     .optional()
     .default(["normalize", "tokenize", "stopwords", "stem"]),
   sequential: z.boolean().optional().default(false),
 });
 
 const stemSchema = z.object({
-  word: z.string().optional(),
-  words: z.array(z.string()).optional(),
-  lang: z.string().optional().default("am"),
+  word: z.string().min(1).max(500).optional(),
+  words: z.array(z.string().max(500)).max(5_000).optional(),
+  lang: z.string().max(16).optional().default("am"),
 });
 
 const transliterateSchema = z.object({
-  text: z.string().min(1),
+  text: z.string().min(1).max(MAX_TEXT_LENGTH),
   direction: z.enum(["am", "en"]).optional().default("am"),
   type: z.enum(["felig", "sera"]).optional().default("felig"),
-  lang: z.string().optional().default("am"),
+  lang: z.string().max(16).optional().default("am"),
 });
 
 const indexDocumentsSchema = z.object({
   docs: z
     .array(
       z.object({
-        id: z.string(),
-        content: z.string(),
-      })
+        id: z.string().min(1).max(256),
+        content: z.string().max(MAX_TEXT_LENGTH),
+      }),
     )
-    .min(1),
-  lang: z.string().optional().default("am"),
+    .min(1)
+    .max(500),
+  lang: z.string().max(16).optional().default("am"),
 });
 
 const indexQuerySchema = z.object({
-  query: z.string().min(1),
-  lang: z.string().optional().default("am"),
+  query: z.string().min(1).max(10_000),
+  lang: z.string().max(16).optional().default("am"),
+});
+
+const docIndexSchema = z.object({
+  corpus_size: z.number().int().nonnegative(),
+  corpus_word_count: z.record(z.string(), z.number().nonnegative()),
+  words: z.record(z.string(), z.array(z.record(z.string(), z.number().nonnegative()))),
+});
+
+const queryIndexSchema = z.object({
+  corpus_size: z.number().int().nonnegative(),
+  corpus_word_count: z.number().nonnegative(),
+  words: z.record(z.string(), z.number().nonnegative()),
 });
 
 const weighTermsSchema = z.object({
-  index: z.any(),
+  index: z.union([docIndexSchema, queryIndexSchema]),
   type: z.enum(["doc", "query"]),
 });
 
@@ -128,7 +146,11 @@ nlpRouter.post("/pipeline", async (c) => {
         } else if (step === "stem") {
           current = Array.isArray(current)
             ? current.map((w: string) => stem(w, pack))
-            : current.split(/\s+/).filter(Boolean).map((w: string) => stem(w, pack)).join(" ");
+            : current
+                .split(/\s+/)
+                .filter(Boolean)
+                .map((w: string) => stem(w, pack))
+                .join(" ");
         }
       }
       return c.json({ input: text, steps, result: current }, 200);
@@ -257,7 +279,9 @@ nlpRouter.post("/transliterate", async (c) => {
   try {
     const { text, direction, type, lang } = data;
     const pack = await getPack(lang);
-    const result = felig_transliterate(text, direction === "en" ? "en" : "am", pack);
+    const dir = direction === "en" ? "en" : "am";
+    const result =
+      type === "sera" ? sera_transliterate(text, dir, pack) : felig_transliterate(text, dir, pack);
 
     return c.json(
       {

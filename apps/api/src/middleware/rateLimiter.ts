@@ -1,13 +1,20 @@
 import type { MiddlewareHandler } from "hono";
 
-interface RateLimitStore {
-  [key: string]: {
-    count: number;
-    resetTime: number;
-  };
-}
+const MAX_STORE_ENTRIES = 10_000;
+const stores: Record<number, Map<string, { count: number; resetTime: number }>> = {};
 
-const stores: { [windowMs: number]: RateLimitStore } = {};
+function pruneExpired(store: Map<string, { count: number; resetTime: number }>, now: number) {
+  for (const [k, v] of store.entries()) {
+    if (now > v.resetTime) {
+      store.delete(k);
+    }
+  }
+  while (store.size >= MAX_STORE_ENTRIES) {
+    const oldestKey = store.keys().next().value;
+    if (oldestKey === undefined) break;
+    store.delete(oldestKey);
+  }
+}
 
 export function rateLimiter(options: {
   windowMs: number;
@@ -17,7 +24,7 @@ export function rateLimiter(options: {
   const { windowMs, max, keyGenerator } = options;
 
   if (!stores[windowMs]) {
-    stores[windowMs] = {};
+    stores[windowMs] = new Map();
   }
   const store = stores[windowMs];
 
@@ -25,17 +32,22 @@ export function rateLimiter(options: {
     const key = keyGenerator(c);
     const now = Date.now();
 
-    if (!store[key] || now > store[key].resetTime) {
-      store[key] = {
+    const existing = store.get(key);
+    if (!existing || now > existing.resetTime) {
+      if (store.size >= MAX_STORE_ENTRIES) {
+        pruneExpired(store, now);
+      }
+      store.set(key, {
         count: 1,
         resetTime: now + windowMs,
-      };
+      });
     } else {
-      store[key].count++;
+      existing.count++;
     }
 
-    const current = store[key].count;
-    const reset = store[key].resetTime;
+    const entry = store.get(key)!;
+    const current = entry.count;
+    const reset = entry.resetTime;
 
     // Set standard rate limit headers on response
     c.header("X-RateLimit-Limit", max.toString());
@@ -80,9 +92,9 @@ const standardLimiter = rateLimiter({
   windowMs: 15 * 60 * 1000,
   max: 60,
   keyGenerator: (c) => {
-    const apiKey = c.get("apiKey") || "no-key";
+    const apiKeyId = c.get("apiKeyId") || c.get("apiKeyHash") || c.get("apiKeyOwner") || "no-key";
     const path = c.req.path;
-    return `standard:${apiKey}:${path}`;
+    return `standard:${apiKeyId}:${path}`;
   },
 });
 
@@ -97,9 +109,7 @@ export const globalIpLimiter = rateLimiter({
 });
 
 export const apiRateLimiter: MiddlewareHandler = async (c, next) => {
-  const apiKey = c.get("apiKey");
-  const demoKey = process.env.DEMO_API_KEY || "fidel_dev_key_2026";
-  if (apiKey === demoKey) {
+  if (c.get("isDemoKey")) {
     return demoLimiter(c, next);
   }
   return standardLimiter(c, next);

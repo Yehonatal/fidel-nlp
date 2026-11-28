@@ -1,5 +1,5 @@
-import stem from "./stemmer.js";
 import lexAnalyze from "./lexical_analyzer.js";
+import stem from "./stemmer.js";
 import rmvStopwrd from "./stopword_remover.js";
 import type { LanguagePack } from "./types.js";
 
@@ -28,16 +28,15 @@ export function indexDocuments(
   };
 
   docs.forEach((doc) => {
-    indexData.corpus_word_count[doc.id] = doc.content.split(" ").length;
+    const tokens = doc.content.trim() ? doc.content.trim().split(/\s+/) : [];
+    indexData.corpus_word_count[doc.id] = tokens.length;
 
     // preprocess
-    const unStemmedWords = rmvStopwrd(lexAnalyze(doc.content, pack), pack).split(" ");
+    const unStemmedWords = rmvStopwrd(lexAnalyze(doc.content, pack), pack)
+      .split(/\s+/)
+      .filter(Boolean);
     const stemmedWords = unStemmedWords.map((word) => stem(word, pack));
-    const result = stemmedWords
-      .filter((e) => e)
-      .filter((e) => {
-        return e.length > 1;
-      });
+    const result = stemmedWords.filter((e) => e && e.length > 1);
 
     // index
     let wordFlag = 0;
@@ -64,20 +63,17 @@ export function indexDocuments(
 }
 
 export function indexQuery(query: string, pack: LanguagePack): QueryIndexData {
+  const tokens = query.trim() ? query.trim().split(/\s+/) : [];
   const indexData: QueryIndexData = {
     corpus_size: 1,
-    corpus_word_count: query.split(" ").length,
+    corpus_word_count: tokens.length,
     words: {},
   };
 
   // preprocess
-  const unStemmedWords = rmvStopwrd(lexAnalyze(query, pack), pack).split(" ");
+  const unStemmedWords = rmvStopwrd(lexAnalyze(query, pack), pack).split(/\s+/).filter(Boolean);
   const stemmedWords = unStemmedWords.map((word) => stem(word, pack));
-  const result = stemmedWords
-    .filter((e) => e)
-    .filter((e) => {
-      return e.length > 1;
-    });
+  const result = stemmedWords.filter((e) => e && e.length > 1);
 
   // index
   result.forEach((word) => {
@@ -120,7 +116,8 @@ export async function indexTerms(
     }
   } else {
     try {
-      const result = indexQuery(corpus as unknown as string, pack);
+      const queryText = Array.isArray(corpus) ? corpus.join(" ") : String(corpus);
+      const result = indexQuery(queryText, pack);
       fs.writeFileSync(
         outputIndexFilePath + "/queryIndexFile.json",
         JSON.stringify(result, null, 2),

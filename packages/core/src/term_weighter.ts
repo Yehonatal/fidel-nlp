@@ -18,10 +18,11 @@ export function weighTerms(
       idf = Math.log2(dataset.corpus_size / dataset.words[word].length);
 
       dataset.words[word].forEach((filePathObj: Record<string, number>) => {
-        let file = Object.keys(filePathObj)[0];
-        let freq = Object.values(filePathObj)[0];
+        const file = Object.keys(filePathObj)[0];
+        const freq = Object.values(filePathObj)[0];
+        const wordCount = dataset.corpus_word_count[file] || 0;
 
-        tf = freq / dataset.corpus_word_count[file];
+        tf = wordCount > 0 ? freq / wordCount : 0;
         tf_idf = idf * tf;
 
         // modify weighted_terms object
@@ -35,14 +36,15 @@ export function weighTerms(
   } else if (type === "query") {
     const dataset = index as QueryIndexData;
     let tf = 0;
-    let idf = 1;
+    const idf = 1;
     let tf_idf = 0;
 
     // calculate length normalized term frequency and inverse document frequency
     Object.keys(dataset.words).forEach((word) => {
-      let freq = dataset.words[word];
+      const freq = dataset.words[word];
+      const wordCount = dataset.corpus_word_count || 0;
 
-      tf = freq / dataset.corpus_word_count;
+      tf = wordCount > 0 ? freq / wordCount : 0;
       tf_idf = idf * tf;
 
       weightedTerms[word] = tf_idf;
