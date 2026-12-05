@@ -82,9 +82,14 @@ pub struct PySentenceTokenizer {
 #[pymethods]
 impl PySentenceTokenizer {
     #[new]
-    pub fn new(sentence_boundaries: Vec<String>, exception_keys: Vec<String>) -> Self {
+    #[pyo3(signature = (sentence_boundaries, exception_keys, unicode_ranges=None))]
+    pub fn new(
+        sentence_boundaries: Vec<String>,
+        exception_keys: Vec<String>,
+        unicode_ranges: Option<Vec<String>>,
+    ) -> Self {
         PySentenceTokenizer {
-            inner: CoreSentenceTokenizer::new(sentence_boundaries, exception_keys),
+            inner: CoreSentenceTokenizer::new(sentence_boundaries, exception_keys, unicode_ranges),
         }
     }
 
@@ -120,13 +125,15 @@ pub struct PyStemmer {
 #[pymethods]
 impl PyStemmer {
     #[new]
-    #[pyo3(signature = (prefixes, suffixes, protected_words, felig_map, char_map=None))]
+    #[pyo3(signature = (prefixes, suffixes, protected_words, felig_map, char_map=None, suffix_rewrites=None, extra_cv_suffixes=None))]
     pub fn new(
         prefixes: Vec<String>,
         suffixes: Vec<String>,
         protected_words: Vec<String>,
         felig_map: HashMap<String, String>,
         char_map: Option<HashMap<String, String>>,
+        suffix_rewrites: Option<HashMap<String, String>>,
+        extra_cv_suffixes: Option<Vec<String>>,
     ) -> Self {
         PyStemmer {
             inner: CoreStemmer::new(
@@ -135,6 +142,8 @@ impl PyStemmer {
                 protected_words,
                 felig_map,
                 char_map,
+                suffix_rewrites,
+                extra_cv_suffixes,
             ),
         }
     }

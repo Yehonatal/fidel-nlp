@@ -306,11 +306,46 @@ impl WasmTransliterator {
 
 // ── SentenceTokenizer ─────────────────────────────────────────────────────────
 
-fn is_ethiopic_char(c: char) -> bool {
-    ('\u{1200}'..='\u{137F}').contains(&c)
+const DEFAULT_ETHIOPIC_RANGES: [(u32, u32); 4] = [
+    (0x1200, 0x137F),
+    (0x1380, 0x139F),
+    (0x2D80, 0x2DDF),
+    (0xAB00, 0xAB2F),
+];
+
+fn parse_unicode_ranges(ranges: Option<Vec<String>>) -> Vec<(u32, u32)> {
+    match ranges {
+        Some(list) if !list.is_empty() => {
+            let mut parsed = Vec::with_capacity(list.len());
+            for item in list {
+                let mut parts = item.split('-');
+                let start_hex = parts.next().unwrap_or("");
+                let end_hex = parts.next().unwrap_or(start_hex);
+                if let (Ok(start), Ok(end)) = (
+                    u32::from_str_radix(start_hex.trim(), 16),
+                    u32::from_str_radix(end_hex.trim(), 16),
+                ) {
+                    if start <= end {
+                        parsed.push((start, end));
+                    }
+                }
+            }
+            if parsed.is_empty() {
+                DEFAULT_ETHIOPIC_RANGES.to_vec()
+            } else {
+                parsed
+            }
+        }
+        _ => DEFAULT_ETHIOPIC_RANGES.to_vec(),
+    }
 }
 
-fn protect_ethiopic_initialisms(text: &str) -> String {
+fn is_in_ranges(c: char, ranges: &[(u32, u32)]) -> bool {
+    let cp = c as u32;
+    ranges.iter().any(|&(start, end)| cp >= start && cp <= end)
+}
+
+fn protect_script_initialisms(text: &str, ranges: &[(u32, u32)]) -> String {
     let chars: Vec<char> = text.chars().collect();
     let len = chars.len();
     let mut out = String::with_capacity(text.len());
@@ -318,10 +353,10 @@ fn protect_ethiopic_initialisms(text: &str) -> String {
 
     while i < len {
         let prev_ok = i == 0 || chars[i - 1].is_whitespace();
-        if prev_ok && is_ethiopic_char(chars[i]) {
+        if prev_ok && is_in_ranges(chars[i], ranges) {
             let mut j = i + 1;
             let mut pair_count = 0;
-            while j + 1 < len && chars[j] == '.' && is_ethiopic_char(chars[j + 1]) {
+            while j + 1 < len && chars[j] == '.' && is_in_ranges(chars[j + 1], ranges) {
                 pair_count += 1;
                 j += 2;
             }
@@ -375,11 +410,16 @@ fn protect_decimal_dots(text: &str) -> String {
 pub struct SentenceTokenizer {
     boundary_chars: HashSet<char>,
     sorted_dot_exceptions: Vec<(String, String)>,
+    unicode_ranges: Vec<(u32, u32)>,
     protects_dot: bool,
 }
 
 impl SentenceTokenizer {
-    pub fn new(sentence_boundaries: Vec<String>, exception_keys: Vec<String>) -> Self {
+    pub fn new(
+        sentence_boundaries: Vec<String>,
+        exception_keys: Vec<String>,
+        unicode_ranges: Option<Vec<String>>,
+    ) -> Self {
         let boundaries = if sentence_boundaries.is_empty() {
             Vec::new()
         } else {
@@ -411,6 +451,7 @@ impl SentenceTokenizer {
         SentenceTokenizer {
             boundary_chars,
             sorted_dot_exceptions,
+            unicode_ranges: parse_unicode_ranges(unicode_ranges),
             protects_dot,
         }
     }
@@ -430,7 +471,7 @@ impl SentenceTokenizer {
                     prepared = prepared.replace(abbr.as_str(), masked.as_str());
                 }
             }
-            prepared = protect_ethiopic_initialisms(&prepared);
+            prepared = protect_script_initialisms(&prepared, &self.unicode_ranges);
             prepared = protect_decimal_dots(&prepared);
         }
 
@@ -465,11 +506,14 @@ impl WasmSentenceTokenizer {
     pub fn new(
         sentence_boundaries_val: JsValue,
         exception_keys_val: JsValue,
+        unicode_ranges_val: JsValue,
     ) -> Result<WasmSentenceTokenizer, JsValue> {
         let boundaries: Vec<String> = serde_wasm_bindgen::from_value(sentence_boundaries_val)?;
         let exception_keys: Vec<String> = serde_wasm_bindgen::from_value(exception_keys_val)?;
+        let unicode_ranges: Option<Vec<String>> =
+            serde_wasm_bindgen::from_value(unicode_ranges_val)?;
         Ok(WasmSentenceTokenizer {
-            inner: SentenceTokenizer::new(boundaries, exception_keys),
+            inner: SentenceTokenizer::new(boundaries, exception_keys, unicode_ranges),
         })
     }
 
@@ -680,6 +724,8 @@ impl Stemmer {
         protected_words: Vec<String>,
         felig_map: HashMap<String, String>,
         char_map: Option<HashMap<String, String>>,
+        suffix_rewrites: Option<HashMap<String, String>>,
+        extra_cv_suffixes: Option<Vec<String>>,
     ) -> Self {
         let mut rust_char_map = HashMap::new();
         if let Some(ref cm) = char_map {
@@ -692,22 +738,42 @@ impl Stemmer {
 
         let transliterator = Transliterator::new(felig_map, char_map);
 
+        let effective_rewrites: HashMap<String, String> = match suffix_rewrites {
+            Some(map) => map,
+            None => {
+                let mut defaults = HashMap::new();
+                defaults.insert("ዎ".to_string(), "ኦ".to_string());
+                defaults
+            }
+        };
+
+        let effective_extra_cv: Vec<String> = match extra_cv_suffixes {
+            Some(list) => list,
+            None => vec!["Wa".to_string()],
+        };
+
         let mut sfx_set: HashSet<String> = HashSet::new();
         for suffix in &raw_suffixes {
             let t = transliterator.to_latin(suffix);
             if !t.is_empty() {
                 sfx_set.insert(t);
             }
-            if let Some(rest) = suffix.strip_prefix('ዎ') {
-                let mut alt = String::from("ኦ");
-                alt.push_str(rest);
-                let alt_t = transliterator.to_latin(&alt);
-                if !alt_t.is_empty() {
-                    sfx_set.insert(alt_t);
+            for (from_prefix, to_prefix) in &effective_rewrites {
+                if let Some(rest) = suffix.strip_prefix(from_prefix.as_str()) {
+                    let mut alt = String::from(to_prefix.as_str());
+                    alt.push_str(rest);
+                    let alt_t = transliterator.to_latin(&alt);
+                    if !alt_t.is_empty() {
+                        sfx_set.insert(alt_t);
+                    }
                 }
             }
         }
-        sfx_set.insert("Wa".to_string());
+        for extra in effective_extra_cv {
+            if !extra.is_empty() {
+                sfx_set.insert(extra);
+            }
+        }
 
         let mut pfx_set: HashSet<String> = HashSet::new();
         for prefix in &raw_prefixes {
@@ -867,6 +933,8 @@ impl WasmStemmer {
         protected_words_val: JsValue,
         felig_map_val: JsValue,
         char_map_val: JsValue,
+        suffix_rewrites_val: JsValue,
+        extra_cv_suffixes_val: JsValue,
     ) -> Result<WasmStemmer, JsValue> {
         let prefixes: Vec<String> = serde_wasm_bindgen::from_value(prefixes_val)?;
         let suffixes: Vec<String> = serde_wasm_bindgen::from_value(suffixes_val)?;
@@ -874,9 +942,21 @@ impl WasmStemmer {
         let felig_map: HashMap<String, String> = serde_wasm_bindgen::from_value(felig_map_val)?;
         let char_map: Option<HashMap<String, String>> =
             serde_wasm_bindgen::from_value(char_map_val)?;
+        let suffix_rewrites: Option<HashMap<String, String>> =
+            serde_wasm_bindgen::from_value(suffix_rewrites_val)?;
+        let extra_cv_suffixes: Option<Vec<String>> =
+            serde_wasm_bindgen::from_value(extra_cv_suffixes_val)?;
 
         Ok(WasmStemmer {
-            inner: Stemmer::new(prefixes, suffixes, protected_words, felig_map, char_map),
+            inner: Stemmer::new(
+                prefixes,
+                suffixes,
+                protected_words,
+                felig_map,
+                char_map,
+                suffix_rewrites,
+                extra_cv_suffixes,
+            ),
         })
     }
 
@@ -911,6 +991,7 @@ mod tests {
         map.insert("ል".into(), "l".into());
         map.insert("ጅ".into(), "j".into());
         map.insert("ጆ".into(), "jo".into());
+        map.insert("ዎ".into(), "wo".into());
         map.insert("ች".into(), "c".into());
         map.insert("ቸ".into(), "ce".into());
         map.insert("ቻ".into(), "ca".into());
@@ -983,6 +1064,7 @@ mod tests {
         let tok = SentenceTokenizer::new(
             vec!["።".into(), "?".into(), "!".into(), ".".into()],
             vec!["ዓ.ም.".into(), "ዶ.ር.".into()],
+            None,
         );
         let text = "በ2016 ዓ.ም. ነጥቡ 3.14 ነበር። ዶ.ር. አበበ መጡ! ይሰራል?";
         assert_eq!(
@@ -995,6 +1077,13 @@ mod tests {
         );
         assert_eq!(tok.tokenize("አ.አ. አዲስ አበባ ነው።"), vec!["አ.አ. አዲስ አበባ ነው"]);
         assert!(tok.tokenize("").is_empty());
+
+        let gurage_tok = SentenceTokenizer::new(
+            vec!["።".into(), ".".into()],
+            vec![],
+            Some(vec!["2D80-2DDF".into()]),
+        );
+        assert_eq!(gurage_tok.tokenize("ⶀ.ⶁ. ሰላም።"), vec!["ⶀ.ⶁ. ሰላም"]);
     }
 
     #[test]
@@ -1019,6 +1108,7 @@ mod tests {
         map.insert("ል".into(), "l".into());
         map.insert("ጅ".into(), "j".into());
         map.insert("ጆ".into(), "jo".into());
+        map.insert("ዎ".into(), "wo".into());
         map.insert("ኦ".into(), "o".into());
         map.insert("ቻ".into(), "ca".into());
         map.insert("ቸ".into(), "ce".into());
@@ -1045,7 +1135,9 @@ mod tests {
             vec!["በ".into(), "የ".into()],
             vec!["ኦቻቸውን".into(), "አችን".into(), "ዎች".into()],
             vec!["አፍሪካ".into(), "ኢትዮጵያ".into()],
-            map,
+            map.clone(),
+            None,
+            None,
             None,
         );
 
@@ -1056,15 +1148,27 @@ mod tests {
         assert_eq!(stemmer.stem("ወጣወጥ"), "ወጥ");
         assert_eq!(stemmer.stem("አፍሪካ"), "አፍሪካ");
         assert_eq!(stemmer.stem("የኢትዮጵያ"), "ኢትዮጵያ");
+
+        // When suffix_rewrites is explicitly empty, "ዎች" does not auto-rewrite to "ኦች"
+        let strict_stemmer = Stemmer::new(
+            vec![],
+            vec!["ዎች".into()],
+            vec![],
+            map,
+            None,
+            Some(HashMap::new()),
+            Some(vec![]),
+        );
+        assert_eq!(strict_stemmer.stem("ልጆች"), "ልጆች");
     }
 
     #[test]
     fn sentence_tokenizer_handles_empty_boundaries_and_whitespace() {
-        let no_bounds = SentenceTokenizer::new(vec![], vec![]);
+        let no_bounds = SentenceTokenizer::new(vec![], vec![], None);
         assert_eq!(no_bounds.tokenize("አንድ። ሁለት"), vec!["አንድ። ሁለት"]);
         assert!(no_bounds.tokenize("").is_empty());
 
-        let tok = SentenceTokenizer::new(vec!["።".into(), "!".into()], vec![]);
+        let tok = SentenceTokenizer::new(vec!["።".into(), "!".into()], vec![], None);
         assert_eq!(tok.tokenize("   ። !  "), Vec::<String>::new());
     }
 

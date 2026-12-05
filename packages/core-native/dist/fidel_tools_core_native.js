@@ -115,9 +115,10 @@ export class WasmSentenceTokenizer {
     /**
      * @param {any} sentence_boundaries_val
      * @param {any} exception_keys_val
+     * @param {any} unicode_ranges_val
      */
-    constructor(sentence_boundaries_val, exception_keys_val) {
-        const ret = wasm.wasmsentencetokenizer_new(sentence_boundaries_val, exception_keys_val);
+    constructor(sentence_boundaries_val, exception_keys_val, unicode_ranges_val) {
+        const ret = wasm.wasmsentencetokenizer_new(sentence_boundaries_val, exception_keys_val, unicode_ranges_val);
         if (ret[2]) {
             throw takeFromExternrefTable0(ret[1]);
         }
@@ -158,9 +159,11 @@ export class WasmStemmer {
      * @param {any} protected_words_val
      * @param {any} felig_map_val
      * @param {any} char_map_val
+     * @param {any} suffix_rewrites_val
+     * @param {any} extra_cv_suffixes_val
      */
-    constructor(prefixes_val, suffixes_val, protected_words_val, felig_map_val, char_map_val) {
-        const ret = wasm.wasmstemmer_new(prefixes_val, suffixes_val, protected_words_val, felig_map_val, char_map_val);
+    constructor(prefixes_val, suffixes_val, protected_words_val, felig_map_val, char_map_val, suffix_rewrites_val, extra_cv_suffixes_val) {
+        const ret = wasm.wasmstemmer_new(prefixes_val, suffixes_val, protected_words_val, felig_map_val, char_map_val, suffix_rewrites_val, extra_cv_suffixes_val);
         if (ret[2]) {
             throw takeFromExternrefTable0(ret[1]);
         }

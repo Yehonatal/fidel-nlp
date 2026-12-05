@@ -19,14 +19,14 @@ export class WasmNormalizer {
 export class WasmSentenceTokenizer {
     free(): void;
     [Symbol.dispose](): void;
-    constructor(sentence_boundaries_val: any, exception_keys_val: any);
+    constructor(sentence_boundaries_val: any, exception_keys_val: any, unicode_ranges_val: any);
     tokenize(text: string): any;
 }
 
 export class WasmStemmer {
     free(): void;
     [Symbol.dispose](): void;
-    constructor(prefixes_val: any, suffixes_val: any, protected_words_val: any, felig_map_val: any, char_map_val: any);
+    constructor(prefixes_val: any, suffixes_val: any, protected_words_val: any, felig_map_val: any, char_map_val: any, suffix_rewrites_val: any, extra_cv_suffixes_val: any);
     stem(word: string): string;
 }
 
@@ -52,9 +52,9 @@ export interface InitOutput {
     readonly wasmnormalizer_new: (a: any, b: any, c: any) => [number, number, number];
     readonly wasmnormalizer_normalize: (a: number, b: number, c: number) => [number, number];
     readonly wasmnormalizer_normalize_batch: (a: number, b: any) => [number, number, number];
-    readonly wasmsentencetokenizer_new: (a: any, b: any) => [number, number, number];
+    readonly wasmsentencetokenizer_new: (a: any, b: any, c: any) => [number, number, number];
     readonly wasmsentencetokenizer_tokenize: (a: number, b: number, c: number) => [number, number, number];
-    readonly wasmstemmer_new: (a: any, b: any, c: any, d: any, e: any) => [number, number, number];
+    readonly wasmstemmer_new: (a: any, b: any, c: any, d: any, e: any, f: any, g: any) => [number, number, number];
     readonly wasmstemmer_stem: (a: number, b: number, c: number) => [number, number];
     readonly wasmtransliterator_from_latin: (a: number, b: number, c: number) => [number, number];
     readonly wasmtransliterator_new: (a: any, b: any) => [number, number, number];
