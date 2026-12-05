@@ -21,57 +21,56 @@ export default function PackagesPage() {
       lang: "TypeScript",
       installCmd: "npm install @fidel-tools/core",
       description:
-        "The core rule-based processing engine. Includes tokenization pipeline, stopwords filters, term weighting (TF-IDF), and stemmer orchestration.",
+        "The core rule-based processing engine. Includes word & sentence tokenization, Ethiopic numeral conversion, configurable stopword filters, O(1) term indexing (TF-IDF), and 95.60%-accurate light stemming.",
       features: [
-        "Tree-shakeable ESM/CommonJS compilation",
-        "Deterministic rule execution flow",
-        "Pipeline architecture for clean composition",
-        "Full static TypeScript declarations out of the box",
+        "Word tokenizer (wordTokenize) & Ethiopic numeral parser (convertNumbers)",
+        "End-to-end Pipeline.process() & normalizeBatch() WASM acceleration",
+        "95.60% light stemmer with -a vowel restoration & protected roots",
+        "Configurable stopword affixes & guarded TF-IDF term weighting",
       ],
       codeExample: `import { Pipeline } from '@fidel-tools/core';
 import amPack from '@fidel-tools/lang-am';
 
 const nlp = new Pipeline(amPack);
-const analyzed = nlp.stem('ልጆቻቸውን');
-// -> 'ልጅ'`,
+const result = nlp.process('ሐኪም ኀይሉ እና ፳፫ ልጆቻቸውን', { convertNumbers: true });
+// -> stems: ['ሃኪ', 'ሃይል', '23', 'ልጅ']`,
     },
     {
       name: "@fidel-tools/core-native",
       lang: "TypeScript",
       installCmd: "npm install @fidel-tools/core-native",
       description:
-        "High-performance native core pre-processing module. Houses the Rust implementation of the Amharic normalizer compiled to WebAssembly, featuring zero-dependency base64 inline loading.",
+        "High-performance native core pre-processing module. Houses 5 Rust NLP engines compiled to WebAssembly with zero-dependency base64 inline loading.",
       features: [
-        "Rust character-by-character normalization mappings",
-        "High-performance gemination collapsing loop",
+        "WasmNormalizer (with normalize_batch) & WasmTransliterator",
+        "WasmSentenceTokenizer, WasmLexicalAnalyzer & WasmStemmer",
         "Base64-inlined WASM for universal compatibility (Edge, Node, Web)",
-        "Dual ES Module and CommonJS distribution out of the box",
+        "Deterministic BTreeMap lookup with dual ESM & CommonJS bundles",
       ],
-      codeExample: `import { initNormalizer, WasmNormalizer } from '@fidel-tools/core-native';
+      codeExample: `import { initCoreNative, WasmNormalizer, WasmStemmer } from '@fidel-tools/core-native';
 
-// Initialize inlined WASM binary
-initNormalizer();
+initCoreNative();
 
 const normalizer = new WasmNormalizer(charMap, labializedMap, 2);
-const normalized = normalizer.normalize('ሐኪም ኀይሉ');
-// -> 'ሃኪም ሃይሉ'`,
+const batch = normalizer.normalize_batch(['ሐኪም ኀይሉ', 'በልቷል']);
+// -> ['ሃኪም ሃይሉ', 'በልቱዋል']`,
     },
     {
       name: "@fidel-tools/lang-am",
       lang: "TypeScript",
       installCmd: "npm install @fidel-tools/lang-am",
       description:
-        "The comprehensive Amharic language pack. Outlines specific character mapping tables, labialized vowel reduction dictionaries, abbreviation expansions, and prefix/suffix morphological rules.",
+        "The comprehensive Amharic language pack. Outlines character mapping tables, labialized vowel expansions, 578 abbreviation expansions, 435 stopwords, Ethiopic numerals (1–10,000), and stemming rules.",
       features: [
-        "500+ Amharic stopwords pre-compiled",
-        "Cycle-free labialization maps",
-        "Standardized Ge'ez ASCII SERA rules configuration",
-        "Abbreviation exceptions for complex lexical cases",
+        "435 Amharic stopwords & 578 abbreviation expansions",
+        "29 curated protected_words with zero stopword overlap",
+        "Complete Ethiopic-to-Arabic numeral table including ፼ (10,000)",
+        "Cycle-free normalization maps & Felig/SERA transliteration tables",
       ],
       codeExample: `import amPack from '@fidel-tools/lang-am';
 
-console.log(amPack.stopwords.slice(0, 5));
-// -> ['እነዚህ', 'እንደ', 'ነበር', 'ግን', 'ወደ']
+console.log(amPack.numbers.ethiopic_to_arabic['፼']); // -> '10000'
+console.log(amPack.stemmer.protected_words.length); // -> 29
 console.log(amPack.normalization.char_map['ሐ']); // -> 'ሃ'`,
     },
     {
@@ -79,36 +78,36 @@ console.log(amPack.normalization.char_map['ሐ']); // -> 'ሃ'`,
       lang: "Python",
       installCmd: "pip install fidel-tools",
       description:
-        "Native Python bindings powered by the Rust PyO3 engine with bundled Amharic rules. Optimized for machine learning pipelines using PyTorch, HuggingFace, or SpaCy.",
+        "Native Python bindings powered by the 5-engine Rust PyO3 core with bundled Amharic rules. Optimized for ML pipelines using PyTorch, HuggingFace, or spaCy.",
       features: [
-        "Pre-compiled native Rust wheels via PyO3",
-        "Complies with Python >= 3.8",
-        "1:1 parity with TypeScript & WASM SDKs",
-        "Fast batch normalization and light stemming",
+        "All 5 native Rust engines via PyO3 (up to 2.54x faster than JS)",
+        "Includes word_tokenize, convert_numbers & normalize_batch",
+        "1:1 parity with TypeScript & WASM SDKs (snake_case & camelCase)",
+        "Drop-in spaCy tokenizer wrapper & Python >= 3.8 wheels",
       ],
       codeExample: `from fidel_tools import Pipeline, get_amharic_pack
 
 nlp = Pipeline(get_amharic_pack())
-result = nlp.stem("ልጆቻቸውን")
-print(result) # -> "ልጅ"`,
+print(nlp.stem("በአፍሪካችን"))        # -> "አፍሪካ"
+print(nlp.convert_numbers("፲፱፻፹፯")) # -> "1987"`,
     },
     {
       name: "@fidel-tools/validate-pack",
       lang: "TypeScript",
       installCmd: "pnpm add -g @fidel-tools/validate-pack",
       description:
-        "Linting, validation, and auto-fixing utility for checking the schema and logical correctness of custom language rules configuration packs.",
+        "Linting, validation, and immutable auto-fixing CLI for verifying schema correctness, cycles, multi-hop chains, and linguistic consistency of language packs.",
       features: [
-        "Detects circular mappings that cause infinite loops",
-        "Verifies schema conformance with JSON validation",
-        "Identifies overlapping stopwords and protected lexemes",
-        "Includes a --fix CLI flag to automatically auto-deduplicate arrays",
+        "Full LanguagePack schema check (including numbers, sentiment & ner)",
+        "Detects cycles, self-mappings & multi-hop char_map chains",
+        "--strict, --pedantic, and --json CI modes with multi-file support",
+        "Immutable fixPack() (--fix) resolves duplicates, chains & overlaps",
       ],
-      codeExample: `# Run pack validation CLI
-validate-pack ./my-custom-pack.json
+      codeExample: `# Strict CI validation with JSON report
+validate-pack --strict --json ./my-custom-pack.json
 
-# Auto-fix duplicates & rule cycles
-validate-pack --fix ./my-custom-pack.json`,
+# Include pedantic lints & auto-fix issues
+validate-pack --pedantic --fix ./my-custom-pack.json`,
     },
     {
       name: "@fidel-tools/db",

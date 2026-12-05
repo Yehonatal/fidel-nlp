@@ -770,7 +770,7 @@ const CIHostBenchmarkTable = () => {
             Raw Performance Registry
           </h2>
           <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 font-sans">
-            Throughput and latency percentiles collected dynamically on hardware (v0.1.10)
+            Throughput and latency percentiles collected dynamically on hardware (v0.2.0)
           </p>
         </div>
 

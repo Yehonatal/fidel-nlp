@@ -13,6 +13,30 @@ interface ReleaseItem {
 export default function ChangelogPage() {
   const releases: ReleaseItem[] = [
     {
+      version: "v0.2.0",
+      date: "December 05, 2026",
+      packages: [
+        "@fidel-tools/core",
+        "@fidel-tools/core-native",
+        "@fidel-tools/lang-am",
+        "@fidel-tools/validate-pack",
+        "fidel-tools",
+        "@fidel-tools/api",
+        "@fidel-tools/web",
+      ],
+      features: [
+        "Expanded @fidel-tools/core-native (Rust WASM & PyO3) from Normalizer-only to 5 native engines: Normalizer (with normalizeBatch), Transliterator, SentenceTokenizer, LexicalAnalyzer, and Stemmer.",
+        "Added wordTokenize(), compound Ethiopic numeral conversion (convertNumbers / ethiopicToArabicNumber), Pipeline.process(), and configurable stopword_affixes in @fidel-tools/core.",
+        "Fixed -a vowel elision on protected Amharic roots and expanded lang-am protected_words to 29 roots (with ፼: 10000 numeral support), lifting Light Stemmer accuracy from 87.35% to 95.60% (World-Class).",
+        "Upgraded @fidel-tools/validate-pack with full LanguagePack schema validation, self-mapping & multi-hop chain checks, --strict/--pedantic/--json CLI flags, and immutable fixPack().",
+      ],
+      fixes: [
+        "Replaced randomized Rust HashMap iteration in Transliterator reverse lookup with deterministic BTreeMap Unicode order for 100% JS/WASM/Python parity.",
+        "Normalized text prior to document/query indexing and replaced O(N·M) posting-list scans with O(1) Map accumulation plus zero-corpus/zero-count TF-IDF guards.",
+        "Cached normalizer RegExp instances per LanguagePack via WeakMap and added unit test suites across validate-pack, lang-am, core, core-native, and py-fidel-tools.",
+      ],
+    },
+    {
       version: "v0.1.10",
       date: "November 28, 2026",
       packages: [
@@ -112,7 +136,7 @@ export default function ChangelogPage() {
           <div className="border-t border-slate-200 dark:border-zinc-900 pt-6 space-y-2 text-[10px] font-mono font-bold tracking-wider text-zinc-400 dark:text-zinc-500 uppercase">
             <div>
               Latest Release:{" "}
-              <span className="text-zinc-900 dark:text-white font-bold ml-1">v0.1.10</span>
+              <span className="text-zinc-900 dark:text-white font-bold ml-1">v0.2.0</span>
             </div>
             <div>
               GitHub Repository:{" "}
