@@ -4,6 +4,12 @@ All notable changes to this package will be documented in this file.
 
 ---
 
+## [0.3.0] - 2026-12-05
+
+### Added
+- Populated `sentiment` configuration with 41 `positive_words`, 40 `negative_words`, 8 `negators`, 3 `negation_prefixes`, 5 `intensifiers`, and `neutral_threshold: 0.15`.
+- Synchronized `am.json` into `fidel-tools` Python bindings and bumped `meta.version` to `0.3.0`.
+
 ## [0.2.0] - 2026-12-05
 
 ### Added

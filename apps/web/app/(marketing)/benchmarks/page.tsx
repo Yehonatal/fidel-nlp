@@ -770,7 +770,7 @@ const CIHostBenchmarkTable = () => {
             Raw Performance Registry
           </h2>
           <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 font-sans">
-            Throughput and latency percentiles collected dynamically on hardware (v0.2.0)
+            Throughput and latency percentiles collected dynamically on hardware (v0.3.0)
           </p>
         </div>
 
@@ -1298,11 +1298,23 @@ const QualityTargetsTable = () => (
               Word Tokenizer
             </td>
             <td className="py-3 text-zinc-500">Token F1</td>
-            <td className="py-3 text-center text-zinc-400">-</td>
+            <td className="py-3 text-center">{accuracyData.wordTokenization.f1.toFixed(1)}%</td>
             <td className="py-3 text-center">85%</td>
             <td className="py-3 text-center">92%</td>
             <td className="py-3 text-center">96%</td>
-            <td className="py-3 text-right text-zinc-400 italic font-normal">Roadmap</td>
+            <td
+              className={`py-3 text-right font-bold ${
+                accuracyData.wordTokenization.f1 >= 85 ? "text-emerald-500" : "text-red-500"
+              }`}
+            >
+              {accuracyData.wordTokenization.f1 >= 96
+                ? "Exceeded"
+                : accuracyData.wordTokenization.f1 >= 92
+                  ? "Competitive"
+                  : accuracyData.wordTokenization.f1 >= 85
+                    ? "Met Minimum"
+                    : `Below Minimum (-${(85 - accuracyData.wordTokenization.f1).toFixed(1)}%)`}
+            </td>
           </tr>
           <tr>
             <td className="py-3 font-sans font-bold text-zinc-800 dark:text-zinc-200">
@@ -1327,11 +1339,23 @@ const QualityTargetsTable = () => (
           <tr>
             <td className="py-3 font-sans font-bold text-zinc-800 dark:text-zinc-200">Sentiment</td>
             <td className="py-3 text-zinc-500">Macro F1</td>
-            <td className="py-3 text-center text-zinc-400">-</td>
+            <td className="py-3 text-center">{accuracyData.sentiment.macroF1.toFixed(1)}%</td>
             <td className="py-3 text-center">72%</td>
             <td className="py-3 text-center">82%</td>
             <td className="py-3 text-center">88%</td>
-            <td className="py-3 text-right text-zinc-400 italic font-normal">Roadmap</td>
+            <td
+              className={`py-3 text-right font-bold ${
+                accuracyData.sentiment.macroF1 >= 72 ? "text-emerald-500" : "text-red-500"
+              }`}
+            >
+              {accuracyData.sentiment.macroF1 >= 88
+                ? "Exceeded"
+                : accuracyData.sentiment.macroF1 >= 82
+                  ? "Competitive"
+                  : accuracyData.sentiment.macroF1 >= 72
+                    ? "Met Minimum"
+                    : `Below Minimum (-${(72 - accuracyData.sentiment.macroF1).toFixed(1)}%)`}
+            </td>
           </tr>
           <tr>
             <td className="py-3 font-sans font-bold text-zinc-800 dark:text-zinc-200">

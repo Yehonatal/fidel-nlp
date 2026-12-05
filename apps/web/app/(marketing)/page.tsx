@@ -96,7 +96,7 @@ export default function HomePage() {
         <div className="lg:w-[50%] space-y-6" data-aos="fade-right">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-slate-200 bg-slate-100 dark:border-zinc-800 dark:bg-zinc-900/50 text-[10px] font-bold font-mono tracking-wider text-slate-800 dark:text-zinc-400 uppercase">
             <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse"></span>
-            Introducing Fidel Tools Console v0.2.0
+            Introducing Fidel Tools Console v0.3.0
           </div>
           <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-[1.05] font-sans">
             The most comprehensive Ethiopic NLP toolkit

@@ -4,6 +4,15 @@ All notable changes to this package will be documented in this file.
 
 ---
 
+## [0.3.0] - 2026-12-05
+
+### Added
+- **Schema-Driven Sentiment Analysis (`analyzeSentiment`, `Pipeline.analyzeSentiment`)**: Computes polarity (`positive`, `negative`, `neutral`) and `tanh`-bounded score using declarative JSON lexicons, preceding and SOV trailing negators, morphological `negation_prefixes`, and `intensifiers`.
+
+### Changed
+- **Language-Agnostic Engine**: Reads labialized vowel forms (`ዋ → አ` / `Ca` rules) and script Unicode ranges directly from `LanguagePack` instead of hardcoding Amharic/base-Fidel defaults.
+- **Sentiment Stopword & Negation Ordering**: Excluded stopwords and sub-2-character stems from stemmed lexicon lookups and checked `negation_prefixes` before stemming.
+
 ## [0.2.0] - 2026-12-05
 
 ### Added

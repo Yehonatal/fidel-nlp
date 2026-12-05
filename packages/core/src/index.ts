@@ -10,6 +10,7 @@ export { convertNumbers, ethiopicToArabicNumber } from "./number_converter.js";
 // Pipeline (primary API)
 export { Pipeline } from "./pipeline.js";
 export { sentenceTokenize } from "./sentence_tokenizer.js";
+export { analyzeSentiment } from "./sentiment.js";
 export { stem } from "./stemmer.js";
 export { removeStopwords } from "./stopword_remover.js";
 export type { DocWeightedTerms, QueryWeightedTerms } from "./term_weighter.js";
@@ -24,6 +25,8 @@ export type {
   ProcessOptions,
   ProcessResult,
   SentimentConfig,
+  SentimentLabel,
+  SentimentResult,
   StemmerConfig,
   StopwordAffixesConfig,
   TokenizationConfig,

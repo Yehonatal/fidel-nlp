@@ -12,7 +12,7 @@ const binPath = path.resolve(__dirname, "../dist/bin.js");
 
 function makeMinimalValidPack() {
   return {
-    meta: { code: "am", name: "Amharic", script: "ethiopic", version: "0.2.0" },
+    meta: { code: "am", name: "Amharic", script: "ethiopic", version: "0.3.0" },
     normalization: {
       char_map: { ሐ: "ሃ" },
       labialized_map: { ቷ: "ቱዋ" },
@@ -148,4 +148,26 @@ test("validates meta.unicode_ranges, stemmer.suffix_rewrites, and stemmer.extra_
   const bad = validatePack(pack);
   assert.equal(bad.isValid, false);
   assert.ok(bad.errors.some((e) => e.includes("unicode_ranges")));
+});
+
+test("validates sentiment lexicon fields and neutral_threshold bounds", () => {
+  const pack = makeMinimalValidPack();
+  pack.sentiment = {
+    model: "am-sentiment-v1",
+    lexicon: "am-sentiment-lexicon-v1",
+    positive_words: { ጥሩ: 1.0 },
+    negative_words: { መጥፎ: 1.0 },
+    negators: ["አይደለም"],
+    negation_prefixes: ["አል"],
+    intensifiers: { በጣም: 1.5 },
+    neutral_threshold: 0.15,
+  };
+  assert.equal(validatePack(pack).isValid, true);
+
+  pack.sentiment.neutral_threshold = 2;
+  pack.sentiment.positive_words = { ጥሩ: "bad" };
+  const bad = validatePack(pack);
+  assert.equal(bad.isValid, false);
+  assert.ok(bad.errors.some((e) => e.includes("neutral_threshold")));
+  assert.ok(bad.errors.some((e) => e.includes("positive_words")));
 });

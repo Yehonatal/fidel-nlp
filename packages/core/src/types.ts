@@ -48,10 +48,29 @@ export interface NumbersConfig {
   ethiopic_to_arabic: Record<string, string>;
 }
 
-// TODO: Implement Sentiment analysis in core engine. Currently defined for future LanguagePack schema completeness.
 export interface SentimentConfig {
   model: string;
   lexicon: string;
+  positive_words?: Record<string, number>;
+  negative_words?: Record<string, number>;
+  negators?: string[];
+  negation_prefixes?: string[];
+  intensifiers?: Record<string, number>;
+  neutral_threshold?: number;
+}
+
+export type SentimentLabel = "positive" | "negative" | "neutral";
+
+export interface SentimentResult {
+  label: SentimentLabel;
+  score: number;
+  rawScore: number;
+  confidence: number;
+  matched: {
+    positive: string[];
+    negative: string[];
+    negators: string[];
+  };
 }
 
 // TODO: Implement Named Entity Recognition (NER) in core engine. Currently defined for future LanguagePack schema completeness.

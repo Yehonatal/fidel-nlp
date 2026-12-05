@@ -388,7 +388,7 @@ export default function DevHubPage() {
                 <CheckCircle className="w-4 h-4" /> 1. Morphological Stemmer
               </div>
               <p className="text-xs sm:text-[13px] text-zinc-600 dark:text-zinc-400 leading-relaxed font-semibold">
-                <strong>Accuracy: 87.35% (Competitive, v0.1.10)</strong>. Protected lexeme guards, normalized affix matching, and minimum root-length preservation protect stems like <code>በላ</code> and <code>ከፈለ</code> (regular: 87.48%, irregular: 91.35%, ambiguous: 84.63%). Remaining misses involve internal vowel-template inflections.
+                <strong>Accuracy: 95.60% (World-Class, v0.3.0)</strong>. Protected lexeme guards, normalized affix matching, `-a` vowel restoration, and minimum root-length preservation protect stems like <code>በላ</code>, <code>ከፈለ</code>, and <code>አፍሪካ</code> (regular: 91.71%, irregular: 99.46%, ambiguous: 100.00%). Remaining misses involve internal vowel-template inflections.
               </p>
             </div>
             <div className="rounded-xl border border-zinc-200 dark:border-zinc-900 bg-white/40 dark:bg-zinc-950/15 p-5 space-y-3">

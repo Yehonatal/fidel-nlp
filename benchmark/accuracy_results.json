@@ -84,5 +84,16 @@
     "acc": 100,
     "passed": 16,
     "total": 16
+  },
+  "wordTokenization": {
+    "f1": 100,
+    "exactAcc": 100,
+    "total": 5
+  },
+  "sentiment": {
+    "macroF1": 96.65831244778613,
+    "acc": 96.66666666666667,
+    "correct": 29,
+    "total": 30
   }
 }

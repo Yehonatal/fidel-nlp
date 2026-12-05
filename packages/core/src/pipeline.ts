@@ -5,11 +5,12 @@ import { lexAnalyze } from "./lexical_analyzer.js";
 import { normalize } from "./normalizer.js";
 import { convertNumbers } from "./number_converter.js";
 import { sentenceTokenize } from "./sentence_tokenizer.js";
+import { analyzeSentiment } from "./sentiment.js";
 import { stem } from "./stemmer.js";
 import { removeStopwords } from "./stopword_remover.js";
 import { weighTerms } from "./term_weighter.js";
 import { felig_transliterate, sera_transliterate } from "./transliterator.js";
-import type { LanguagePack, ProcessOptions, ProcessResult } from "./types.js";
+import type { LanguagePack, ProcessOptions, ProcessResult, SentimentResult } from "./types.js";
 import { wordTokenize } from "./word_tokenizer.js";
 
 type CoreNativeModule = {
@@ -217,6 +218,10 @@ export class Pipeline {
   convertNumbers(text: string): string {
     if (!text) return "";
     return convertNumbers(text, this.pack);
+  }
+
+  analyzeSentiment(text: string): SentimentResult {
+    return analyzeSentiment(text, this.pack);
   }
 
   stem(word: string): string {

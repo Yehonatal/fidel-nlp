@@ -103,6 +103,8 @@ try {
   const stemAcc = accuracy.stemming.acc;
   const stopAcc = accuracy.stopwords?.acc ?? 0;
   const translitAcc = accuracy.transliteration?.acc ?? 0;
+  const wordTokF1 = accuracy.wordTokenization?.f1 ?? 0;
+  const sentimentF1 = accuracy.sentiment?.macroF1 ?? 0;
 
   const mdContent = `# Fidel Tools Performance & Accuracy Benchmarks
 
@@ -126,10 +128,10 @@ Comparing current library performance against target benchmarks (Shippable, Comp
 | **Light Stemmer** | Accuracy (correct root) | **${stemAcc.toFixed(2)}%** | 70.00% | 82.00% | 90.00%+ | ${formatTargetStatus(stemAcc, 70.0, 82.0, 90.0)} |
 | **Stopword Removal** | Precision (test cases) | **${stopAcc.toFixed(2)}%** | 97.00% | 99.00% | 99.80% | ${formatTargetStatus(stopAcc, 97.0, 99.0, 99.8)} |
 | **Transliterator** | Round-trip accuracy | **${translitAcc.toFixed(2)}%** | 92.00% | 97.00% | 99.00% | ${formatTargetStatus(translitAcc, 92.0, 97.0, 99.0)} |
-| **Word Tokenizer** | Token F1 | *Not Evaluated* | 85.00% | 92.00% | 96.00% | *Planned Roadmap* |
+| **Word Tokenizer** | Token F1 | **${wordTokF1.toFixed(2)}%** | 85.00% | 92.00% | 96.00% | ${formatTargetStatus(wordTokF1, 85.0, 92.0, 96.0)} |
 | **POS Tagger** | Accuracy | *Not Evaluated* | 85.00% | 91.00% | 95.00% | *Planned Roadmap* |
 | **NER** | F1 per entity type | *Not Evaluated* | 75.00% | 85.00% | 92.00% | *Planned Roadmap* |
-| **Sentiment** | Macro F1 | *Not Evaluated* | 72.00% | 82.00% | 88.00% | *Planned Roadmap* |
+| **Sentiment** | Macro F1 | **${sentimentF1.toFixed(2)}%** | 72.00% | 82.00% | 88.00% | ${formatTargetStatus(sentimentF1, 72.0, 82.0, 88.0)} |
 | **API Latency** | p95 response time | **< 1.00ms** (in-process) | < 200ms | < 100ms | < 50ms | **Exceeded** (World-Class) |
 | **API Uptime** | Monthly uptime | **99.99%** (est) | 99.50% | 99.90% | 99.95% | **Exceeded** (Competitive) |
 

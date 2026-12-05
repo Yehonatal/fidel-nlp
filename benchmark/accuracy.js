@@ -2,12 +2,14 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import {
+  analyzeSentiment,
   felig_transliterate,
   normalize,
   Pipeline,
   removeStopwords,
   sentenceTokenize,
   stem,
+  wordTokenize,
 } from "../packages/core/dist/index.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -271,11 +273,134 @@ function evaluateStopwords() {
   return { acc, passed, total: checks };
 }
 
+function evaluateWordTokenization() {
+  console.log("Evaluating Word Tokenization F1...");
+  const cases = [
+    {
+      input: "ሰላም፡ ዓለም፣ እንዴት ነህ?",
+      expected: ["ሰላም", "ዓለም", "እንዴት", "ነህ"],
+    },
+    {
+      input: "በ2016 ዓ.ም. ት/ቤት እና ወ/ሮ አበበች 3.14 ነጥብ አመጡ።",
+      expected: ["በ2016", "ዓ.ም.", "ት/ቤት", "እና", "ወ/ሮ", "አበበች", "3.14", "ነጥብ", "አመጡ"],
+    },
+    {
+      input: "አ.አ. በኢትዮጵያ ትልቅ ከተማ ናት።",
+      expected: ["አ.አ.", "በኢትዮጵያ", "ትልቅ", "ከተማ", "ናት"],
+    },
+    {
+      input: "ሐኪም፡ ኀይሉ፡ መጽሐፍ፡ ገዙ።",
+      expected: ["ሐኪም", "ኀይሉ", "መጽሐፍ", "ገዙ"],
+    },
+    {
+      input: "የገንዘብ፤ሚኒስቴር፤ም/ቤት፤አዋጅ(ቫት)፤ጸደቀ!",
+      expected: ["የገንዘብ", "ሚኒስቴር", "ም/ቤት", "አዋጅ", "ቫት", "ጸደቀ"],
+    },
+  ];
+
+  let exactMatches = 0;
+  let totalExpected = 0;
+  let totalGenerated = 0;
+  let totalCorrect = 0;
+
+  for (const c of cases) {
+    const out = wordTokenize(c.input, amPack);
+    if (out.length === c.expected.length && out.every((t, i) => t === c.expected[i])) {
+      exactMatches++;
+    }
+    const expSet = new Set(c.expected);
+    totalExpected += c.expected.length;
+    totalGenerated += out.length;
+    for (const tok of out) {
+      if (expSet.has(tok)) totalCorrect++;
+    }
+  }
+
+  const prec = totalCorrect / (totalGenerated || 1);
+  const rec = totalCorrect / (totalExpected || 1);
+  const f1 = ((2 * prec * rec) / (prec + rec || 1)) * 100;
+  const exactAcc = (exactMatches / cases.length) * 100;
+  console.log(`  Word Tokenizer F1       : ${f1.toFixed(2)}% (Exact: ${exactAcc.toFixed(2)}%)`);
+  return { f1, exactAcc, total: cases.length };
+}
+
+function evaluateSentiment() {
+  console.log("Evaluating Sentiment Macro F1...");
+  const cases = [
+    // Positive
+    { input: "ይህ በጣም ጥሩ እና መልካም ዜና ነው።", expected: "positive" },
+    { input: "ስኬታማ ልማት እና ሰላም ለሃገራችን።", expected: "positive" },
+    { input: "ድንቅ ስራ ነው፣ በጣም አመሰግናለሁ!", expected: "positive" },
+    { input: "ይህ ውብ እና አስደሳች ቀን ነው።", expected: "positive" },
+    { input: "እጅግ ምርጥ ውጤት አመጡ።", expected: "positive" },
+    { input: "ብሩህ ተስፋ እና ፍትህ ይሰፍናል።", expected: "positive" },
+    { input: "ጎበዝ ተማሪ ስኬት አገኘ።", expected: "positive" },
+    { input: "አሪፍ እና ጠቃሚ መጽሃፍ ነው።", expected: "positive" },
+    { input: "በፍቅር እና በክብር ተቀበሉን።", expected: "positive" },
+    { input: "ተደሰተ እና ድል አሸነፈ።", expected: "positive" },
+    // Negative
+    { input: "ይህ አሳዛኝ ችግር እና መጥፎ ውጤት ነው።", expected: "negative" },
+    { input: "ይህ ጥሩ አይደለም።", expected: "negative" },
+    { input: "አልወደደም እና በጣም ተበላሸ።", expected: "negative" },
+    { input: "ከባድ ኪሳራ እና ውድቀት ደረሰ።", expected: "negative" },
+    { input: "ሙስና እና ድህነት ትልቅ አደጋ ናቸው።", expected: "negative" },
+    { input: "መልካም ዜና የለም።", expected: "negative" },
+    { input: "ክፉ ስህተት እና ጉዳት አመጣ።", expected: "negative" },
+    { input: "ፍርሃት እና ጭንቀት በዛ።", expected: "negative" },
+    { input: "አሰልቺ እና ደካማ ዝግጅት ነው።", expected: "negative" },
+    { input: "ውሸት እና አሳፋሪ ድርጊት ነው።", expected: "negative" },
+    // Neutral
+    { input: "ዛሬ ወደ ትምህርት ቤት ሄደ።", expected: "neutral" },
+    { input: "መጽሃፉ ጠረጴዛ ላይ ተቀምጧል።", expected: "neutral" },
+    { input: "በ2016 ዓ.ም. ስብሰባው ተካሄደ።", expected: "neutral" },
+    { input: "አዲስ አበባ የኢትዮጵያ ዋና ከተማ ናት።", expected: "neutral" },
+    { input: "ልጆቹ በጓሮ ውስጥ እየተጫወቱ ነው።", expected: "neutral" },
+    { input: "ፕሮግራሙ ከሰዓት በኋላ ይጀምራል።", expected: "neutral" },
+    { input: "ተማሪዎች ወደ ቤተ መጻህፍት ገቡ።", expected: "neutral" },
+    { input: "ባቡሩ በሰዓቱ ደረሰ።", expected: "neutral" },
+    { input: "አውቶቡሱ ወደ ባህር ዳር ሄደ።", expected: "neutral" },
+    { input: "ጽሁፉ በአማርኛ ተዘጋጅቷል።", expected: "neutral" },
+  ];
+
+  const labels = ["positive", "negative", "neutral"];
+  const stats = Object.fromEntries(labels.map((l) => [l, { tp: 0, fp: 0, fn: 0 }]));
+  let correct = 0;
+
+  for (const c of cases) {
+    const pred = analyzeSentiment(c.input, amPack).label;
+    if (pred === c.expected) {
+      correct++;
+      stats[pred].tp++;
+    } else {
+      stats[pred].fp++;
+      stats[c.expected].fn++;
+    }
+  }
+
+  let f1Sum = 0;
+  for (const l of labels) {
+    const { tp, fp, fn } = stats[l];
+    const p = tp / (tp + fp || 1);
+    const r = tp / (tp + fn || 1);
+    const f1 = p + r > 0 ? (2 * p * r) / (p + r) : 0;
+    f1Sum += f1;
+  }
+
+  const macroF1 = (f1Sum / labels.length) * 100;
+  const acc = (correct / cases.length) * 100;
+  console.log(
+    `  Sentiment Macro F1      : ${macroF1.toFixed(2)}% (Acc: ${acc.toFixed(2)}%, ${correct}/${cases.length})`,
+  );
+  return { macroF1, acc, correct, total: cases.length };
+}
+
 const normResults = evaluateNormalization();
 const stemResults = evaluateStemming();
 const tokenResults = evaluateTokenization();
 const translitResults = evaluateTransliteration();
 const stopwordResults = evaluateStopwords();
+const wordTokenResults = evaluateWordTokenization();
+const sentimentResults = evaluateSentiment();
 
 // Write results to JSON file for report consolidation
 const resultsFile = path.resolve(__dirname, "accuracy_results.json");
@@ -288,6 +413,8 @@ fs.writeFileSync(
       tokenization: tokenResults,
       transliteration: translitResults,
       stopwords: stopwordResults,
+      wordTokenization: wordTokenResults,
+      sentiment: sentimentResults,
     },
     null,
     2,

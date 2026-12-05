@@ -1,6 +1,7 @@
 import pytest
 from fidel_tools import (
     Pipeline,
+    analyze_sentiment,
     convert_numbers,
     ethiopic_to_arabic_number,
     felig_transliterate,
@@ -156,6 +157,25 @@ def test_pack_driven_ranges_and_disabled_amharic_rules(am_pack):
     assert custom_pipeline.sentence_tokenize("ⶀ.ⶁ. ሰላም።") == ["ⶀ.ⶁ. ሰላም"]
     assert custom_pipeline.stem("ልጆች") == "ልጆች"
     assert stem("ልጆች", custom_pack) == "ልጆች"
+
+
+def test_sentiment_analysis(am_pack, pipeline):
+    pos = pipeline.analyze_sentiment("ይህ በጣም ጥሩ እና መልካም ዜና ነው።")
+    assert pos["label"] == "positive"
+    assert pos["score"] > 0.5
+
+    neg = analyze_sentiment("ይህ አሳዛኝ ችግር እና መጥፎ ውጤት ነው።", am_pack)
+    assert neg["label"] == "negative"
+    assert neg["score"] < -0.5
+
+    negated = pipeline.analyze_sentiment("ይህ ጥሩ አይደለም።")
+    assert negated["label"] == "negative"
+
+    prefix_neg = pipeline.analyze_sentiment("አልወደደም")
+    assert prefix_neg["label"] == "negative"
+
+    neu = pipeline.analyze_sentiment("ዛሬ ወደ ትምህርት ቤት ሄደ።")
+    assert neu["label"] == "neutral"
 
 
 def test_spacy_tokenizer_wrapper(pipeline):

@@ -27,6 +27,7 @@ _AFFIX_CACHE = {}
 _EXCEPTION_KEYS_CACHE = {}
 _WORD_TOKENIZER_CACHE = {}
 _NUMBER_CONVERTER_CACHE = {}
+_SENTIMENT_CACHE = {}
 _SENTENCE_DOT_PLACEHOLDER = "\uE000"
 _DEFAULT_ETHIOPIC_RANGES = ("1200-137F", "1380-139F", "2D80-2DDF", "AB00-AB2F")
 _DEFAULT_STOPWORD_PREFIXES = ("የ", "በ", "ከ", "ለ", "ስለ", "የሚ", "የማ")
@@ -664,6 +665,227 @@ def weigh_terms(index: dict, type_of_index: str) -> dict:
 def weighTerms(index: dict, type_of_index: str) -> dict:
     return weigh_terms(index, type_of_index)
 
+def _populate_sentiment_maps(
+    entries: dict | None, stopword_set: set[str], pack: dict
+) -> tuple[dict[str, float], dict[str, float]]:
+    exact: dict[str, float] = {}
+    stemmed: dict[str, float] = {}
+    if not entries:
+        return exact, stemmed
+    for raw_key, weight in entries.items():
+        if not raw_key or not isinstance(weight, (int, float)) or not math.isfinite(weight):
+            continue
+        norm_key = normalize(raw_key, pack)
+        if norm_key and norm_key not in exact:
+            exact[norm_key] = float(weight)
+        stemmed_key = stem(norm_key, pack)
+        if (
+            stemmed_key
+            and len(stemmed_key) >= 2
+            and stemmed_key not in stopword_set
+            and stemmed_key not in stemmed
+        ):
+            stemmed[stemmed_key] = float(weight)
+    return exact, stemmed
+
+def _get_sentiment_cache(pack: dict):
+    pack_id = id(pack)
+    if pack_id not in _SENTIMENT_CACHE:
+        cfg = pack.get("sentiment") or {}
+        stopword_set = {normalize(sw, pack) for sw in (pack.get("stopwords") or []) if sw}
+        pos_exact, pos_stemmed = _populate_sentiment_maps(cfg.get("positive_words"), stopword_set, pack)
+        neg_exact, neg_stemmed = _populate_sentiment_maps(cfg.get("negative_words"), stopword_set, pack)
+        negators = {normalize(n, pack) for n in (cfg.get("negators") or []) if n}
+        neg_prefixes = sorted(
+            (normalize(p, pack) for p in (cfg.get("negation_prefixes") or []) if p),
+            key=len,
+            reverse=True,
+        )
+        affixes = pack.get("stopword_affixes") or {}
+        raw_suffixes = affixes.get("suffixes") if affixes.get("suffixes") is not None else _DEFAULT_STOPWORD_SUFFIXES
+        trailing_suffixes = sorted(
+            (normalize(s, pack) for s in raw_suffixes if s),
+            key=len,
+            reverse=True,
+        )
+        intensifiers = {
+            normalize(k, pack): float(v)
+            for k, v in (cfg.get("intensifiers") or {}).items()
+            if k and isinstance(v, (int, float)) and math.isfinite(v)
+        }
+        threshold = cfg.get("neutral_threshold")
+        neutral_threshold = (
+            float(threshold)
+            if isinstance(threshold, (int, float)) and math.isfinite(threshold) and threshold >= 0
+            else 0.15
+        )
+        _SENTIMENT_CACHE[pack_id] = (
+            pos_exact,
+            neg_exact,
+            pos_stemmed,
+            neg_stemmed,
+            stopword_set,
+            negators,
+            neg_prefixes,
+            trailing_suffixes,
+            intensifiers,
+            neutral_threshold,
+        )
+    return _SENTIMENT_CACHE[pack_id]
+
+def _lookup_exact_polarity(token: str, pos_exact: dict, neg_exact: dict) -> float | None:
+    if token in pos_exact:
+        return pos_exact[token]
+    if token in neg_exact:
+        return -neg_exact[token]
+    return None
+
+def _lookup_base_polarity(
+    token: str,
+    pos_exact: dict,
+    neg_exact: dict,
+    pos_stemmed: dict,
+    neg_stemmed: dict,
+    stopword_set: set[str],
+    trailing_suffixes: list[str],
+    pack: dict,
+) -> float | None:
+    direct = _lookup_exact_polarity(token, pos_exact, neg_exact)
+    if direct is not None:
+        return direct
+    if token in stopword_set:
+        return None
+    for sfx in trailing_suffixes:
+        if token.endswith(sfx) and len(token) > len(sfx) + 1:
+            hit = _lookup_exact_polarity(token[: len(token) - len(sfx)], pos_exact, neg_exact)
+            if hit is not None:
+                return hit
+    stemmed = stem(token, pack)
+    if stemmed and stemmed not in stopword_set:
+        exact_stem_hit = _lookup_exact_polarity(stemmed, pos_exact, neg_exact)
+        if exact_stem_hit is not None:
+            return exact_stem_hit
+        if stemmed in pos_stemmed:
+            return pos_stemmed[stemmed]
+        if stemmed in neg_stemmed:
+            return -neg_stemmed[stemmed]
+    return None
+
+def analyze_sentiment(text: str, pack: dict) -> dict:
+    """
+    Performs schema-driven, negation-aware lexicon sentiment analysis on Ethiopic/Amharic text.
+    """
+    if not text:
+        return {
+            "label": "neutral",
+            "score": 0.0,
+            "raw_score": 0.0,
+            "confidence": 0.0,
+            "matched": {"positive": [], "negative": [], "negators": []},
+        }
+
+    (
+        pos_exact,
+        neg_exact,
+        pos_stemmed,
+        neg_stemmed,
+        stopword_set,
+        negators,
+        neg_prefixes,
+        trailing_suffixes,
+        intensifiers,
+        neutral_threshold,
+    ) = _get_sentiment_cache(pack)
+    normalized = normalize(text, pack)
+    tokens = word_tokenize(normalized, pack)
+
+    raw_score = 0.0
+    pending_intensifier = 1.0
+    negate_next = False
+    consumed_trailing = False
+
+    matched_pos = []
+    matched_neg = []
+    matched_negators = []
+
+    for i, tok in enumerate(tokens):
+        if tok in negators:
+            matched_negators.append(tok)
+            if consumed_trailing:
+                consumed_trailing = False
+            else:
+                negate_next = True
+            continue
+
+        if tok in intensifiers:
+            pending_intensifier = intensifiers[tok]
+            consumed_trailing = False
+            continue
+
+        delta = _lookup_exact_polarity(tok, pos_exact, neg_exact)
+        negated_by_prefix = False
+        if delta is None:
+            for prefix in neg_prefixes:
+                if tok.startswith(prefix) and len(tok) > len(prefix) + 1:
+                    inner = _lookup_base_polarity(
+                        tok[len(prefix):],
+                        pos_exact,
+                        neg_exact,
+                        pos_stemmed,
+                        neg_stemmed,
+                        stopword_set,
+                        trailing_suffixes,
+                        pack,
+                    )
+                    if inner is not None:
+                        delta = -inner
+                        negated_by_prefix = True
+                        break
+        if delta is None:
+            delta = _lookup_base_polarity(
+                tok, pos_exact, neg_exact, pos_stemmed, neg_stemmed, stopword_set, trailing_suffixes, pack
+            )
+
+        if delta is not None:
+            next_tok = tokens[i + 1] if i + 1 < len(tokens) else None
+            has_trailing = next_tok is not None and next_tok in negators
+            is_negated = negate_next or has_trailing
+            if has_trailing:
+                consumed_trailing = True
+
+            contribution = delta * pending_intensifier * (-1.0 if is_negated else 1.0)
+            raw_score += contribution
+
+            if negated_by_prefix:
+                matched_negators.append(tok)
+            if contribution >= 0:
+                matched_pos.append(tok)
+            else:
+                matched_neg.append(tok)
+
+            pending_intensifier = 1.0
+            negate_next = False
+        else:
+            consumed_trailing = False
+
+    score = math.tanh(raw_score / 2.0)
+    label = "neutral"
+    if score > neutral_threshold:
+        label = "positive"
+    elif score < -neutral_threshold:
+        label = "negative"
+
+    return {
+        "label": label,
+        "score": round(score, 4),
+        "raw_score": round(raw_score, 4),
+        "confidence": round(min(1.0, abs(score)), 4),
+        "matched": {"positive": matched_pos, "negative": matched_neg, "negators": matched_negators},
+    }
+
+def analyzeSentiment(text: str, pack: dict) -> dict:
+    return analyze_sentiment(text, pack)
+
 
 # Symmetrical Pipeline Class API
 class Pipeline:
@@ -790,6 +1012,9 @@ class Pipeline:
     def convertNumbers(self, text: str) -> str:
         return convert_numbers(text, self.pack)
 
+    def analyzeSentiment(self, text: str) -> dict:
+        return analyze_sentiment(text, self.pack)
+
     def stem(self, word: str) -> str:
         if not word:
             return ""
@@ -907,3 +1132,6 @@ class Pipeline:
 
     def weigh_terms(self, index: dict, type_of_index: str) -> dict:
         return self.weighTerms(index, type_of_index)
+
+    def analyze_sentiment(self, text: str) -> dict:
+        return self.analyzeSentiment(text)

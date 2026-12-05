@@ -13,6 +13,29 @@ interface ReleaseItem {
 export default function ChangelogPage() {
   const releases: ReleaseItem[] = [
     {
+      version: "v0.3.0",
+      date: "December 05, 2026",
+      packages: [
+        "@fidel-tools/core",
+        "@fidel-tools/core-native",
+        "@fidel-tools/lang-am",
+        "@fidel-tools/validate-pack",
+        "fidel-tools",
+        "@fidel-tools/api",
+        "@fidel-tools/web",
+      ],
+      features: [
+        "Added schema-driven sentiment analysis (analyzeSentiment & Pipeline.analyzeSentiment) across @fidel-tools/core and fidel-tools (Python), backed by an Amharic lexicon, negators, morphological negation prefixes, and intensifiers in @fidel-tools/lang-am.",
+        "Added strict sentiment schema validation (positive_words, negative_words, intensifiers, negators, negation_prefixes, neutral_threshold) in @fidel-tools/validate-pack.",
+        "Wired live benchmark evaluation for Word Tokenizer (100.00% Token F1) and Sentiment Analysis (96.66% Macro F1 on the 30-sentence starter suite), reducing remaining roadmap gaps to POS Tagger and NER.",
+        "Removed remaining hardcoded Amharic labialization and base-Fidel Unicode assumptions across TS, Rust/WASM, and Python so every rule reads directly from the JSON language pack.",
+      ],
+      fixes: [
+        "Excluded stopwords and sub-2-character stems from stemmed sentiment lexicon lookups to prevent false-positive collisions (e.g. ወደደ → ወደ).",
+        "Checked morphological negation prefixes (አል-, አይ-, አት-) prior to stemming and stripped trailing suffixes against exact lexicon entries.",
+      ],
+    },
+    {
       version: "v0.2.0",
       date: "December 05, 2026",
       packages: [
@@ -136,7 +159,7 @@ export default function ChangelogPage() {
           <div className="border-t border-slate-200 dark:border-zinc-900 pt-6 space-y-2 text-[10px] font-mono font-bold tracking-wider text-zinc-400 dark:text-zinc-500 uppercase">
             <div>
               Latest Release:{" "}
-              <span className="text-zinc-900 dark:text-white font-bold ml-1">v0.2.0</span>
+              <span className="text-zinc-900 dark:text-white font-bold ml-1">v0.3.0</span>
             </div>
             <div>
               GitHub Repository:{" "}

@@ -4,6 +4,12 @@ All notable changes to this package will be documented in this file.
 
 ---
 
+## [0.3.0] - 2026-12-05
+
+### Added
+- Added strict validation for `sentiment.positive_words`, `sentiment.negative_words`, `sentiment.intensifiers`, `sentiment.negators`, `sentiment.negation_prefixes`, and `sentiment.neutral_threshold` (`[0, 1]`).
+- Validated `normalization.labialized_char_map` alongside `meta.unicode_ranges`.
+
 ## [0.2.0] - 2026-12-05
 
 ### Added

@@ -299,16 +299,51 @@ export function validatePack(pack: any, options: ValidationOptions = {}): Valida
     }
   }
 
-  // 9. Sentiment & NER Validation (Optional roadmap blocks)
+  // 9. Sentiment & NER Validation
   if (pack.sentiment !== undefined) {
     if (!pack.sentiment || typeof pack.sentiment !== "object" || Array.isArray(pack.sentiment)) {
       errors.push("sentiment block must be an object.");
     } else {
-      if (typeof pack.sentiment.model !== "string") {
+      const {
+        model,
+        lexicon,
+        positive_words,
+        negative_words,
+        negators,
+        negation_prefixes,
+        intensifiers,
+        neutral_threshold,
+      } = pack.sentiment;
+
+      if (typeof model !== "string") {
         errors.push("sentiment.model must be a string.");
       }
-      if (typeof pack.sentiment.lexicon !== "string") {
+      if (typeof lexicon !== "string") {
         errors.push("sentiment.lexicon must be a string.");
+      }
+      if (positive_words !== undefined) {
+        validateNumericMap("sentiment.positive_words", positive_words, errors);
+      }
+      if (negative_words !== undefined) {
+        validateNumericMap("sentiment.negative_words", negative_words, errors);
+      }
+      if (intensifiers !== undefined) {
+        validateNumericMap("sentiment.intensifiers", intensifiers, errors);
+      }
+      if (negators !== undefined) {
+        validateStringArray("sentiment.negators", negators, errors);
+      }
+      if (negation_prefixes !== undefined) {
+        validateStringArray("sentiment.negation_prefixes", negation_prefixes, errors);
+      }
+      if (
+        neutral_threshold !== undefined &&
+        (typeof neutral_threshold !== "number" ||
+          !Number.isFinite(neutral_threshold) ||
+          neutral_threshold < 0 ||
+          neutral_threshold > 1)
+      ) {
+        errors.push("sentiment.neutral_threshold must be a number between 0 and 1.");
       }
     }
   }
@@ -382,6 +417,21 @@ function validateMapObject(name: string, obj: Record<string, any>, errors: strin
     }
     if (typeof val !== "string") {
       errors.push(`${name}['${key}'] must map to a string value.`);
+    }
+  }
+}
+
+function validateNumericMap(name: string, obj: any, errors: string[]) {
+  if (!obj || typeof obj !== "object" || Array.isArray(obj)) {
+    errors.push(`${name} must be an object mapping terms to numbers.`);
+    return;
+  }
+  for (const [key, val] of Object.entries(obj)) {
+    if (!key) {
+      errors.push(`${name} contains an empty key.`);
+    }
+    if (typeof val !== "number" || !Number.isFinite(val)) {
+      errors.push(`${name}['${key}'] must map to a finite number.`);
     }
   }
 }
