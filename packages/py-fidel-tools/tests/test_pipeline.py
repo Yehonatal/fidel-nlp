@@ -138,6 +138,26 @@ def test_process_and_indexing(am_pack, pipeline):
     weights = pipeline.weighTerms(doc_index, "doc")
     assert isinstance(weights, dict)
 
+def test_pack_driven_ranges_and_disabled_amharic_rules(am_pack):
+    custom_pack = {
+        **am_pack,
+        "meta": {**am_pack["meta"], "unicode_ranges": ["1200-137F", "2D80-2DDF"]},
+        "stopwords": ["ⶀ"],
+        "stopword_affixes": {"prefixes": [], "suffixes": []},
+        "stemmer": {
+            **am_pack["stemmer"],
+            "suffixes": ["ዎች"],
+            "suffix_rewrites": {},
+            "extra_cv_suffixes": [],
+        },
+    }
+    assert remove_stopwords("ⶀ ሰላም", custom_pack) == " ሰላም"
+    custom_pipeline = Pipeline(custom_pack)
+    assert custom_pipeline.sentence_tokenize("ⶀ.ⶁ. ሰላም።") == ["ⶀ.ⶁ. ሰላም"]
+    assert custom_pipeline.stem("ልጆች") == "ልጆች"
+    assert stem("ልጆች", custom_pack) == "ልጆች"
+
+
 def test_spacy_tokenizer_wrapper(pipeline):
     try:
         import spacy

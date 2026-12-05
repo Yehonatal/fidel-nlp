@@ -28,8 +28,28 @@ _EXCEPTION_KEYS_CACHE = {}
 _WORD_TOKENIZER_CACHE = {}
 _NUMBER_CONVERTER_CACHE = {}
 _SENTENCE_DOT_PLACEHOLDER = "\uE000"
+_DEFAULT_ETHIOPIC_RANGES = ("1200-137F", "1380-139F", "2D80-2DDF", "AB00-AB2F")
 _DEFAULT_STOPWORD_PREFIXES = ("የ", "በ", "ከ", "ለ", "ስለ", "የሚ", "የማ")
 _DEFAULT_STOPWORD_SUFFIXES = ("ም", "ን")
+
+def _format_py_cp(cp: int) -> str:
+    return f"\\u{cp:04x}" if cp <= 0xFFFF else f"\\U{cp:08x}"
+
+def _get_script_char_class(pack: dict) -> str:
+    ranges = (pack.get("meta") or {}).get("unicode_ranges") or _DEFAULT_ETHIOPIC_RANGES
+    parts = []
+    for item in ranges:
+        if not isinstance(item, str) or not item:
+            continue
+        segs = item.split("-", 1)
+        try:
+            start = int(segs[0].strip(), 16)
+            end = int((segs[1] if len(segs) > 1 else segs[0]).strip(), 16)
+        except ValueError:
+            continue
+        if 0 <= start <= end <= 0x10FFFF:
+            parts.append(_format_py_cp(start) if start == end else f"{_format_py_cp(start)}-{_format_py_cp(end)}")
+    return "".join(parts) if parts else r"\u1200-\u137f"
 _DEFAULT_ETHIOPIC_NUMERALS = {
     "፩": 1, "፪": 2, "፫": 3, "፬": 4, "፭": 5, "፮": 6, "፯": 7, "፰": 8, "፱": 9,
     "፲": 10, "፳": 20, "፴": 30, "፵": 40, "፶": 50, "፷": 60, "፸": 70, "፹": 80, "፺": 90,
@@ -138,8 +158,9 @@ def sentence_tokenize(text: str, pack: dict) -> list:
         for abbr in _EXCEPTION_KEYS_CACHE[pack_id]:
             if abbr in prepared:
                 prepared = prepared.replace(abbr, abbr.replace(".", _SENTENCE_DOT_PLACEHOLDER))
+        script_cls = _get_script_char_class(pack)
         prepared = re.sub(
-            r"(^|\s)([\u1200-\u137F](?:\.[\u1200-\u137F])+\.?)(?=\s|[።?!]|$)",
+            rf"(^|\s)([{script_cls}](?:\.[{script_cls}])+\.?)(?=\s|[።?!]|$)",
             lambda m: m.group(1) + m.group(2).replace(".", _SENTENCE_DOT_PLACEHOLDER),
             prepared,
         )
@@ -200,8 +221,9 @@ def word_tokenize(text: str, pack: dict) -> list:
             prepared = prepared.replace(abbr, stash(abbr))
 
     if protects_dot:
+        script_cls = _get_script_char_class(pack)
         prepared = re.sub(
-            r"(^|\s)([\u1200-\u137F](?:\.[\u1200-\u137F])+\.?)(?=\s|[።?!]|$)",
+            rf"(^|\s)([{script_cls}](?:\.[{script_cls}])+\.?)(?=\s|[።?!]|$)",
             lambda m: m.group(1) + stash(m.group(2)),
             prepared,
         )
@@ -348,17 +370,27 @@ def _get_affixes(pack: dict):
     pack_id = id(pack)
     if pack_id not in _AFFIX_CACHE:
         stemmer_config = pack.get("stemmer") or {}
+        suffix_rewrites = stemmer_config.get("suffix_rewrites")
+        if suffix_rewrites is None:
+            suffix_rewrites = {"ዎ": "ኦ"}
+        extra_cv_suffixes = stemmer_config.get("extra_cv_suffixes")
+        if extra_cv_suffixes is None:
+            extra_cv_suffixes = ["Wa"]
+
         sfx_set = set()
         for suffix in stemmer_config.get("suffixes") or []:
             t = felig_transliterate(suffix, "am", pack)
             if t:
                 sfx_set.add(t)
-            if suffix.startswith("ዎ"):
-                alt = "ኦ" + suffix[1:]
-                alt_t = felig_transliterate(alt, "am", pack)
-                if alt_t:
-                    sfx_set.add(alt_t)
-        sfx_set.add("Wa")
+            for from_prefix, to_prefix in suffix_rewrites.items():
+                if suffix.startswith(from_prefix):
+                    alt = to_prefix + suffix[len(from_prefix):]
+                    alt_t = felig_transliterate(alt, "am", pack)
+                    if alt_t:
+                        sfx_set.add(alt_t)
+        for extra in extra_cv_suffixes:
+            if extra:
+                sfx_set.add(extra)
 
         pfx_set = set()
         for prefix in stemmer_config.get("prefixes") or []:
@@ -489,11 +521,12 @@ def remove_stopwords(corpus: str, pack: dict) -> str:
                 key=len,
                 reverse=True,
             )
+            script_cls = _get_script_char_class(pack)
             alternation = "|".join(re.escape(w) for w in stopwords)
             pfx_grp = f"({'|'.join(re.escape(p) for p in prefixes)})?" if prefixes else "()"
             sfx_grp = f"({'|'.join(re.escape(s) for s in suffixes)})?" if suffixes else "()"
             _STOPWORD_REGEX_CACHE[pack_id] = re.compile(
-                rf"(^|[^\u1200-\u137F]){pfx_grp}(?:{alternation}){sfx_grp}(?=[^\u1200-\u137F]|$)"
+                rf"(^|[^{script_cls}]){pfx_grp}(?:{alternation}){sfx_grp}(?=[^{script_cls}]|$)"
             )
 
     pattern = _STOPWORD_REGEX_CACHE[pack_id]
@@ -673,13 +706,16 @@ class Pipeline:
                 self._native_sera = None
 
         tok_cfg = pack.get("tokenization") or {}
+        unicode_ranges = (pack.get("meta") or {}).get("unicode_ranges")
         if PySentenceTokenizer is not None:
             try:
                 boundaries = tok_cfg.get("sentence_boundaries")
                 if boundaries is None:
                     boundaries = ["።", "?", "!", "."]
                 exception_keys = list((tok_cfg.get("exceptions") or {}).keys())
-                self._native_sentence_tokenizer = PySentenceTokenizer(boundaries, exception_keys)
+                self._native_sentence_tokenizer = PySentenceTokenizer(
+                    boundaries, exception_keys, unicode_ranges
+                )
             except Exception:
                 self._native_sentence_tokenizer = None
 
@@ -699,6 +735,8 @@ class Pipeline:
                     stem_cfg.get("protected_words") or [],
                     felig_map,
                     char_map or None,
+                    stem_cfg.get("suffix_rewrites"),
+                    stem_cfg.get("extra_cv_suffixes"),
                 )
             except Exception:
                 self._native_stemmer = None

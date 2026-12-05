@@ -4,6 +4,7 @@
     "name": "Amharic",
     "native_name": "አማርኛ",
     "script": "ethiopic",
+    "unicode_ranges": ["1200-137F", "1380-139F", "2D80-2DDF", "AB00-AB2F"],
     "version": "0.2.0",
     "authors": ["fidel-tools"]
   },
@@ -1088,6 +1089,10 @@
     "ጥቂቶች",
     "ፈጣሪ"
   ],
+  "stopword_affixes": {
+    "prefixes": ["የ", "በ", "ከ", "ለ", "ስለ", "የሚ", "የማ"],
+    "suffixes": ["ም", "ን"]
+  },
   "stemmer": {
     "prefixes": [
       "ስለማይ",
@@ -1265,7 +1270,11 @@
       "ከሰረ",
       "አደረገ",
       "ዳቦ"
-    ]
+    ],
+    "suffix_rewrites": {
+      "ዎ": "ኦ"
+    },
+    "extra_cv_suffixes": ["Wa"]
   },
   "transliteration": {
     "sera": {
