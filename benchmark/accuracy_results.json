@@ -26,25 +26,31 @@
     }
   },
   "stemming": {
-    "acc": 87.35000000000001,
+    "acc": 95.6,
+    "wasmAcc": 95.6,
     "categories": {
       "regular": {
         "total": 1038,
-        "matches": 908
+        "matches": 952,
+        "wasmMatches": 952
       },
       "irregular": {
         "total": 370,
-        "matches": 338
+        "matches": 368,
+        "wasmMatches": 368
       },
       "ambiguous": {
         "total": 592,
-        "matches": 501
+        "matches": 592,
+        "wasmMatches": 592
       }
     }
   },
   "tokenization": {
     "exactAcc": 100,
+    "wasmExactAcc": 100,
     "f1": 100,
+    "wasmF1": 100,
     "categories": {
       "standard": {
         "total": 1158,

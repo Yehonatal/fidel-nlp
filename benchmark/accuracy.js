@@ -80,28 +80,33 @@ function evaluateStemming() {
   const corpusPath = path.resolve(__dirname, "corpus/stemming.jsonl");
   const dataset = readJsonl(corpusPath);
 
-  let matches = 0;
+  let jsMatches = 0;
+  let wasmMatches = 0;
   const total = dataset.length;
 
   // Track categories
   const categories = {};
 
   for (const { input, expected, category } of dataset) {
-    const result = pipeline.stem(input);
-    const isMatch = result === expected;
-    if (isMatch) {
-      matches++;
-    }
+    const jsResult = stem(input, amPack);
+    const wasmResult = pipeline.stem(input);
+    const isJsMatch = jsResult === expected;
+    const isWasmMatch = wasmResult === expected;
+    if (isJsMatch) jsMatches++;
+    if (isWasmMatch) wasmMatches++;
 
     if (!categories[category]) {
-      categories[category] = { total: 0, matches: 0 };
+      categories[category] = { total: 0, matches: 0, wasmMatches: 0 };
     }
     categories[category].total++;
-    if (isMatch) categories[category].matches++;
+    if (isJsMatch) categories[category].matches++;
+    if (isWasmMatch) categories[category].wasmMatches++;
   }
 
-  const acc = (matches / total) * 100;
-  console.log(`  Stemmer Accuracy        : ${acc.toFixed(2)}% (${matches}/${total})`);
+  const acc = (jsMatches / total) * 100;
+  const wasmAcc = (wasmMatches / total) * 100;
+  console.log(`  JS Stemmer Accuracy     : ${acc.toFixed(2)}% (${jsMatches}/${total})`);
+  console.log(`  WASM Stemmer Accuracy   : ${wasmAcc.toFixed(2)}% (${wasmMatches}/${total})`);
 
   console.log("  Category Breakdown:");
   for (const [cat, stats] of Object.entries(categories)) {
@@ -109,7 +114,7 @@ function evaluateStemming() {
     console.log(`    - ${cat}: ${catAcc.toFixed(2)}% (${stats.matches}/${stats.total})`);
   }
 
-  return { acc, categories };
+  return { acc, wasmAcc, categories };
 }
 
 function evaluateTokenization() {
@@ -118,9 +123,12 @@ function evaluateTokenization() {
   const dataset = readJsonl(corpusPath);
 
   let exactMatches = 0;
+  let wasmExactMatches = 0;
   let totalTokenPairs = 0;
   let correctTokenPairs = 0;
+  let wasmCorrectTokenPairs = 0;
   let generatedTokens = 0;
+  let wasmGeneratedTokens = 0;
 
   const total = dataset.length;
 
@@ -128,7 +136,8 @@ function evaluateTokenization() {
   const categories = {};
 
   for (const { input, expected, category } of dataset) {
-    const result = pipeline.sentenceTokenize(input);
+    const result = sentenceTokenize(input, amPack);
+    const wasmResult = pipeline.sentenceTokenize(input);
 
     // Check exact array match
     const isExact =
@@ -136,19 +145,30 @@ function evaluateTokenization() {
     if (isExact) {
       exactMatches++;
     }
+    const isWasmExact =
+      expected.length === wasmResult.length &&
+      expected.every((val, index) => val === wasmResult[index]);
+    if (isWasmExact) {
+      wasmExactMatches++;
+    }
 
     // Boundary metrics calculation (token overlapping for Precision, Recall, F1)
     const expectedSet = new Set(expected);
-    const resultSet = new Set(result);
 
     totalTokenPairs += expected.length;
     generatedTokens += result.length;
+    wasmGeneratedTokens += wasmResult.length;
 
     let currentCorrect = 0;
     for (const resToken of result) {
       if (expectedSet.has(resToken)) {
         correctTokenPairs++;
         currentCorrect++;
+      }
+    }
+    for (const resToken of wasmResult) {
+      if (expectedSet.has(resToken)) {
+        wasmCorrectTokenPairs++;
       }
     }
 
@@ -169,15 +189,21 @@ function evaluateTokenization() {
   }
 
   const exactAcc = (exactMatches / total) * 100;
+  const wasmExactAcc = (wasmExactMatches / total) * 100;
 
   // NLP Precision, Recall, F1
   const precision = correctTokenPairs / (generatedTokens || 1);
   const recall = correctTokenPairs / (totalTokenPairs || 1);
   const f1 = ((2 * precision * recall) / (precision + recall || 1)) * 100;
 
-  console.log(`  Tokenizer Exact Match   : ${exactAcc.toFixed(2)}% (${exactMatches}/${total})`);
+  const wasmPrecision = wasmCorrectTokenPairs / (wasmGeneratedTokens || 1);
+  const wasmRecall = wasmCorrectTokenPairs / (totalTokenPairs || 1);
+  const wasmF1 = ((2 * wasmPrecision * wasmRecall) / (wasmPrecision + wasmRecall || 1)) * 100;
+
+  console.log(`  JS Tokenizer Exact      : ${exactAcc.toFixed(2)}% (${exactMatches}/${total})`);
+  console.log(`  WASM Tokenizer Exact    : ${wasmExactAcc.toFixed(2)}% (${wasmExactMatches}/${total})`);
   console.log(
-    `  Tokenizer F1 Score      : ${f1.toFixed(2)}% (P: ${(precision * 100).toFixed(2)}%, R: ${(recall * 100).toFixed(2)}%)`,
+    `  Tokenizer F1 Score      : ${f1.toFixed(2)}% (WASM: ${wasmF1.toFixed(2)}%, P: ${(precision * 100).toFixed(2)}%, R: ${(recall * 100).toFixed(2)}%)`,
   );
 
   console.log("  Category Breakdown:");
@@ -191,7 +217,7 @@ function evaluateTokenization() {
     );
   }
 
-  return { exactAcc, f1, categories };
+  return { exactAcc, wasmExactAcc, f1, wasmF1, categories };
 }
 
 function evaluateTransliteration() {

@@ -49,13 +49,17 @@ try {
   }
 
   const stemThresh = 80.0;
-  if (accuracy.stemming.acc < stemThresh) {
-    throw new Error(`Stemming accuracy regression! Got: ${accuracy.stemming.acc}%`);
+  if (accuracy.stemming.acc < stemThresh || accuracy.stemming.wasmAcc < stemThresh) {
+    throw new Error(
+      `Stemming accuracy regression! JS: ${accuracy.stemming.acc}%, WASM: ${accuracy.stemming.wasmAcc}%`,
+    );
   }
 
   const tokenThresh = 95.0; // F1 threshold
-  if (accuracy.tokenization.f1 < tokenThresh) {
-    throw new Error(`Tokenization F1 regression! Got: ${accuracy.tokenization.f1}%`);
+  if (accuracy.tokenization.f1 < tokenThresh || accuracy.tokenization.wasmF1 < tokenThresh) {
+    throw new Error(
+      `Tokenization F1 regression! JS: ${accuracy.tokenization.f1}%, WASM: ${accuracy.tokenization.wasmF1}%`,
+    );
   }
   console.log("✓ All accuracy metrics met regression baselines.");
 
@@ -135,8 +139,8 @@ Evaluated against a labeled test corpus of 2,000 sentences/words with independen
 | Task | Metric | JS Engine | WASM Engine | Target Threshold |
 | --- | --- | :---: | :---: | :---: |
 | **Normalization** | Exact Match Accuracy | ${accuracy.normalization.jsAcc.toFixed(2)}% | ${accuracy.normalization.wasmAcc.toFixed(2)}% | ${normThresh.toFixed(2)}% |
-| **Stemming** | Root Match Accuracy | ${accuracy.stemming.acc.toFixed(2)}% | N/A (JS only) | ${stemThresh.toFixed(2)}% |
-| **Tokenization** | Token Boundary F1 Score | ${accuracy.tokenization.f1.toFixed(2)}% | N/A (JS only) | ${tokenThresh.toFixed(2)}% |
+| **Stemming** | Root Match Accuracy | ${accuracy.stemming.acc.toFixed(2)}% | ${accuracy.stemming.wasmAcc.toFixed(2)}% | ${stemThresh.toFixed(2)}% |
+| **Tokenization** | Token Boundary F1 Score | ${accuracy.tokenization.f1.toFixed(2)}% | ${accuracy.tokenization.wasmF1.toFixed(2)}% | ${tokenThresh.toFixed(2)}% |
 
 ### Linguistic Category Breakdowns
 

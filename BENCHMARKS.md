@@ -5,7 +5,7 @@ This page documents the performance characteristics (latency percentiles and thr
 *Regenerated dynamically by CI to prevent documentation staleness.*
 
 ## System Environment Specification
-- **OS**: Linux 7.2.15-300.fc45.x86_64 (x64)
+- **OS**: Linux 7.3.6-300.fc45.x86_64 (x64)
 - **Processor**: 11th Gen Intel(R) Core(TM) i5-1155G7 @ 2.50GHz (8 cores)
 - **Node.js**: v22.23.1
 
@@ -17,7 +17,7 @@ Comparing current library performance against target benchmarks (Shippable, Comp
 | --- | --- | :---: | :---: | :---: | :---: | --- |
 | **Normalizer** | Homophone recall | **100.00%** | 95.00% | 98.00% | 99.50% | **Exceeded** (World-Class) |
 | **Sentence Tokenizer** | F1 on boundaries | **100.00%** | 90.00% | 95.00% | 98.00% | **Exceeded** (World-Class) |
-| **Light Stemmer** | Accuracy (correct root) | **87.35%** | 70.00% | 82.00% | 90.00%+ | **Exceeded** (Competitive) |
+| **Light Stemmer** | Accuracy (correct root) | **95.60%** | 70.00% | 82.00% | 90.00%+ | **Exceeded** (World-Class) |
 | **Stopword Removal** | Precision (test cases) | **100.00%** | 97.00% | 99.00% | 99.80% | **Exceeded** (World-Class) |
 | **Transliterator** | Round-trip accuracy | **100.00%** | 92.00% | 97.00% | 99.00% | **Exceeded** (World-Class) |
 | **Word Tokenizer** | Token F1 | *Not Evaluated* | 85.00% | 92.00% | 96.00% | *Planned Roadmap* |
@@ -33,8 +33,8 @@ Evaluated against a labeled test corpus of 2,000 sentences/words with independen
 | Task | Metric | JS Engine | WASM Engine | Target Threshold |
 | --- | --- | :---: | :---: | :---: |
 | **Normalization** | Exact Match Accuracy | 67.05% | 67.05% | 65.00% |
-| **Stemming** | Root Match Accuracy | 87.35% | N/A (JS only) | 80.00% |
-| **Tokenization** | Token Boundary F1 Score | 100.00% | N/A (JS only) | 95.00% |
+| **Stemming** | Root Match Accuracy | 95.60% | 95.60% | 80.00% |
+| **Tokenization** | Token Boundary F1 Score | 100.00% | 100.00% | 95.00% |
 
 ### Linguistic Category Breakdowns
 
@@ -45,9 +45,9 @@ Evaluated against a labeled test corpus of 2,000 sentences/words with independen
 - **Clean Text (No Perturbations)**: 81.40%
 
 #### 2. Stemming Breakdown
-- **Regular Affixes**: 87.48%
-- **Irregular / Protected Words**: 91.35%
-- **Ambiguous Roots**: 84.63%
+- **Regular Affixes**: 91.71%
+- **Irregular / Protected Words**: 99.46%
+- **Ambiguous Roots**: 100.00%
 
 #### 3. Tokenization Breakdown
 - **Standard Sentence Boundaries (`።`, `?`, `!`, `.` )**: Exact Match: 100.00% | F1 Score: 100.00%
@@ -72,22 +72,22 @@ Comparing pure JavaScript normalization with the compiled WebAssembly (WASM) eng
 
 ### Short Sentences (~15 characters)
 *Payload: "ሐኪም ኀይሉ ሄደ።"*
-- **JS Throughput**: 275303 ops/sec | p50: 2.55 μs | p95: 5.01 μs | p99: 7.61 μs
-- **WASM Throughput**: 305185 ops/sec | p50: 2.38 μs | p95: 4.93 μs | p99: 8.04 μs
-- **Python Throughput**: 894747 ops/sec | Avg Latency: 1.12 μs
-- **WASM Speedup**: **1.11x**
+- **JS Throughput**: 362990 ops/sec | p50: 2.14 μs | p95: 3.22 μs | p99: 4.90 μs
+- **WASM Throughput**: 334107 ops/sec | p50: 2.26 μs | p95: 4.69 μs | p99: 6.83 μs
+- **Python Throughput**: 960078 ops/sec | Avg Latency: 1.04 μs
+- **WASM Speedup**: **0.92x**
 
 ### Medium Paragraphs (~200 characters)
-- **JS Throughput**: 33577 ops/sec | p50: 27.25 μs | p95: 42.30 μs | p99: 49.63 μs
-- **WASM Throughput**: 42308 ops/sec | p50: 18.83 μs | p95: 35.33 μs | p99: 39.65 μs
-- **Python Throughput**: 82701 ops/sec | Avg Latency: 12.09 μs
-- **WASM Speedup**: **1.26x**
+- **JS Throughput**: 37806 ops/sec | p50: 24.41 μs | p95: 40.17 μs | p99: 45.00 μs
+- **WASM Throughput**: 53906 ops/sec | p50: 17.34 μs | p95: 24.53 μs | p99: 30.62 μs
+- **Python Throughput**: 87896 ops/sec | Avg Latency: 11.38 μs
+- **WASM Speedup**: **1.43x**
 
 ### Large Documents (~2000 characters)
-- **JS Throughput**: 3621 ops/sec | p50: 271.58 μs | p95: 295.72 μs | p99: 435.31 μs
-- **WASM Throughput**: 5335 ops/sec | p50: 181.65 μs | p95: 209.66 μs | p99: 310.50 μs
-- **Python Throughput**: 8085 ops/sec | Avg Latency: 123.69 μs
-- **WASM Speedup**: **1.47x**
+- **JS Throughput**: 3862 ops/sec | p50: 252.15 μs | p95: 301.42 μs | p99: 435.14 μs
+- **WASM Throughput**: 5789 ops/sec | p50: 169.32 μs | p95: 191.94 μs | p99: 216.68 μs
+- **Python Throughput**: 9038 ops/sec | Avg Latency: 110.64 μs
+- **WASM Speedup**: **1.50x**
 
 ## Analysis & Methodology
 1. **Boundary-Crossing Overhead Gate**: WebAssembly runs at near-native compile speeds. However, passing data between JS and WASM requires allocating heap memory and encoding/decoding strings to UTF-8 bytes. On short strings, this boundary-crossing overhead dominates the computation time. On larger payloads (~200 to 2,000+ chars), the actual computation time eclipses the boundary transitions, showing the clear benefits of the compiled Rust normalizer.
