@@ -72,22 +72,22 @@ Comparing pure JavaScript normalization with the compiled WebAssembly (WASM) eng
 
 ### Short Sentences (~15 characters)
 *Payload: "ሐኪም ኀይሉ ሄደ።"*
-- **JS Throughput**: 362990 ops/sec | p50: 2.14 μs | p95: 3.22 μs | p99: 4.90 μs
-- **WASM Throughput**: 334107 ops/sec | p50: 2.26 μs | p95: 4.69 μs | p99: 6.83 μs
-- **Python Throughput**: 960078 ops/sec | Avg Latency: 1.04 μs
-- **WASM Speedup**: **0.92x**
+- **JS Throughput**: 243767 ops/sec | p50: 2.74 μs | p95: 5.90 μs | p99: 8.00 μs
+- **WASM Throughput**: 258562 ops/sec | p50: 2.97 μs | p95: 5.33 μs | p99: 8.33 μs
+- **Python Throughput**: 709812 ops/sec | Avg Latency: 1.41 μs
+- **WASM Speedup**: **1.06x**
 
 ### Medium Paragraphs (~200 characters)
-- **JS Throughput**: 37806 ops/sec | p50: 24.41 μs | p95: 40.17 μs | p99: 45.00 μs
-- **WASM Throughput**: 53906 ops/sec | p50: 17.34 μs | p95: 24.53 μs | p99: 30.62 μs
-- **Python Throughput**: 87896 ops/sec | Avg Latency: 11.38 μs
-- **WASM Speedup**: **1.43x**
+- **JS Throughput**: 29591 ops/sec | p50: 31.18 μs | p95: 47.49 μs | p99: 58.28 μs
+- **WASM Throughput**: 43426 ops/sec | p50: 21.66 μs | p95: 31.55 μs | p99: 37.83 μs
+- **Python Throughput**: 67730 ops/sec | Avg Latency: 14.76 μs
+- **WASM Speedup**: **1.47x**
 
 ### Large Documents (~2000 characters)
-- **JS Throughput**: 3862 ops/sec | p50: 252.15 μs | p95: 301.42 μs | p99: 435.14 μs
-- **WASM Throughput**: 5789 ops/sec | p50: 169.32 μs | p95: 191.94 μs | p99: 216.68 μs
-- **Python Throughput**: 9038 ops/sec | Avg Latency: 110.64 μs
-- **WASM Speedup**: **1.50x**
+- **JS Throughput**: 2741 ops/sec | p50: 326.15 μs | p95: 536.70 μs | p99: 631.89 μs
+- **WASM Throughput**: 4043 ops/sec | p50: 216.57 μs | p95: 388.39 μs | p99: 418.88 μs
+- **Python Throughput**: 4569 ops/sec | Avg Latency: 218.88 μs
+- **WASM Speedup**: **1.48x**
 
 ## Analysis & Methodology
 1. **Boundary-Crossing Overhead Gate**: WebAssembly runs at near-native compile speeds. However, passing data between JS and WASM requires allocating heap memory and encoding/decoding strings to UTF-8 bytes. On short strings, this boundary-crossing overhead dominates the computation time. On larger payloads (~200 to 2,000+ chars), the actual computation time eclipses the boundary transitions, showing the clear benefits of the compiled Rust normalizer.
