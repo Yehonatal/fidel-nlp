@@ -1,7 +1,22 @@
+import { getScriptCharClass } from "./script_ranges.js";
 import type { LanguagePack } from "./types.js";
 
 const SENTENCE_DOT_PLACEHOLDER = "\uE000";
 const sortedExceptionKeysCache = new WeakMap<LanguagePack, string[]>();
+const initialismRegexCache = new WeakMap<LanguagePack, RegExp>();
+
+function getInitialismRegex(pack: LanguagePack): RegExp {
+  let cached = initialismRegexCache.get(pack);
+  if (!cached) {
+    const scriptClass = getScriptCharClass(pack);
+    cached = new RegExp(
+      `(^|\\s)([${scriptClass}](?:\\.[${scriptClass}])+\\.?)(?=\\s|[።?!]|$)`,
+      "gu",
+    );
+    initialismRegexCache.set(pack, cached);
+  }
+  return cached;
+}
 
 function getSortedExceptionKeys(pack: LanguagePack): string[] {
   let cached = sortedExceptionKeysCache.get(pack);
@@ -41,8 +56,10 @@ export function sentenceTokenize(text: string, pack: LanguagePack): string[] {
         prepared = prepared.replaceAll(abbr, abbr.replaceAll(".", SENTENCE_DOT_PLACEHOLDER));
       }
     }
+    const initialismRegex = getInitialismRegex(pack);
+    initialismRegex.lastIndex = 0;
     prepared = prepared.replace(
-      /(^|\s)([\u1200-\u137F](?:\.[\u1200-\u137F])+\.?)(?=\s|[።?!]|$)/g,
+      initialismRegex,
       (_m, lead: string, abbr: string) =>
         `${lead}${abbr.replaceAll(".", SENTENCE_DOT_PLACEHOLDER)}`,
     );

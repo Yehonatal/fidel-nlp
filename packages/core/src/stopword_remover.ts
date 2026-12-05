@@ -1,4 +1,5 @@
 // Removes stop words
+import { getScriptCharClass } from "./script_ranges.js";
 import type { LanguagePack } from "./types.js";
 
 const DEFAULT_STOPWORD_PREFIXES = ["የ", "በ", "ከ", "ለ", "ስለ", "የሚ", "የማ"];
@@ -35,13 +36,14 @@ function getStopwordRegex(pack: LanguagePack): RegExp | null {
   const prefixGroup = prefixes.length > 0 ? `(${prefixes.map(escapeRegExp).join("|")})?` : "()";
   const suffixGroup = suffixes.length > 0 ? `(${suffixes.map(escapeRegExp).join("|")})?` : "()";
 
-  // Group 1: Leading boundary (non-Ge'ez char or start of string)
+  // Group 1: Leading boundary (non-script char or start of string)
   // Group 2: Optional prefix (configurable, defaults to standard Amharic prepositions)
   // Group 3: Optional suffix (configurable, defaults to standard Amharic markers)
-  // Followed by lookahead for trailing boundary (non-Ge'ez char or end of string)
+  // Followed by lookahead for trailing boundary (non-script char or end of string)
+  const scriptClass = getScriptCharClass(pack);
   const regex = new RegExp(
-    `(^|[^\\u1200-\\u137F])${prefixGroup}(?:${alternation})${suffixGroup}(?=[^\\u1200-\\u137F]|$)`,
-    "g",
+    `(^|[^${scriptClass}])${prefixGroup}(?:${alternation})${suffixGroup}(?=[^${scriptClass}]|$)`,
+    "gu",
   );
   stopwordRegexCache.set(pack, regex);
   return regex;

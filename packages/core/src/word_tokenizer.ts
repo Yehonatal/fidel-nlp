@@ -1,3 +1,4 @@
+import { getScriptCharClass } from "./script_ranges.js";
 import type { LanguagePack } from "./types.js";
 
 const DEFAULT_BOUNDARIES = ["።", "?", "!", "."];
@@ -6,6 +7,7 @@ const DEFAULT_PUNCTUATION = ["፣", "፤", "፥", "፦", ",", "(", ")", '"', "'"
 interface CachedWordTokenizer {
   sortedExceptionKeys: string[];
   splitRegex: RegExp;
+  initialismRegex: RegExp;
   protectsDot: boolean;
 }
 
@@ -33,9 +35,16 @@ function getCachedWordTokenizer(pack: LanguagePack): CachedWordTokenizer {
     const spaceClass = splitOnSpaces ? "\\s" : "";
     const pattern = `[${spaceClass}${escapedChars}]+`;
 
+    const scriptClass = getScriptCharClass(pack);
+    const initialismRegex = new RegExp(
+      `(^|\\s)([${scriptClass}](?:\\.[${scriptClass}])+\\.?)(?=\\s|[።?!]|$)`,
+      "gu",
+    );
+
     cached = {
       sortedExceptionKeys,
       splitRegex: new RegExp(pattern, "g"),
+      initialismRegex,
       protectsDot: delims.has("."),
     };
     wordTokenizerCache.set(pack, cached);
@@ -57,7 +66,8 @@ export function wordTokenize(text: string, pack: LanguagePack): string[] {
     return [];
   }
 
-  const { sortedExceptionKeys, splitRegex, protectsDot } = getCachedWordTokenizer(pack);
+  const { sortedExceptionKeys, splitRegex, initialismRegex, protectsDot } =
+    getCachedWordTokenizer(pack);
   const placeholders: string[] = [];
   let prepared = text;
 
@@ -74,10 +84,11 @@ export function wordTokenize(text: string, pack: LanguagePack): string[] {
     }
   }
 
-  // 2. Protect single-letter Ethiopic initialisms (e.g. አ.አ.) and decimals (3.14)
+  // 2. Protect single-letter script initialisms (e.g. አ.አ.) and decimals (3.14)
   if (protectsDot) {
+    initialismRegex.lastIndex = 0;
     prepared = prepared.replace(
-      /(^|\s)([\u1200-\u137F](?:\.[\u1200-\u137F])+\.?)(?=\s|[።?!]|$)/g,
+      initialismRegex,
       (_m, lead: string, abbr: string) => `${lead}${stash(abbr)}`,
     );
     prepared = prepared.replace(/\d+\.\d+/g, (num) => stash(num));

@@ -3,6 +3,7 @@ export interface LanguagePackMeta {
   name: string;
   native_name?: string;
   script: string;
+  unicode_ranges?: string[];
   version?: string;
   authors?: string[];
 }
@@ -29,6 +30,8 @@ export interface StemmerConfig {
   prefixes: string[];
   suffixes: string[];
   protected_words: string[];
+  suffix_rewrites?: Record<string, string>;
+  extra_cv_suffixes?: string[];
 }
 
 export interface TransliterationSchemeConfig {

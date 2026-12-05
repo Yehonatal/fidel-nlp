@@ -33,6 +33,7 @@ type CoreNativeModule = {
   WasmSentenceTokenizer?: new (
     boundaries: string[],
     exceptionKeys: string[],
+    unicodeRanges?: string[],
   ) => {
     tokenize(text: string): string[];
   };
@@ -47,6 +48,8 @@ type CoreNativeModule = {
     protectedWords: string[],
     feligMap: Record<string, string>,
     charMap: Record<string, string> | undefined,
+    suffixRewrites?: Record<string, string>,
+    extraCvSuffixes?: string[],
   ) => {
     stem(word: string): string;
   };
@@ -128,6 +131,7 @@ export class Pipeline {
         this.wasmSentenceTokenizer = new coreNative.WasmSentenceTokenizer(
           boundaries,
           exceptionKeys,
+          pack.meta?.unicode_ranges,
         );
       } catch {
         this.wasmSentenceTokenizer = null;
@@ -152,6 +156,8 @@ export class Pipeline {
           pack.stemmer.protected_words || [],
           pack.transliteration.felig.map,
           pack.normalization?.char_map,
+          pack.stemmer.suffix_rewrites,
+          pack.stemmer.extra_cv_suffixes,
         );
       } catch {
         this.wasmStemmer = null;

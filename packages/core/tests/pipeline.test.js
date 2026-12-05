@@ -97,4 +97,26 @@ describe("Amharic Pipeline Normalizer, Tokenizers & Native Parity", () => {
     };
     expect(removeStopwords("መቤትች አዲስ", customPack)).toBe("መች አዲስ");
   });
+
+  test("supports pack-driven unicode_ranges and disabling Amharic stemmer rewrites", () => {
+    // Extended Ethiopic (Gurage/Tigrigna) range 2D80-2DDF + empty affixes/rewrites
+    const customPack = {
+      ...amPack,
+      meta: { ...amPack.meta, unicode_ranges: ["1200-137F", "2D80-2DDF"] },
+      stopwords: ["ⶀ"],
+      stopword_affixes: { prefixes: [], suffixes: [] },
+      stemmer: {
+        ...amPack.stemmer,
+        suffixes: ["ዎች"],
+        suffix_rewrites: {},
+        extra_cv_suffixes: [],
+      },
+    };
+    expect(removeStopwords("ⶀ ሰላም", customPack)).toBe(" ሰላም");
+    const customPipeline = new Pipeline(customPack);
+    expect(customPipeline.sentenceTokenize("ⶀ.ⶁ. ሰላም።")).toEqual(["ⶀ.ⶁ. ሰላም"]);
+    // With suffix_rewrites: {}, "ኦች" is NOT auto-generated from "ዎች"
+    expect(customPipeline.stem("ልጆች")).toBe("ልጆች");
+    expect(stem("ልጆች", customPack)).toBe("ልጆች");
+  });
 });

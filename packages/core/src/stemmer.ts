@@ -14,17 +14,30 @@ const affixCache = new WeakMap<LanguagePack, CachedAffixes>();
 function getAffixes(pack: LanguagePack): CachedAffixes {
   let cached = affixCache.get(pack);
   if (!cached) {
+    const suffixRewrites =
+      pack.stemmer.suffix_rewrites !== undefined
+        ? pack.stemmer.suffix_rewrites
+        : { ዎ: "ኦ" };
+    const extraCvSuffixes =
+      pack.stemmer.extra_cv_suffixes !== undefined
+        ? pack.stemmer.extra_cv_suffixes
+        : ["Wa"];
+
     const sfxSet = new Set<string>();
     for (const suffix of pack.stemmer.suffixes || []) {
       const t = felig_transliterate(suffix, "am", pack);
       if (t) sfxSet.add(t);
-      if (suffix.startsWith("ዎ")) {
-        const altSuffix = "ኦ" + suffix.substring(1);
-        const altT = felig_transliterate(altSuffix, "am", pack);
-        if (altT) sfxSet.add(altT);
+      for (const [fromPrefix, toPrefix] of Object.entries(suffixRewrites)) {
+        if (suffix.startsWith(fromPrefix)) {
+          const altSuffix = `${toPrefix}${suffix.substring(fromPrefix.length)}`;
+          const altT = felig_transliterate(altSuffix, "am", pack);
+          if (altT) sfxSet.add(altT);
+        }
       }
     }
-    sfxSet.add("Wa"); // Special case for ሯ
+    for (const extra of extraCvSuffixes) {
+      if (extra) sfxSet.add(extra);
+    }
 
     const pfxSet = new Set<string>();
     for (const prefix of pack.stemmer.prefixes || []) {
