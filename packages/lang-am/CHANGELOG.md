@@ -4,6 +4,14 @@ All notable changes to this package will be documented in this file.
 
 ---
 
+## [0.2.0] - 2026-12-05
+
+### Added
+- Added missing `"፼": "10000"` entry to `numbers.ethiopic_to_arabic`.
+- Expanded `stemmer.protected_words` from 3 to 29 common Amharic roots prone to over-stemming (zero overlap with `stopwords`).
+- Added automated `node --test` pack validation suite (`tests/am-pack.test.mjs`).
+- Synchronized `am.json` into `fidel-tools` Python bindings and bumped `meta.version` to `0.2.0`.
+
 ## [0.1.10] - 2026-11-28
 
 ### Changed

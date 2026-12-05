@@ -22,10 +22,10 @@
 
 - **Metadata Configuration**: Contains author, versioning, language codes, and script identifiers.
 - **Normalization Maps**: Predefined dictionaries mapping homophones (`char_map`), labialized sequences (`labialized_map`), and gemination repetition rules.
-- **Stopwords**: Standardized academic list of 430+ Amharic stopwords.
-- **Stemmer Rules**: Prefix and suffix definitions for Amharic light stemming, alongside protected words to avoid stemmer corruption.
-- **Tokenization rules**: Custom sentence boundaries and a list of 570+ Amharic abbreviation expansion mappings.
-- **Transliteration tables**: Rules for bidirectional SERA and Felig ASCII mapping.
+- **Stopwords**: Standardized academic list of 435 Amharic stopwords.
+- **Stemmer Rules**: Prefix and suffix definitions for Amharic light stemming, alongside 29 protected roots to avoid stemmer corruption.
+- **Tokenization rules**: Custom sentence boundaries and a list of 578 Amharic abbreviation expansion mappings.
+- **Numbers & Transliteration**: Complete Ethiopic-to-Arabic numeral table (1 through 10,000 `፼`) plus bidirectional SERA and Felig ASCII mapping.
 
 ---
 
