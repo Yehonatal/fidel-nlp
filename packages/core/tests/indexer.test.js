@@ -24,6 +24,18 @@ describe("Amharic Indexer & Term Weighter", () => {
     // Words should have index entry lists
     expect(docIndex.words).toHaveProperty("መጽሃፍ");
     expect(docIndex.words["መጽሃፍ"]).toBeInstanceOf(Array);
+    // Homophones (ሐኪም vs ሃኪም) normalize & stem identically to "ሃኪ"
+    expect(docIndex.words).toHaveProperty("ሃኪ");
+  });
+
+  test("collapses homophone variants identically in documents and queries", () => {
+    const docs = [
+      { id: "d1", content: "ሐኪም ኀይሉ" },
+      { id: "d2", content: "ሃኪም ሃይሉ" },
+    ];
+    const idx = indexDocuments(docs, amPack);
+    expect(idx.words["ሃኪ"]).toEqual([{ d1: 1 }, { d2: 1 }]);
+    expect(indexQuery("ሐኪም", amPack).words).toEqual(indexQuery("ሃኪም", amPack).words);
   });
 
   test("indexes query correctly", () => {

@@ -1,6 +1,9 @@
 // Removes stop words
 import type { LanguagePack } from "./types.js";
 
+const DEFAULT_STOPWORD_PREFIXES = ["የ", "በ", "ከ", "ለ", "ስለ", "የሚ", "የማ"];
+const DEFAULT_STOPWORD_SUFFIXES = ["ም", "ን"];
+
 function escapeRegExp(string: string): string {
   return string.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
@@ -21,13 +24,23 @@ function getStopwordRegex(pack: LanguagePack): RegExp | null {
     return null;
   }
 
+  const prefixes = (pack.stopword_affixes?.prefixes ?? DEFAULT_STOPWORD_PREFIXES)
+    .filter(Boolean)
+    .sort((a, b) => b.length - a.length);
+  const suffixes = (pack.stopword_affixes?.suffixes ?? DEFAULT_STOPWORD_SUFFIXES)
+    .filter(Boolean)
+    .sort((a, b) => b.length - a.length);
+
   const alternation = stopwords.map(escapeRegExp).join("|");
+  const prefixGroup = prefixes.length > 0 ? `(${prefixes.map(escapeRegExp).join("|")})?` : "()";
+  const suffixGroup = suffixes.length > 0 ? `(${suffixes.map(escapeRegExp).join("|")})?` : "()";
+
   // Group 1: Leading boundary (non-Ge'ez char or start of string)
-  // Group 2: Optional prefix (standard prepositions)
-  // Group 3: Optional suffix (standard markers)
+  // Group 2: Optional prefix (configurable, defaults to standard Amharic prepositions)
+  // Group 3: Optional suffix (configurable, defaults to standard Amharic markers)
   // Followed by lookahead for trailing boundary (non-Ge'ez char or end of string)
   const regex = new RegExp(
-    `(^|[^\\u1200-\\u137F])(የ|በ|ከ|ለ|ስለ|የሚ|የማ)?(?:${alternation})(ም|ን)?(?=[^\\u1200-\\u137F]|$)`,
+    `(^|[^\\u1200-\\u137F])${prefixGroup}(?:${alternation})${suffixGroup}(?=[^\\u1200-\\u137F]|$)`,
     "g",
   );
   stopwordRegexCache.set(pack, regex);

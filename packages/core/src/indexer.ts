@@ -1,4 +1,5 @@
 import lexAnalyze from "./lexical_analyzer.js";
+import normalize from "./normalizer.js";
 import stem from "./stemmer.js";
 import rmvStopwrd from "./stopword_remover.js";
 import type { LanguagePack } from "./types.js";
@@ -27,37 +28,36 @@ export function indexDocuments(
     words: {},
   };
 
-  docs.forEach((doc) => {
+  // O(1) accumulation per (word, docId) before serializing to DocIndexData
+  const postingMaps = new Map<string, Map<string, number>>();
+
+  for (const doc of docs) {
     const tokens = doc.content.trim() ? doc.content.trim().split(/\s+/) : [];
     indexData.corpus_word_count[doc.id] = tokens.length;
 
-    // preprocess
-    const unStemmedWords = rmvStopwrd(lexAnalyze(doc.content, pack), pack)
+    // Preprocess: normalize homophones/labialization -> lexAnalyze -> removeStopwords -> stem
+    const normalized = normalize(doc.content, pack);
+    const unStemmedWords = rmvStopwrd(lexAnalyze(normalized, pack), pack)
       .split(/\s+/)
       .filter(Boolean);
     const stemmedWords = unStemmedWords.map((word) => stem(word, pack));
     const result = stemmedWords.filter((e) => e && e.length > 1);
 
-    // index
-    let wordFlag = 0;
-    result.forEach((word) => {
-      if (word in indexData.words) {
-        indexData.words[word].forEach((pathObj) => {
-          if (doc.id in pathObj) {
-            pathObj[doc.id]++;
-            wordFlag = 1;
-          }
-        });
-        if (wordFlag === 0) {
-          indexData.words[word].push({ [doc.id]: 1 });
-        } else {
-          wordFlag = 0;
-        }
-      } else {
-        indexData.words[word] = [{ [doc.id]: 1 }];
+    for (const word of result) {
+      let docFreqs = postingMaps.get(word);
+      if (!docFreqs) {
+        docFreqs = new Map<string, number>();
+        postingMaps.set(word, docFreqs);
       }
-    });
-  });
+      docFreqs.set(doc.id, (docFreqs.get(doc.id) ?? 0) + 1);
+    }
+  }
+
+  for (const [word, docFreqs] of postingMaps.entries()) {
+    indexData.words[word] = Array.from(docFreqs.entries()).map(([docId, count]) => ({
+      [docId]: count,
+    }));
+  }
 
   return indexData;
 }
@@ -70,19 +70,17 @@ export function indexQuery(query: string, pack: LanguagePack): QueryIndexData {
     words: {},
   };
 
-  // preprocess
-  const unStemmedWords = rmvStopwrd(lexAnalyze(query, pack), pack).split(/\s+/).filter(Boolean);
+  // Preprocess: normalize -> lexAnalyze -> removeStopwords -> stem
+  const normalized = normalize(query, pack);
+  const unStemmedWords = rmvStopwrd(lexAnalyze(normalized, pack), pack)
+    .split(/\s+/)
+    .filter(Boolean);
   const stemmedWords = unStemmedWords.map((word) => stem(word, pack));
   const result = stemmedWords.filter((e) => e && e.length > 1);
 
-  // index
-  result.forEach((word) => {
-    if (word in indexData.words) {
-      indexData.words[word]++;
-    } else {
-      indexData.words[word] = 1;
-    }
-  });
+  for (const word of result) {
+    indexData.words[word] = (indexData.words[word] ?? 0) + 1;
+  }
 
   return indexData;
 }

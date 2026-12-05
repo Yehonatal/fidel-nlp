@@ -1,17 +1,23 @@
 import fs from "fs";
 import { resolve } from "path";
+import { lexAnalyze } from "../dist/lexical_analyzer.js";
 import { normalize } from "../dist/normalizer.js";
 import { Pipeline } from "../dist/pipeline.js";
 import { sentenceTokenize } from "../dist/sentence_tokenizer.js";
+import { stem } from "../dist/stemmer.js";
+import { removeStopwords } from "../dist/stopword_remover.js";
+import { felig_transliterate, sera_transliterate } from "../dist/transliterator.js";
 
 const amPack = JSON.parse(fs.readFileSync(resolve(__dirname, "../../lang-am/am.json"), "utf8"));
 
-describe("Amharic Pipeline Normalizer & Tokenizer", () => {
+describe("Amharic Pipeline Normalizer, Tokenizers & Native Parity", () => {
   const pipeline = new Pipeline(amPack);
 
+  test("reports WASM native engine as active", () => {
+    expect(pipeline.isNativeEnabled).toBe(true);
+  });
+
   test("normalizes characters using char_map", () => {
-    // ሐ (U+1210) maps to ሀ (U+1208) in char_map
-    // ኀ (U+1280) maps to ሀ (U+1208)
     const input = "ሐኪም ኀይሉ";
     const expected = "ሃኪም ሃይሉ";
     expect(normalize(input, amPack)).toBe(expected);
@@ -19,8 +25,6 @@ describe("Amharic Pipeline Normalizer & Tokenizer", () => {
   });
 
   test("normalizes labialized characters", () => {
-    // ቷ maps to ቱዋ
-    // ሟ maps to ሙዋ
     const input = "በልቷል ሟች";
     const expected = "በልቱዋል ሙዋች";
     expect(normalize(input, amPack)).toBe(expected);
@@ -28,11 +32,16 @@ describe("Amharic Pipeline Normalizer & Tokenizer", () => {
   });
 
   test("collapses gemination based on threshold", () => {
-    // Repeated characters should be collapsed to threshold (2)
     const input = "እባክህህህህ በጣምምምምም";
     const expected = "እባክህህ በጣምም";
     expect(normalize(input, amPack)).toBe(expected);
     expect(pipeline.normalize(input)).toBe(expected);
+  });
+
+  test("normalizes batches consistently with single-string normalize", () => {
+    const batch = ["ሐኪም ኀይሉ", "በልቷል", "", "እባክህህህህ"];
+    expect(pipeline.normalizeBatch(batch)).toEqual(batch.map((t) => normalize(t, amPack)));
+    expect(pipeline.normalizeBatch([])).toEqual([]);
   });
 
   test("tokenizes sentences based on sentence boundaries", () => {
@@ -40,5 +49,52 @@ describe("Amharic Pipeline Normalizer & Tokenizer", () => {
     const expected = ["ይህ የመጀመሪያው ዓረፍተ ነገር ነው", "ሁለተኛው ደግሞ ይከተላል፡ ሦስተኛውም አለ"];
     expect(sentenceTokenize(input, amPack)).toEqual(expected);
     expect(pipeline.sentenceTokenize(input)).toEqual(expected);
+  });
+
+  test("maintains full JS vs WASM parity across all accelerated stages", () => {
+    const sample = "ሐኪም ኀይሉ በ2016 ዓ.ም. ት/ቤት እና በአፍሪካችን ሄዱ። 3.14 ነጥብ!";
+    expect(pipeline.sentenceTokenize(sample)).toEqual(sentenceTokenize(sample, amPack));
+    expect(pipeline.lexAnalyze(sample)).toBe(lexAnalyze(sample, amPack));
+
+    for (const word of ["ወንበር", "ልጆቻቸውን", "በአፍሪካችን", "ኢትዮጵያቸው", "ፈላለገ", "ሐኪም"]) {
+      expect(pipeline.stem(word)).toBe(stem(word, amPack));
+      const latin = pipeline.feligTransliterate(word, "am");
+      expect(latin).toBe(felig_transliterate(word, "am", amPack));
+      expect(pipeline.feligTransliterate(latin, "en")).toBe(
+        felig_transliterate(latin, "en", amPack),
+      );
+      const sera = pipeline.seraTransliterate(word, "am");
+      expect(sera).toBe(sera_transliterate(word, "am", amPack));
+    }
+  });
+
+  test("runs configurable end-to-end process()", () => {
+    const res = pipeline.process("ሐኪም ኀይሉ እና ፳፫ ልጆቻቸውን", {
+      normalize: true,
+      convertNumbers: true,
+      removeStopwords: true,
+      stem: true,
+    });
+    expect(res.normalized).toBe("ሃኪም ሃይሉ እና 23 ልጆቻቸውን");
+    expect(res.tokens).toEqual(["ሃኪም", "ሃይሉ", "እና", "23", "ልጆቻቸውን"]);
+    expect(res.filteredTokens).not.toContain("እና");
+    expect(res.stems).toContain("ልጅ");
+
+    expect(pipeline.process("")).toEqual({
+      original: "",
+      normalized: "",
+      tokens: [],
+      filteredTokens: [],
+      stems: [],
+    });
+  });
+
+  test("supports configurable stopword_affixes on custom packs", () => {
+    const customPack = {
+      ...amPack,
+      stopwords: ["ቤት"],
+      stopword_affixes: { prefixes: ["መ"], suffixes: ["ች"] },
+    };
+    expect(removeStopwords("መቤትች አዲስ", customPack)).toBe("መች አዲስ");
   });
 });

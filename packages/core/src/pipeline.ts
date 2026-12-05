@@ -1,117 +1,329 @@
-import type { LanguagePack } from "./types.js";
+import * as coreNativeModule from "@fidel-tools/core-native";
+import type { DocIndexData, QueryIndexData } from "./indexer.js";
+import { indexDocuments, indexQuery } from "./indexer.js";
+import { lexAnalyze } from "./lexical_analyzer.js";
+import { normalize } from "./normalizer.js";
+import { convertNumbers } from "./number_converter.js";
+import { sentenceTokenize } from "./sentence_tokenizer.js";
 import { stem } from "./stemmer.js";
 import { removeStopwords } from "./stopword_remover.js";
-import { lexAnalyze } from "./lexical_analyzer.js";
-import { felig_transliterate, sera_transliterate } from "./transliterator.js";
-import { indexDocuments, indexQuery } from "./indexer.js";
 import { weighTerms } from "./term_weighter.js";
-import type { DocIndexData, QueryIndexData } from "./indexer.js";
-import { normalize } from "./normalizer.js";
-import { sentenceTokenize } from "./sentence_tokenizer.js";
-import * as coreNativeModule from "@fidel-tools/core-native";
+import { felig_transliterate, sera_transliterate } from "./transliterator.js";
+import type { LanguagePack, ProcessOptions, ProcessResult } from "./types.js";
+import { wordTokenize } from "./word_tokenizer.js";
 
 type CoreNativeModule = {
-    initNormalizer: () => void;
-    WasmNormalizer: new (
-        charMap: Record<string, string>,
-        labializedMap: Record<string, string>,
-        geminationThreshold: number | undefined,
-    ) => {
-        normalize(text: string): string;
-    };
+  initCoreNative?: () => void;
+  initNormalizer?: () => void;
+  WasmNormalizer?: new (
+    charMap: Record<string, string>,
+    labializedMap: Record<string, string>,
+    geminationThreshold: number | undefined,
+  ) => {
+    normalize(text: string): string;
+    normalize_batch(texts: string[]): string[];
+  };
+  WasmTransliterator?: new (
+    lookupMap: Record<string, string>,
+    charMap: Record<string, string> | undefined,
+  ) => {
+    to_latin(text: string): string;
+    from_latin(text: string): string;
+  };
+  WasmSentenceTokenizer?: new (
+    boundaries: string[],
+    exceptionKeys: string[],
+  ) => {
+    tokenize(text: string): string[];
+  };
+  WasmLexicalAnalyzer?: new (
+    exceptions: Record<string, string[]>,
+  ) => {
+    analyze(corpus: string): string;
+  };
+  WasmStemmer?: new (
+    prefixes: string[],
+    suffixes: string[],
+    protectedWords: string[],
+    feligMap: Record<string, string>,
+    charMap: Record<string, string> | undefined,
+  ) => {
+    stem(word: string): string;
+  };
 };
 
 const coreNative = coreNativeModule as unknown as CoreNativeModule;
 let wasmSupported = false;
 
 try {
-    if (coreNative && typeof coreNative.initNormalizer === "function") {
-        coreNative.initNormalizer();
-        wasmSupported = true;
-    }
+  if (coreNative && typeof coreNative.initCoreNative === "function") {
+    coreNative.initCoreNative();
+    wasmSupported = true;
+  } else if (coreNative && typeof coreNative.initNormalizer === "function") {
+    coreNative.initNormalizer();
+    wasmSupported = true;
+  }
 } catch {
-    // Silently fallback to JS implementation
+  // Silently fallback to JS implementation
 }
 
 export class Pipeline {
-    private wasmNormalizer: { normalize(text: string): string } | null = null;
+  private wasmNormalizer: InstanceType<NonNullable<CoreNativeModule["WasmNormalizer"]>> | null =
+    null;
+  private wasmFeligTransliterator: InstanceType<
+    NonNullable<CoreNativeModule["WasmTransliterator"]>
+  > | null = null;
+  private wasmSeraTransliterator: InstanceType<
+    NonNullable<CoreNativeModule["WasmTransliterator"]>
+  > | null = null;
+  private wasmSentenceTokenizer: InstanceType<
+    NonNullable<CoreNativeModule["WasmSentenceTokenizer"]>
+  > | null = null;
+  private wasmLexicalAnalyzer: InstanceType<
+    NonNullable<CoreNativeModule["WasmLexicalAnalyzer"]>
+  > | null = null;
+  private wasmStemmer: InstanceType<NonNullable<CoreNativeModule["WasmStemmer"]>> | null = null;
 
-    constructor(private pack: LanguagePack) {
-        if (wasmSupported && coreNative && pack.normalization) {
-            try {
-                this.wasmNormalizer = new coreNative.WasmNormalizer(
-                    pack.normalization.char_map || {},
-                    pack.normalization.labialized_map || {},
-                    pack.normalization.gemination_threshold,
-                );
-            } catch {
-                this.wasmNormalizer = null;
-            }
+  constructor(private pack: LanguagePack) {
+    if (!wasmSupported || !coreNative) {
+      return;
+    }
+
+    if (pack.normalization && coreNative.WasmNormalizer) {
+      try {
+        this.wasmNormalizer = new coreNative.WasmNormalizer(
+          pack.normalization.char_map || {},
+          pack.normalization.labialized_map || {},
+          pack.normalization.gemination_threshold,
+        );
+      } catch {
+        this.wasmNormalizer = null;
+      }
+    }
+
+    if (pack.transliteration && coreNative.WasmTransliterator) {
+      try {
+        if (pack.transliteration.felig?.map) {
+          this.wasmFeligTransliterator = new coreNative.WasmTransliterator(
+            pack.transliteration.felig.map,
+            pack.normalization?.char_map,
+          );
         }
-    }
-
-    get stopwords(): string[] {
-        return this.pack.stopwords || [];
-    }
-
-    normalize(text: string): string {
-        if (!text) return "";
-        if (this.wasmNormalizer) {
-            try {
-                return this.wasmNormalizer.normalize(text);
-            } catch (e) {
-                // fallback
-            }
+        if (pack.transliteration.sera?.map) {
+          this.wasmSeraTransliterator = new coreNative.WasmTransliterator(
+            pack.transliteration.sera.map,
+            pack.normalization?.char_map,
+          );
         }
-        return normalize(text, this.pack);
+      } catch {
+        this.wasmFeligTransliterator = null;
+        this.wasmSeraTransliterator = null;
+      }
     }
 
-    sentenceTokenize(text: string): string[] {
-        if (!text) return [];
-        return sentenceTokenize(text, this.pack);
+    if (coreNative.WasmSentenceTokenizer) {
+      try {
+        const boundaries = pack.tokenization?.sentence_boundaries || ["።", "?", "!", "."];
+        const exceptionKeys = Object.keys(pack.tokenization?.exceptions || {});
+        this.wasmSentenceTokenizer = new coreNative.WasmSentenceTokenizer(
+          boundaries,
+          exceptionKeys,
+        );
+      } catch {
+        this.wasmSentenceTokenizer = null;
+      }
     }
 
-    stem(word: string): string {
-        if (!word) return "";
-        return stem(word, this.pack);
+    if (coreNative.WasmLexicalAnalyzer) {
+      try {
+        this.wasmLexicalAnalyzer = new coreNative.WasmLexicalAnalyzer(
+          pack.tokenization?.exceptions || {},
+        );
+      } catch {
+        this.wasmLexicalAnalyzer = null;
+      }
     }
 
-    removeStopwords(corpus: string): string {
-        if (!corpus) return "";
-        return removeStopwords(corpus, this.pack);
+    if (pack.stemmer && pack.transliteration?.felig?.map && coreNative.WasmStemmer) {
+      try {
+        this.wasmStemmer = new coreNative.WasmStemmer(
+          pack.stemmer.prefixes || [],
+          pack.stemmer.suffixes || [],
+          pack.stemmer.protected_words || [],
+          pack.transliteration.felig.map,
+          pack.normalization?.char_map,
+        );
+      } catch {
+        this.wasmStemmer = null;
+      }
+    }
+  }
+
+  get isNativeEnabled(): boolean {
+    return wasmSupported && this.wasmNormalizer !== null;
+  }
+
+  get stopwords(): string[] {
+    return this.pack.stopwords || [];
+  }
+
+  normalize(text: string): string {
+    if (!text) return "";
+    if (this.wasmNormalizer) {
+      try {
+        return this.wasmNormalizer.normalize(text);
+      } catch {
+        // fallback
+      }
+    }
+    return normalize(text, this.pack);
+  }
+
+  normalizeBatch(texts: string[]): string[] {
+    if (!texts || texts.length === 0) return [];
+    if (this.wasmNormalizer) {
+      try {
+        return this.wasmNormalizer.normalize_batch(texts);
+      } catch {
+        // fallback
+      }
+    }
+    return texts.map((t) => normalize(t, this.pack));
+  }
+
+  sentenceTokenize(text: string): string[] {
+    if (!text) return [];
+    if (this.wasmSentenceTokenizer) {
+      try {
+        return this.wasmSentenceTokenizer.tokenize(text);
+      } catch {
+        // fallback
+      }
+    }
+    return sentenceTokenize(text, this.pack);
+  }
+
+  wordTokenize(text: string): string[] {
+    if (!text) return [];
+    return wordTokenize(text, this.pack);
+  }
+
+  convertNumbers(text: string): string {
+    if (!text) return "";
+    return convertNumbers(text, this.pack);
+  }
+
+  stem(word: string): string {
+    if (!word) return "";
+    if (this.wasmStemmer) {
+      try {
+        return this.wasmStemmer.stem(word);
+      } catch {
+        // fallback
+      }
+    }
+    return stem(word, this.pack);
+  }
+
+  removeStopwords(corpus: string): string {
+    if (!corpus) return "";
+    return removeStopwords(corpus, this.pack);
+  }
+
+  lexAnalyze(corpus: string): string {
+    if (!corpus) return "";
+    if (this.wasmLexicalAnalyzer) {
+      try {
+        return this.wasmLexicalAnalyzer.analyze(corpus);
+      } catch {
+        // fallback
+      }
+    }
+    return lexAnalyze(corpus, this.pack);
+  }
+
+  feligTransliterate(word: string, lang: "am" | "en"): string {
+    if (!word) return "";
+    if (this.wasmFeligTransliterator) {
+      try {
+        return lang === "am"
+          ? this.wasmFeligTransliterator.to_latin(word)
+          : this.wasmFeligTransliterator.from_latin(word);
+      } catch {
+        // fallback
+      }
+    }
+    return felig_transliterate(word, lang, this.pack);
+  }
+
+  // Deprecated: Not used across our toolset (kept for backwards compatibility)
+  seraTransliterate(word: string, lang: "am" | "en"): string {
+    if (!word) return "";
+    if (this.wasmSeraTransliterator) {
+      try {
+        return lang === "am"
+          ? this.wasmSeraTransliterator.to_latin(word)
+          : this.wasmSeraTransliterator.from_latin(word);
+      } catch {
+        // fallback
+      }
+    }
+    return sera_transliterate(word, lang, this.pack);
+  }
+
+  process(text: string, options: ProcessOptions = {}): ProcessResult {
+    const {
+      normalize: doNormalize = true,
+      convertNumbers: doConvertNumbers = false,
+      removeStopwords: doRemoveStopwords = true,
+      stem: doStem = true,
+    } = options;
+
+    if (!text) {
+      return {
+        original: "",
+        normalized: "",
+        tokens: [],
+        filteredTokens: [],
+        stems: [],
+      };
     }
 
-    lexAnalyze(corpus: string): string {
-        if (!corpus) return "";
-        return lexAnalyze(corpus, this.pack);
+    let working = doNormalize ? this.normalize(text) : text;
+    if (doConvertNumbers) {
+      working = this.convertNumbers(working);
     }
 
-    feligTransliterate(word: string, lang: "am" | "en"): string {
-        if (!word) return "";
-        return felig_transliterate(word, lang, this.pack);
-    }
+    const tokens = this.wordTokenize(working);
+    const filteredText = doRemoveStopwords ? this.removeStopwords(working) : working;
+    const filteredTokens = this.wordTokenize(filteredText);
+    const stems = doStem ? filteredTokens.map((tok) => this.stem(tok)) : [...filteredTokens];
 
-    // Depreciated : Not used across our toolset (just here so we can fix it later)
-    seraTransliterate(word: string, lang: "am" | "en"): string {
-        if (!word) return "";
-        return sera_transliterate(word, lang, this.pack);
-    }
-    indexDocuments(docs: Array<{ id: string; content: string }>): DocIndexData {
-        if (!docs || docs.length === 0) {
-            return { corpus_size: 0, corpus_word_count: {}, words: {} };
-        }
-        return indexDocuments(docs, this.pack);
-    }
+    return {
+      original: text,
+      normalized: working,
+      tokens,
+      filteredTokens,
+      stems,
+    };
+  }
 
-    indexQuery(query: string): QueryIndexData {
-        if (!query) {
-            return { corpus_size: 0, corpus_word_count: 0, words: {} };
-        }
-        return indexQuery(query, this.pack);
+  indexDocuments(docs: Array<{ id: string; content: string }>): DocIndexData {
+    if (!docs || docs.length === 0) {
+      return { corpus_size: 0, corpus_word_count: {}, words: {} };
     }
+    return indexDocuments(docs, this.pack);
+  }
 
-    weighTerms(index: DocIndexData | QueryIndexData, type: "doc" | "query") {
-        if (!index) return null;
-        return weighTerms(index, type);
+  indexQuery(query: string): QueryIndexData {
+    if (!query) {
+      return { corpus_size: 0, corpus_word_count: 0, words: {} };
     }
+    return indexQuery(query, this.pack);
+  }
+
+  weighTerms(index: DocIndexData | QueryIndexData, type: "doc" | "query") {
+    if (!index) return null;
+    return weighTerms(index, type);
+  }
 }

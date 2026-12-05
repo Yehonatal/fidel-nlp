@@ -33,4 +33,13 @@ describe("Term Weighter", () => {
     };
     expect(weighTerms(emptyQueryIndex, "query")).toEqual({ ልጅ: 0 });
   });
+
+  test("handles zero corpus_size and empty postings safely", () => {
+    expect(
+      weighTerms({ corpus_size: 0, corpus_word_count: {}, words: { ልጅ: [{ doc1: 1 }] } }, "doc"),
+    ).toEqual({});
+    expect(
+      weighTerms({ corpus_size: 2, corpus_word_count: { doc1: 2 }, words: { ልጅ: [] } }, "doc"),
+    ).toEqual({});
+  });
 });

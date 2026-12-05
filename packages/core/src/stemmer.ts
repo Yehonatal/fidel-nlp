@@ -3,10 +3,6 @@
 import { felig_transliterate } from "./transliterator.js";
 import type { LanguagePack } from "./types.js";
 
-function escapeRegExp(str: string): string {
-  return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
 interface CachedAffixes {
   prefixes: string[];
   suffixes: string[];
@@ -64,6 +60,40 @@ function hasMinimumStemLength(cv: string, pack: LanguagePack): boolean {
   return am.length >= 2;
 }
 
+function matchProtectedWord(
+  candidate: string,
+  protectedSet: Set<string>,
+  rawPrefixes: string[],
+): string | null {
+  if (protectedSet.size === 0 || !candidate) return null;
+  if (protectedSet.has(candidate)) return candidate;
+  for (const prefix of rawPrefixes) {
+    if (candidate.startsWith(prefix)) {
+      const stripped = candidate.substring(prefix.length);
+      if (protectedSet.has(stripped)) {
+        return stripped;
+      }
+    }
+  }
+  return null;
+}
+
+function matchProtectedCv(
+  cv: string,
+  protectedSet: Set<string>,
+  rawPrefixes: string[],
+  pack: LanguagePack,
+): string | null {
+  if (protectedSet.size === 0 || !cv) return null;
+  const direct = felig_transliterate(cv, "en", pack);
+  const directHit = matchProtectedWord(direct, protectedSet, rawPrefixes);
+  if (directHit) return directHit;
+
+  // Restore elided final -a vowel (e.g. አፍሪካ + አችን -> አፍሪካችን -> afrik -> +a -> አፍሪካ)
+  const restored = felig_transliterate(`${cv}a`, "en", pack);
+  return matchProtectedWord(restored, protectedSet, rawPrefixes);
+}
+
 /**
  * Takes an Amharic word and returns the stem through affix-removal with longest match.
  * @param word : word possibly containing one or more affix
@@ -77,19 +107,14 @@ export function stem(word: string, pack: LanguagePack): string {
   if (!word) return "";
 
   const { prefixes, suffixes, protectedSet } = getAffixes(pack);
+  const rawPrefixes = pack.stemmer.prefixes || [];
   const normWord = normalizeHomophones(word, pack);
 
-  if (protectedSet.size > 0) {
-    if (protectedSet.has(word)) return word;
-    if (protectedSet.has(normWord)) return normWord;
-    for (const prefix of pack.stemmer.prefixes || []) {
-      if (word.startsWith(prefix)) {
-        const stripped = word.substring(prefix.length);
-        if (protectedSet.has(stripped)) {
-          return stripped;
-        }
-      }
-    }
+  const rawHit = matchProtectedWord(word, protectedSet, rawPrefixes);
+  if (rawHit) return rawHit;
+  if (normWord !== word) {
+    const normHit = matchProtectedWord(normWord, protectedSet, rawPrefixes);
+    if (normHit) return normHit;
   }
 
   let cv_string = felig_transliterate(normWord, "am", pack); // consonant-vowel string
@@ -105,17 +130,8 @@ export function stem(word: string, pack: LanguagePack): string {
     }
   }
 
-  // Check if stripping suffix revealed a protected word (with or without a leading prefix)
-  if (protectedSet.size > 0) {
-    const afterSuffix = felig_transliterate(cv_string, "en", pack);
-    if (protectedSet.has(afterSuffix)) return afterSuffix;
-    for (const prefix of pack.stemmer.prefixes || []) {
-      if (afterSuffix.startsWith(prefix)) {
-        const stripped = afterSuffix.substring(prefix.length);
-        if (protectedSet.has(stripped)) return stripped;
-      }
-    }
-  }
+  const afterSuffixHit = matchProtectedCv(cv_string, protectedSet, rawPrefixes, pack);
+  if (afterSuffixHit) return afterSuffixHit;
 
   // Remove prefixes (guarding minimum stem length)
   for (const pfx of prefixes) {
@@ -128,16 +144,14 @@ export function stem(word: string, pack: LanguagePack): string {
     }
   }
 
-  if (protectedSet.size > 0) {
-    const afterPrefix = felig_transliterate(cv_string, "en", pack);
-    if (protectedSet.has(afterPrefix)) return afterPrefix;
-  }
+  const afterPrefixHit = matchProtectedCv(cv_string, protectedSet, rawPrefixes, pack);
+  if (afterPrefixHit) return afterPrefixHit;
 
   // Remove infixes (reduplication)
   if (cv_string.length >= 4 && /.+([^aeiou])[aeiou]\1[aeiou].?/i.test(cv_string)) {
     cv_string = cv_string.replace(/\S\S[^aeiou][aeiou]/i, cv_string[0] + cv_string[1]);
   } else if (cv_string.length >= 3 && /^(.+)a\1$/i.test(cv_string)) {
-    cv_string = cv_string.replace(new RegExp(`${escapeRegExp("a")}.+`, "i"), "");
+    cv_string = cv_string.replace(/a.+/i, "");
   }
 
   return felig_transliterate(cv_string, "en", pack);

@@ -4,6 +4,20 @@ All notable changes to this package will be documented in this file.
 
 ---
 
+## [0.2.0] - 2026-12-05
+
+### Added
+- **Word Tokenizer (`wordTokenize`)**: Splits on spaces, hulet neteb (`፡`), and punctuation while preserving configured abbreviations (`ት/ቤት`, `ወ/ሮ`, `ዓ.ም.`), Ethiopic initialisms, and decimals.
+- **Ethiopic Numeral Converter (`convertNumbers`, `ethiopicToArabicNumber`)**: Parses compound Ge'ez numerals (e.g., `፲፱፻፹፯` -> `1987`, `፪፼` -> `20000`).
+- **Pipeline Additions**: Added `isNativeEnabled`, `normalizeBatch`, `wordTokenize`, `convertNumbers`, and configurable `process(text, options)` returning `{ original, normalized, tokens, filteredTokens, stems }`.
+- **Expanded WASM Acceleration**: Wired `WasmTransliterator`, `WasmSentenceTokenizer`, `WasmLexicalAnalyzer`, `WasmStemmer`, and `WasmNormalizer.normalize_batch` with transparent JS fallback.
+- **Configurable Stopword Affixes**: Added optional `LanguagePack.stopword_affixes` support in `removeStopwords`.
+
+### Changed
+- **Stemmer Accuracy**: Added `-a` vowel restoration for protected roots (e.g., `በአፍሪካችን` -> `አፍሪካ`, `ኢትዮጵያቸው` -> `ኢትዮጵያ`), boosting benchmark stemming accuracy from 87.35% to **95.60%**.
+- **Normalizer Caching**: Cached compiled gemination `RegExp` and map flags per `LanguagePack` via `WeakMap`.
+- **Indexer & Term Weighter**: Normalized text before indexing, replaced `O(N·M)` posting-list scans with `Map` accumulation, and added strict return types and zero-count/corpus guards in `weighTerms`.
+
 ## [0.1.10] - 2026-11-28
 
 ### Changed

@@ -20,6 +20,11 @@ export interface TokenizationConfig {
   exceptions: Record<string, string[]>;
 }
 
+export interface StopwordAffixesConfig {
+  prefixes?: string[];
+  suffixes?: string[];
+}
+
 export interface StemmerConfig {
   prefixes: string[];
   suffixes: string[];
@@ -57,9 +62,25 @@ export interface LanguagePack {
   normalization?: NormalizationConfig;
   tokenization?: TokenizationConfig;
   stopwords: string[];
+  stopword_affixes?: StopwordAffixesConfig;
   stemmer: StemmerConfig;
   transliteration: TransliterationConfig;
   numbers?: NumbersConfig;
   sentiment?: SentimentConfig;
   ner?: NERConfig;
+}
+
+export interface ProcessOptions {
+  normalize?: boolean;
+  convertNumbers?: boolean;
+  removeStopwords?: boolean;
+  stem?: boolean;
+}
+
+export interface ProcessResult {
+  original: string;
+  normalized: string;
+  tokens: string[];
+  filteredTokens: string[];
+  stems: string[];
 }

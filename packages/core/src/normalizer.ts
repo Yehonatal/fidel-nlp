@@ -1,5 +1,43 @@
 import type { LanguagePack } from "./types.js";
 
+interface CachedNormalizer {
+  charMap: Record<string, string>;
+  labializedMap: Record<string, string>;
+  hasMaps: boolean;
+  geminationRegex: RegExp | null;
+  geminationReplacement: string;
+}
+
+const normalizerCache = new WeakMap<LanguagePack, CachedNormalizer>();
+
+function getCachedNormalizer(pack: LanguagePack): CachedNormalizer | null {
+  if (!pack.normalization) {
+    return null;
+  }
+
+  let cached = normalizerCache.get(pack);
+  if (!cached) {
+    const charMap = pack.normalization.char_map || {};
+    const labializedMap = pack.normalization.labialized_map || {};
+    const hasMaps = Object.keys(charMap).length > 0 || Object.keys(labializedMap).length > 0;
+
+    const threshold = pack.normalization.gemination_threshold;
+    const hasGemination = threshold !== undefined && threshold > 0;
+    const geminationRegex = hasGemination ? new RegExp(`([^\\s])\\1{${threshold},}`, "g") : null;
+    const geminationReplacement = hasGemination ? "$1".repeat(threshold) : "";
+
+    cached = {
+      charMap,
+      labializedMap,
+      hasMaps,
+      geminationRegex,
+      geminationReplacement,
+    };
+    normalizerCache.set(pack, cached);
+  }
+  return cached;
+}
+
 /**
  * Normalizes Amharic text by applying character mapping,
  * labialized sequence normalization, and gemination collapse.
@@ -13,17 +51,16 @@ export function normalize(text: string, pack: LanguagePack): string {
     return "";
   }
 
-  if (!pack.normalization) {
+  const cached = getCachedNormalizer(pack);
+  if (!cached) {
     return text;
   }
 
   let normalized = text;
 
   // 1 & 2. Apply char_map and labialized_map in a single pass over characters
-  const charMap = pack.normalization.char_map || {};
-  const labializedMap = pack.normalization.labialized_map || {};
-
-  if (Object.keys(charMap).length > 0 || Object.keys(labializedMap).length > 0) {
+  if (cached.hasMaps) {
+    const { charMap, labializedMap } = cached;
     const chars = normalized.split("");
     for (let i = 0; i < chars.length; i++) {
       let char = chars[i];
@@ -38,11 +75,10 @@ export function normalize(text: string, pack: LanguagePack): string {
     normalized = chars.join("");
   }
 
-  // 3. Collapse gemination
-  const threshold = pack.normalization.gemination_threshold;
-  if (threshold !== undefined && threshold > 0) {
-    const regex = new RegExp(`([^\\s])\\1{${threshold},}`, "g");
-    normalized = normalized.replace(regex, (match, p1) => p1.repeat(threshold));
+  // 3. Collapse gemination using cached RegExp
+  if (cached.geminationRegex) {
+    cached.geminationRegex.lastIndex = 0;
+    normalized = normalized.replace(cached.geminationRegex, cached.geminationReplacement);
   }
 
   return normalized;

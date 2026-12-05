@@ -127,3 +127,11 @@ test("Takes Amharic language words and produces a stem", () => {
     expect(stem(amh_input, amPack)).toBe(amh_output);
   }
 });
+
+test("Handles -a vowel elision on protected words and empty input", () => {
+  expect(stem("", amPack)).toBe("");
+  expect(stem("በአፍሪካችን", amPack)).toBe("አፍሪካ");
+  expect(stem("ከኢትዮጵያችን", amPack)).toBe("ኢትዮጵያ");
+  expect(stem("ኢትዮጵያቸው", amPack)).toBe("ኢትዮጵያ");
+  expect(stem("ስለኢትዮጵያቸው", amPack)).toBe("ኢትዮጵያ");
+});
