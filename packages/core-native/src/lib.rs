@@ -1,8 +1,10 @@
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap, HashSet};
 use wasm_bindgen::prelude::*;
 
 #[cfg(feature = "python")]
 pub mod python;
+
+const SENTENCE_DOT_PLACEHOLDER: char = '\u{E000}';
 
 pub struct Normalizer {
     char_map: HashMap<char, char>,
@@ -30,18 +32,22 @@ impl Normalizer {
 
         // 1 & 2. Apply char_map and labialized_map in a single pass over characters
         let mut normalized = String::with_capacity(text.len());
-        for mut c in text.chars() {
-            if let Some(&mapped) = self.char_map.get(&c) {
-                c = mapped;
-            }
-            if let Some(mapped_str) = self.labialized_map.get(&c) {
-                normalized.push_str(mapped_str);
-            } else {
-                normalized.push(c);
+        if self.char_map.is_empty() && self.labialized_map.is_empty() {
+            normalized.push_str(text);
+        } else {
+            for mut c in text.chars() {
+                if let Some(&mapped) = self.char_map.get(&c) {
+                    c = mapped;
+                }
+                if let Some(mapped_str) = self.labialized_map.get(&c) {
+                    normalized.push_str(mapped_str);
+                } else {
+                    normalized.push(c);
+                }
             }
         }
 
-        // 3. Collapse gemination
+        // 3. Collapse gemination (skip pass completely when threshold is None or 0)
         if let Some(threshold) = self.gemination_threshold {
             if threshold > 0 {
                 let mut collapsed = String::with_capacity(normalized.len());
@@ -49,7 +55,7 @@ impl Normalizer {
 
                 while let Some(c) = chars_iter.next() {
                     collapsed.push(c);
-                    // Don't collapse whitespace (usually not needed, matching regex behavior `([^\\s])`)
+                    // Don't collapse whitespace (matching regex `([^\s])`)
                     if c.is_whitespace() {
                         continue;
                     }
@@ -58,23 +64,19 @@ impl Normalizer {
                     while let Some(&next_c) = chars_iter.peek() {
                         if next_c == c {
                             count += 1;
-                            chars_iter.next(); // consume it
+                            chars_iter.next();
                         } else {
                             break;
                         }
                     }
 
-                    if count > threshold {
-                        // We already pushed the first character.
-                        // We need to repeat it threshold - 1 more times.
-                        for _ in 0..(threshold - 1) {
-                            collapsed.push(c);
-                        }
+                    let repeat_extra = if count > threshold {
+                        threshold - 1
                     } else {
-                        // Repeat it count - 1 times.
-                        for _ in 0..(count - 1) {
-                            collapsed.push(c);
-                        }
+                        count - 1
+                    };
+                    for _ in 0..repeat_extra {
+                        collapsed.push(c);
                     }
                 }
                 normalized = collapsed;
@@ -82,6 +84,10 @@ impl Normalizer {
         }
 
         normalized
+    }
+
+    pub fn normalize_batch(&self, texts: &[String]) -> Vec<String> {
+        texts.iter().map(|t| self.normalize(t)).collect()
     }
 }
 
@@ -99,10 +105,11 @@ impl WasmNormalizer {
         gemination_threshold_val: JsValue,
     ) -> Result<WasmNormalizer, JsValue> {
         let char_map: HashMap<String, String> = serde_wasm_bindgen::from_value(char_map_val)?;
-        let labialized_map: HashMap<String, String> = serde_wasm_bindgen::from_value(labialized_map_val)?;
-        let gemination_threshold: Option<usize> = serde_wasm_bindgen::from_value(gemination_threshold_val)?;
+        let labialized_map: HashMap<String, String> =
+            serde_wasm_bindgen::from_value(labialized_map_val)?;
+        let gemination_threshold: Option<usize> =
+            serde_wasm_bindgen::from_value(gemination_threshold_val)?;
 
-        // Convert key-value of string to char for char_map
         let mut rust_char_map = HashMap::new();
         for (k, v) in char_map {
             if let (Some(kc), Some(vc)) = (k.chars().next(), v.chars().next()) {
@@ -110,7 +117,6 @@ impl WasmNormalizer {
             }
         }
 
-        // Convert key of string to char for labialized_map
         let mut rust_labialized_map = HashMap::new();
         for (k, v) in labialized_map {
             if let Some(kc) = k.chars().next() {
@@ -125,6 +131,757 @@ impl WasmNormalizer {
 
     pub fn normalize(&self, text: &str) -> String {
         self.inner.normalize(text)
+    }
+
+    pub fn normalize_batch(&self, texts_val: JsValue) -> Result<JsValue, JsValue> {
+        let texts: Vec<String> = serde_wasm_bindgen::from_value(texts_val)?;
+        let results = self.inner.normalize_batch(&texts);
+        serde_wasm_bindgen::to_value(&results).map_err(|e| JsValue::from_str(&e.to_string()))
+    }
+}
+
+// ── Transliterator ────────────────────────────────────────────────────────────
+
+fn is_preserved_char(c: char) -> bool {
+    c.is_whitespace()
+        || ('0'..='9').contains(&c)
+        || matches!(
+            c,
+            '።' | '፣' | '፤' | '፦' | '፡' | '?' | '.' | ',' | '!' | ':' | ';'
+        )
+}
+
+pub struct Transliterator {
+    to_latin_map: HashMap<char, String>,
+    reverse_map: HashMap<String, String>,
+    max_key_len_chars: usize,
+}
+
+impl Transliterator {
+    pub fn new(
+        lookup_map: HashMap<String, String>,
+        char_map: Option<HashMap<String, String>>,
+    ) -> Self {
+        let mut to_latin_map = HashMap::with_capacity(lookup_map.len());
+        for (k, v) in &lookup_map {
+            if let Some(kc) = k.chars().next() {
+                if k.chars().count() == 1 {
+                    to_latin_map.insert(kc, v.clone());
+                }
+            }
+        }
+
+        let ordered_map: BTreeMap<&String, &String> = lookup_map.iter().collect();
+
+        let mut reverse_map: HashMap<String, String> = HashMap::with_capacity(lookup_map.len());
+        let mut max_key_len_chars = 1usize;
+
+        // Pass 1: prefer canonical Ethiopic keys not mapped away by char_map
+        // Iterating BTreeMap ensures deterministic Unicode codepoint order matching JS insertion order.
+        for (&k, &v) in &ordered_map {
+            if v.is_empty() {
+                continue;
+            }
+            if let Some(ref cm) = char_map {
+                if cm.contains_key(k) {
+                    continue;
+                }
+            }
+            if !reverse_map.contains_key(v) {
+                let char_len = v.chars().count();
+                if char_len > max_key_len_chars {
+                    max_key_len_chars = char_len;
+                }
+                reverse_map.insert(v.clone(), k.clone());
+            }
+        }
+
+        // Pass 2: fill any remaining values
+        for (&k, &v) in &ordered_map {
+            if v.is_empty() {
+                continue;
+            }
+            if !reverse_map.contains_key(v) {
+                let char_len = v.chars().count();
+                if char_len > max_key_len_chars {
+                    max_key_len_chars = char_len;
+                }
+                reverse_map.insert(v.clone(), k.clone());
+            }
+        }
+
+        Transliterator {
+            to_latin_map,
+            reverse_map,
+            max_key_len_chars,
+        }
+    }
+
+    pub fn to_latin(&self, text: &str) -> String {
+        if text.is_empty() {
+            return String::new();
+        }
+        let mut out = String::with_capacity(text.len() * 2);
+        for c in text.chars() {
+            if let Some(mapped) = self.to_latin_map.get(&c) {
+                out.push_str(mapped);
+            } else if is_preserved_char(c) {
+                out.push(c);
+            }
+        }
+        out
+    }
+
+    pub fn from_latin(&self, text: &str) -> String {
+        if text.is_empty() {
+            return String::new();
+        }
+        let char_offsets: Vec<(usize, char)> = text.char_indices().collect();
+        let total_chars = char_offsets.len();
+        let mut out = String::with_capacity(text.len());
+        let mut i = 0;
+
+        while i < total_chars {
+            let (byte_start, ch) = char_offsets[i];
+            if is_preserved_char(ch) {
+                out.push(ch);
+                i += 1;
+                continue;
+            }
+
+            let max_len = self.max_key_len_chars.min(total_chars - i);
+            let mut matched = false;
+            for len in (1..=max_len).rev() {
+                let byte_end = if i + len < total_chars {
+                    char_offsets[i + len].0
+                } else {
+                    text.len()
+                };
+                let slice = &text[byte_start..byte_end];
+                if let Some(found) = self.reverse_map.get(slice) {
+                    out.push_str(found);
+                    i += len;
+                    matched = true;
+                    break;
+                }
+            }
+
+            if !matched {
+                i += 1;
+            }
+        }
+
+        out
+    }
+}
+
+#[wasm_bindgen]
+pub struct WasmTransliterator {
+    inner: Transliterator,
+}
+
+#[wasm_bindgen]
+impl WasmTransliterator {
+    #[wasm_bindgen(constructor)]
+    pub fn new(
+        lookup_map_val: JsValue,
+        char_map_val: JsValue,
+    ) -> Result<WasmTransliterator, JsValue> {
+        let lookup_map: HashMap<String, String> = serde_wasm_bindgen::from_value(lookup_map_val)?;
+        let char_map: Option<HashMap<String, String>> =
+            serde_wasm_bindgen::from_value(char_map_val)?;
+        Ok(WasmTransliterator {
+            inner: Transliterator::new(lookup_map, char_map),
+        })
+    }
+
+    pub fn to_latin(&self, text: &str) -> String {
+        self.inner.to_latin(text)
+    }
+
+    pub fn from_latin(&self, text: &str) -> String {
+        self.inner.from_latin(text)
+    }
+}
+
+// ── SentenceTokenizer ─────────────────────────────────────────────────────────
+
+fn is_ethiopic_char(c: char) -> bool {
+    ('\u{1200}'..='\u{137F}').contains(&c)
+}
+
+fn protect_ethiopic_initialisms(text: &str) -> String {
+    let chars: Vec<char> = text.chars().collect();
+    let len = chars.len();
+    let mut out = String::with_capacity(text.len());
+    let mut i = 0;
+
+    while i < len {
+        let prev_ok = i == 0 || chars[i - 1].is_whitespace();
+        if prev_ok && is_ethiopic_char(chars[i]) {
+            let mut j = i + 1;
+            let mut pair_count = 0;
+            while j + 1 < len && chars[j] == '.' && is_ethiopic_char(chars[j + 1]) {
+                pair_count += 1;
+                j += 2;
+            }
+            if pair_count > 0 {
+                let mut end = j;
+                if end < len && chars[end] == '.' {
+                    end += 1;
+                }
+                let next_ok = end == len
+                    || chars[end].is_whitespace()
+                    || matches!(chars[end], '።' | '?' | '!');
+                if next_ok {
+                    for &c in &chars[i..end] {
+                        if c == '.' {
+                            out.push(SENTENCE_DOT_PLACEHOLDER);
+                        } else {
+                            out.push(c);
+                        }
+                    }
+                    i = end;
+                    continue;
+                }
+            }
+        }
+        out.push(chars[i]);
+        i += 1;
+    }
+
+    out
+}
+
+fn protect_decimal_dots(text: &str) -> String {
+    let chars: Vec<char> = text.chars().collect();
+    let len = chars.len();
+    let mut out = String::with_capacity(text.len());
+    for i in 0..len {
+        if chars[i] == '.'
+            && i > 0
+            && i + 1 < len
+            && chars[i - 1].is_ascii_digit()
+            && chars[i + 1].is_ascii_digit()
+        {
+            out.push(SENTENCE_DOT_PLACEHOLDER);
+        } else {
+            out.push(chars[i]);
+        }
+    }
+    out
+}
+
+pub struct SentenceTokenizer {
+    boundary_chars: HashSet<char>,
+    sorted_dot_exceptions: Vec<(String, String)>,
+    protects_dot: bool,
+}
+
+impl SentenceTokenizer {
+    pub fn new(sentence_boundaries: Vec<String>, exception_keys: Vec<String>) -> Self {
+        let boundaries = if sentence_boundaries.is_empty() {
+            Vec::new()
+        } else {
+            sentence_boundaries
+        };
+
+        let mut boundary_chars = HashSet::new();
+        for b in &boundaries {
+            for c in b.chars() {
+                boundary_chars.insert(c);
+            }
+        }
+        let protects_dot = boundary_chars.contains(&'.');
+
+        let mut dot_keys: Vec<String> = exception_keys
+            .into_iter()
+            .filter(|k| k.contains('.'))
+            .collect();
+        dot_keys.sort_by(|a, b| b.chars().count().cmp(&a.chars().count()));
+
+        let sorted_dot_exceptions = dot_keys
+            .into_iter()
+            .map(|k| {
+                let replaced = k.replace('.', &SENTENCE_DOT_PLACEHOLDER.to_string());
+                (k, replaced)
+            })
+            .collect();
+
+        SentenceTokenizer {
+            boundary_chars,
+            sorted_dot_exceptions,
+            protects_dot,
+        }
+    }
+
+    pub fn tokenize(&self, text: &str) -> Vec<String> {
+        if text.is_empty() {
+            return Vec::new();
+        }
+        if self.boundary_chars.is_empty() {
+            return vec![text.to_string()];
+        }
+
+        let mut prepared = text.to_string();
+        if self.protects_dot {
+            for (abbr, masked) in &self.sorted_dot_exceptions {
+                if prepared.contains(abbr.as_str()) {
+                    prepared = prepared.replace(abbr.as_str(), masked.as_str());
+                }
+            }
+            prepared = protect_ethiopic_initialisms(&prepared);
+            prepared = protect_decimal_dots(&prepared);
+        }
+
+        let placeholder_str = SENTENCE_DOT_PLACEHOLDER.to_string();
+        prepared
+            .split(|c| self.boundary_chars.contains(&c))
+            .filter_map(|part| {
+                let restored = if self.protects_dot {
+                    part.replace(&placeholder_str, ".")
+                } else {
+                    part.to_string()
+                };
+                let trimmed = restored.trim();
+                if trimmed.is_empty() {
+                    None
+                } else {
+                    Some(trimmed.to_string())
+                }
+            })
+            .collect()
+    }
+}
+
+#[wasm_bindgen]
+pub struct WasmSentenceTokenizer {
+    inner: SentenceTokenizer,
+}
+
+#[wasm_bindgen]
+impl WasmSentenceTokenizer {
+    #[wasm_bindgen(constructor)]
+    pub fn new(
+        sentence_boundaries_val: JsValue,
+        exception_keys_val: JsValue,
+    ) -> Result<WasmSentenceTokenizer, JsValue> {
+        let boundaries: Vec<String> = serde_wasm_bindgen::from_value(sentence_boundaries_val)?;
+        let exception_keys: Vec<String> = serde_wasm_bindgen::from_value(exception_keys_val)?;
+        Ok(WasmSentenceTokenizer {
+            inner: SentenceTokenizer::new(boundaries, exception_keys),
+        })
+    }
+
+    pub fn tokenize(&self, text: &str) -> Result<JsValue, JsValue> {
+        let sentences = self.inner.tokenize(text);
+        serde_wasm_bindgen::to_value(&sentences).map_err(|e| JsValue::from_str(&e.to_string()))
+    }
+}
+
+// ── LexicalAnalyzer ───────────────────────────────────────────────────────────
+
+fn is_lex_stripped_char(c: char) -> bool {
+    matches!(
+        c,
+        '.' | '?'
+            | '"'
+            | '\''
+            | ','
+            | '/'
+            | '#'
+            | '!'
+            | '$'
+            | '%'
+            | '^'
+            | '&'
+            | '*'
+            | ';'
+            | ':'
+            | '፡'
+            | '፣'
+            | '፤'
+            | '።'
+            | '፦'
+            | '፨'
+            | '{'
+            | '}'
+            | '='
+            | '\\'
+            | '-'
+            | '_'
+            | '`'
+            | '~'
+            | '('
+            | ')'
+            | '፩'
+            | '፪'
+            | '፫'
+            | '፬'
+            | '፭'
+            | '፮'
+            | '፯'
+            | '፰'
+            | '፱'
+            | '፲'
+            | '፳'
+            | '፴'
+            | '፵'
+            | '፶'
+            | '፷'
+            | '፸'
+            | '፹'
+            | '፺'
+            | '፻'
+            | '፼'
+            | '0'..='9'
+    )
+}
+
+pub struct LexicalAnalyzer {
+    sorted_exceptions: Vec<(String, String)>,
+}
+
+impl LexicalAnalyzer {
+    pub fn new(exceptions: HashMap<String, Vec<String>>) -> Self {
+        let mut entries: Vec<(String, String)> = exceptions
+            .into_iter()
+            .map(|(k, v)| (k, v.join(" ")))
+            .collect();
+        entries.sort_by(|a, b| b.0.chars().count().cmp(&a.0.chars().count()));
+        LexicalAnalyzer {
+            sorted_exceptions: entries,
+        }
+    }
+
+    pub fn analyze(&self, corpus: &str) -> String {
+        if corpus.is_empty() {
+            return String::new();
+        }
+
+        let mut text = corpus.to_string();
+        for (key, expansion) in &self.sorted_exceptions {
+            if text.contains(key.as_str()) {
+                text = text.replace(key.as_str(), expansion.as_str());
+            }
+        }
+
+        // Replace punctuation/numbers with ' ' and collapse runs of >=2 whitespace chars into ' '
+        let mut out = String::with_capacity(text.len());
+        let mut ws_run = 0usize;
+        let mut last_ws = ' ';
+
+        for c in text.chars() {
+            let mapped = if is_lex_stripped_char(c) { ' ' } else { c };
+            if mapped.is_whitespace() {
+                if ws_run == 0 {
+                    last_ws = mapped;
+                }
+                ws_run += 1;
+            } else {
+                if ws_run == 1 {
+                    out.push(last_ws);
+                } else if ws_run >= 2 {
+                    out.push(' ');
+                }
+                ws_run = 0;
+                out.push(mapped);
+            }
+        }
+
+        if ws_run == 1 {
+            out.push(last_ws);
+        } else if ws_run >= 2 {
+            out.push(' ');
+        }
+
+        out
+    }
+}
+
+#[wasm_bindgen]
+pub struct WasmLexicalAnalyzer {
+    inner: LexicalAnalyzer,
+}
+
+#[wasm_bindgen]
+impl WasmLexicalAnalyzer {
+    #[wasm_bindgen(constructor)]
+    pub fn new(exceptions_val: JsValue) -> Result<WasmLexicalAnalyzer, JsValue> {
+        let exceptions: HashMap<String, Vec<String>> =
+            serde_wasm_bindgen::from_value(exceptions_val)?;
+        Ok(WasmLexicalAnalyzer {
+            inner: LexicalAnalyzer::new(exceptions),
+        })
+    }
+
+    pub fn analyze(&self, corpus: &str) -> String {
+        self.inner.analyze(corpus)
+    }
+}
+
+// ── Stemmer ───────────────────────────────────────────────────────────────────
+
+fn is_latin_vowel(c: char) -> bool {
+    matches!(c.to_ascii_lowercase(), 'a' | 'e' | 'i' | 'o' | 'u')
+}
+
+/// Matches JS `/.+([^aeiou])[aeiou]\1[aeiou].?/i`
+fn matches_redup_infix(cv: &str) -> bool {
+    let chars: Vec<char> = cv.chars().collect();
+    if chars.len() < 5 {
+        return false;
+    }
+    for i in 1..=(chars.len() - 4) {
+        let c1 = chars[i];
+        let v1 = chars[i + 1];
+        let c2 = chars[i + 2];
+        let v2 = chars[i + 3];
+        if !is_latin_vowel(c1)
+            && is_latin_vowel(v1)
+            && c1.eq_ignore_ascii_case(&c2)
+            && is_latin_vowel(v2)
+        {
+            return true;
+        }
+    }
+    false
+}
+
+/// Matches JS `/^(.+)a\1$/i`
+fn matches_redup_a(cv: &str) -> bool {
+    let chars: Vec<char> = cv.chars().collect();
+    if chars.len() < 3 || chars.len() % 2 == 0 {
+        return false;
+    }
+    let half = chars.len() / 2;
+    if !chars[half].eq_ignore_ascii_case(&'a') {
+        return false;
+    }
+    chars[..half]
+        .iter()
+        .zip(chars[half + 1..].iter())
+        .all(|(a, b)| a.eq_ignore_ascii_case(b))
+}
+
+pub struct Stemmer {
+    raw_prefixes: Vec<String>,
+    prefixes: Vec<String>,
+    suffixes: Vec<String>,
+    protected_set: HashSet<String>,
+    char_map: HashMap<char, char>,
+    transliterator: Transliterator,
+}
+
+impl Stemmer {
+    pub fn new(
+        raw_prefixes: Vec<String>,
+        raw_suffixes: Vec<String>,
+        protected_words: Vec<String>,
+        felig_map: HashMap<String, String>,
+        char_map: Option<HashMap<String, String>>,
+    ) -> Self {
+        let mut rust_char_map = HashMap::new();
+        if let Some(ref cm) = char_map {
+            for (k, v) in cm {
+                if let (Some(kc), Some(vc)) = (k.chars().next(), v.chars().next()) {
+                    rust_char_map.insert(kc, vc);
+                }
+            }
+        }
+
+        let transliterator = Transliterator::new(felig_map, char_map);
+
+        let mut sfx_set: HashSet<String> = HashSet::new();
+        for suffix in &raw_suffixes {
+            let t = transliterator.to_latin(suffix);
+            if !t.is_empty() {
+                sfx_set.insert(t);
+            }
+            if let Some(rest) = suffix.strip_prefix('ዎ') {
+                let mut alt = String::from("ኦ");
+                alt.push_str(rest);
+                let alt_t = transliterator.to_latin(&alt);
+                if !alt_t.is_empty() {
+                    sfx_set.insert(alt_t);
+                }
+            }
+        }
+        sfx_set.insert("Wa".to_string());
+
+        let mut pfx_set: HashSet<String> = HashSet::new();
+        for prefix in &raw_prefixes {
+            let t = transliterator.to_latin(prefix);
+            if !t.is_empty() {
+                pfx_set.insert(t);
+            }
+        }
+
+        let mut suffixes: Vec<String> = sfx_set.into_iter().collect();
+        suffixes.sort_by(|a, b| b.len().cmp(&a.len()).then_with(|| a.cmp(b)));
+
+        let mut prefixes: Vec<String> = pfx_set.into_iter().collect();
+        prefixes.sort_by(|a, b| b.len().cmp(&a.len()).then_with(|| a.cmp(b)));
+
+        let protected_set: HashSet<String> = protected_words.into_iter().collect();
+
+        Stemmer {
+            raw_prefixes,
+            prefixes,
+            suffixes,
+            protected_set,
+            char_map: rust_char_map,
+            transliterator,
+        }
+    }
+
+    fn normalize_homophones(&self, word: &str) -> String {
+        if self.char_map.is_empty() {
+            return word.to_string();
+        }
+        let mut out = String::with_capacity(word.len());
+        for c in word.chars() {
+            out.push(*self.char_map.get(&c).unwrap_or(&c));
+        }
+        out
+    }
+
+    fn has_minimum_stem_length(&self, cv: &str) -> bool {
+        if cv.is_empty() {
+            return false;
+        }
+        self.transliterator.from_latin(cv).chars().count() >= 2
+    }
+
+    fn match_protected(&self, candidate: &str) -> Option<String> {
+        if self.protected_set.is_empty() {
+            return None;
+        }
+        if self.protected_set.contains(candidate) {
+            return Some(candidate.to_string());
+        }
+        for prefix in &self.raw_prefixes {
+            if let Some(stripped) = candidate.strip_prefix(prefix.as_str()) {
+                if self.protected_set.contains(stripped) {
+                    return Some(stripped.to_string());
+                }
+            }
+        }
+        None
+    }
+
+    fn match_protected_cv(&self, cv: &str) -> Option<String> {
+        if self.protected_set.is_empty() {
+            return None;
+        }
+        let direct = self.transliterator.from_latin(cv);
+        if let Some(hit) = self.match_protected(&direct) {
+            return Some(hit);
+        }
+        let mut with_a = String::with_capacity(cv.len() + 1);
+        with_a.push_str(cv);
+        with_a.push('a');
+        let restored = self.transliterator.from_latin(&with_a);
+        self.match_protected(&restored)
+    }
+
+    pub fn stem(&self, word: &str) -> String {
+        if word.is_empty() {
+            return String::new();
+        }
+
+        let norm_word = self.normalize_homophones(word);
+
+        if let Some(hit) = self.match_protected(word) {
+            return hit;
+        }
+        if norm_word != word {
+            if let Some(hit) = self.match_protected(&norm_word) {
+                return hit;
+            }
+        }
+
+        let mut cv = self.transliterator.to_latin(&norm_word);
+
+        // Remove longest matching suffix
+        for sfx in &self.suffixes {
+            if let Some(candidate) = cv.strip_suffix(sfx.as_str()) {
+                if self.has_minimum_stem_length(candidate) {
+                    cv = candidate.to_string();
+                    break;
+                }
+            }
+        }
+
+        if let Some(hit) = self.match_protected_cv(&cv) {
+            return hit;
+        }
+
+        // Remove longest matching prefix
+        for pfx in &self.prefixes {
+            if let Some(candidate) = cv.strip_prefix(pfx.as_str()) {
+                if self.has_minimum_stem_length(candidate) {
+                    cv = candidate.to_string();
+                    break;
+                }
+            }
+        }
+
+        if let Some(hit) = self.match_protected_cv(&cv) {
+            return hit;
+        }
+
+        // Remove infixes (reduplication)
+        if cv.chars().count() >= 4 && matches_redup_infix(&cv) {
+            let chars: Vec<char> = cv.chars().collect();
+            if chars.len() >= 4 && !is_latin_vowel(chars[2]) && is_latin_vowel(chars[3]) {
+                let mut next = String::with_capacity(cv.len());
+                next.push(chars[0]);
+                next.push(chars[1]);
+                for &c in &chars[4..] {
+                    next.push(c);
+                }
+                cv = next;
+            }
+        } else if cv.chars().count() >= 3 && matches_redup_a(&cv) {
+            if let Some(pos) = cv.find(|c: char| c.eq_ignore_ascii_case(&'a')) {
+                cv.truncate(pos);
+            }
+        }
+
+        self.transliterator.from_latin(&cv)
+    }
+}
+
+#[wasm_bindgen]
+pub struct WasmStemmer {
+    inner: Stemmer,
+}
+
+#[wasm_bindgen]
+impl WasmStemmer {
+    #[wasm_bindgen(constructor)]
+    pub fn new(
+        prefixes_val: JsValue,
+        suffixes_val: JsValue,
+        protected_words_val: JsValue,
+        felig_map_val: JsValue,
+        char_map_val: JsValue,
+    ) -> Result<WasmStemmer, JsValue> {
+        let prefixes: Vec<String> = serde_wasm_bindgen::from_value(prefixes_val)?;
+        let suffixes: Vec<String> = serde_wasm_bindgen::from_value(suffixes_val)?;
+        let protected_words: Vec<String> = serde_wasm_bindgen::from_value(protected_words_val)?;
+        let felig_map: HashMap<String, String> = serde_wasm_bindgen::from_value(felig_map_val)?;
+        let char_map: Option<HashMap<String, String>> =
+            serde_wasm_bindgen::from_value(char_map_val)?;
+
+        Ok(WasmStemmer {
+            inner: Stemmer::new(prefixes, suffixes, protected_words, felig_map, char_map),
+        })
+    }
+
+    pub fn stem(&self, word: &str) -> String {
+        self.inner.stem(word)
     }
 }
 
@@ -145,10 +902,44 @@ mod tests {
         Normalizer::new(char_map, labialized_map, Some(2))
     }
 
+    fn test_transliterator() -> Transliterator {
+        let mut map = HashMap::new();
+        map.insert("ወ".into(), "we".into());
+        map.insert("ን".into(), "n".into());
+        map.insert("በ".into(), "be".into());
+        map.insert("ር".into(), "r".into());
+        map.insert("ል".into(), "l".into());
+        map.insert("ጅ".into(), "j".into());
+        map.insert("ጆ".into(), "jo".into());
+        map.insert("ች".into(), "c".into());
+        map.insert("ቸ".into(), "ce".into());
+        map.insert("ቻ".into(), "ca".into());
+        map.insert("ው".into(), "w".into());
+        map.insert("አ".into(), "a".into());
+        map.insert("ፍ".into(), "f".into());
+        map.insert("ሪ".into(), "ri".into());
+        map.insert("ካ".into(), "ka".into());
+        map.insert("ክ".into(), "k".into());
+        map.insert("ሀ".into(), "ha".into());
+        map.insert("ሃ".into(), "ha".into());
+        map.insert("የ".into(), "ye".into());
+        map.insert("ፈ".into(), "fe".into());
+        map.insert("ለ".into(), "le".into());
+        map.insert("ላ".into(), "la".into());
+        map.insert("ገ".into(), "ge".into());
+
+        let mut char_map = HashMap::new();
+        char_map.insert("ሀ".into(), "ሃ".into());
+        Transliterator::new(map, Some(char_map))
+    }
+
     #[test]
     fn normalizes_homophones_and_labialization() {
         let normalizer = test_normalizer();
-        assert_eq!(normalizer.normalize("ሐኪም ኀይሉ በልቷል ሟች"), "ሃኪም ሃይሉ በልቱዋል ሙዋች");
+        assert_eq!(
+            normalizer.normalize("ሐኪም ኀይሉ በልቷል ሟች"),
+            "ሃኪም ሃይሉ በልቱዋል ሙዋች"
+        );
     }
 
     #[test]
@@ -159,9 +950,135 @@ mod tests {
     }
 
     #[test]
-    fn handles_empty_string() {
+    fn handles_empty_string_and_zero_threshold() {
         let normalizer = test_normalizer();
         assert_eq!(normalizer.normalize(""), "");
+
+        let no_gem = Normalizer::new(HashMap::new(), HashMap::new(), Some(0));
+        assert_eq!(no_gem.normalize("ሰላምምም"), "ሰላምምም");
+    }
+
+    #[test]
+    fn normalizes_batch_inputs() {
+        let normalizer = test_normalizer();
+        let inputs = vec!["ሐኪም".to_string(), "".to_string(), "ሟች".to_string()];
+        assert_eq!(
+            normalizer.normalize_batch(&inputs),
+            vec!["ሃኪም", "", "ሙዋች"]
+        );
+    }
+
+    #[test]
+    fn transliterates_bidirectionally_and_prefers_canonical() {
+        let tr = test_transliterator();
+        assert_eq!(tr.to_latin("ወንበር"), "wenber");
+        assert_eq!(tr.from_latin("wenber"), "ወንበር");
+        assert_eq!(tr.from_latin("ha"), "ሃ");
+        assert_eq!(tr.to_latin("ወንበር። 12"), "wenber። 12");
+        assert_eq!(tr.from_latin("wenber። 12"), "ወንበር። 12");
+    }
+
+    #[test]
+    fn sentence_tokenizer_protects_abbreviations_and_decimals() {
+        let tok = SentenceTokenizer::new(
+            vec!["።".into(), "?".into(), "!".into(), ".".into()],
+            vec!["ዓ.ም.".into(), "ዶ.ር.".into()],
+        );
+        let text = "በ2016 ዓ.ም. ነጥቡ 3.14 ነበር። ዶ.ር. አበበ መጡ! ይሰራል?";
+        assert_eq!(
+            tok.tokenize(text),
+            vec![
+                "በ2016 ዓ.ም. ነጥቡ 3.14 ነበር",
+                "ዶ.ር. አበበ መጡ",
+                "ይሰራል"
+            ]
+        );
+        assert_eq!(tok.tokenize("አ.አ. አዲስ አበባ ነው።"), vec!["አ.አ. አዲስ አበባ ነው"]);
+        assert!(tok.tokenize("").is_empty());
+    }
+
+    #[test]
+    fn lexical_analyzer_expands_exceptions_and_strips_punctuation() {
+        let mut exceptions = HashMap::new();
+        exceptions.insert("ም/ቤት".into(), vec!["ምክር".into(), "ቤት".into()]);
+        exceptions.insert("ም/ቤቱ".into(), vec!["ምክር".into(), "ቤቱ".into()]);
+        exceptions.insert("ት/ቤት".into(), vec!["ትምህርት".into(), "ቤት".into()]);
+        let lex = LexicalAnalyzer::new(exceptions);
+
+        assert_eq!(lex.analyze(""), "");
+        assert_eq!(
+            lex.analyze("ለም/ቤቱ፣ ሰላም፡ ፼ 2026!").trim(),
+            "ለምክር ቤቱ ሰላም"
+        );
+        assert_eq!(lex.analyze("ት/ቤት-አዲስ።"), "ትምህርት ቤት አዲስ ");
+    }
+
+    #[test]
+    fn stemmer_handles_affixes_reduplication_and_protected_vowel_elision() {
+        let mut map = HashMap::new();
+        map.insert("ል".into(), "l".into());
+        map.insert("ጅ".into(), "j".into());
+        map.insert("ጆ".into(), "jo".into());
+        map.insert("ኦ".into(), "o".into());
+        map.insert("ቻ".into(), "ca".into());
+        map.insert("ቸ".into(), "ce".into());
+        map.insert("ው".into(), "w".into());
+        map.insert("ን".into(), "n".into());
+        map.insert("አ".into(), "a".into());
+        map.insert("ፍ".into(), "f".into());
+        map.insert("ሪ".into(), "ri".into());
+        map.insert("ካ".into(), "ka".into());
+        map.insert("ክ".into(), "k".into());
+        map.insert("ች".into(), "c".into());
+        map.insert("በ".into(), "be".into());
+        map.insert("ፈ".into(), "fe".into());
+        map.insert("ላ".into(), "la".into());
+        map.insert("ለ".into(), "le".into());
+        map.insert("ገ".into(), "ge".into());
+        map.insert("ቅ".into(), "q".into());
+        map.insert("ጠ".into(), "Xe".into());
+        map.insert("ጣ".into(), "Xa".into());
+        map.insert("ወ".into(), "we".into());
+        map.insert("ጥ".into(), "X".into());
+
+        let stemmer = Stemmer::new(
+            vec!["በ".into(), "የ".into()],
+            vec!["ኦቻቸውን".into(), "አችን".into(), "ዎች".into()],
+            vec!["አፍሪካ".into(), "ኢትዮጵያ".into()],
+            map,
+            None,
+        );
+
+        assert_eq!(stemmer.stem(""), "");
+        assert_eq!(stemmer.stem("ልጆቻቸውን"), "ልጅ");
+        assert_eq!(stemmer.stem("በአፍሪካችን"), "አፍሪካ");
+        assert_eq!(stemmer.stem("ፈላለገ"), "ፈለገ");
+        assert_eq!(stemmer.stem("ወጣወጥ"), "ወጥ");
+        assert_eq!(stemmer.stem("አፍሪካ"), "አፍሪካ");
+        assert_eq!(stemmer.stem("የኢትዮጵያ"), "ኢትዮጵያ");
+    }
+
+    #[test]
+    fn sentence_tokenizer_handles_empty_boundaries_and_whitespace() {
+        let no_bounds = SentenceTokenizer::new(vec![], vec![]);
+        assert_eq!(no_bounds.tokenize("አንድ። ሁለት"), vec!["አንድ። ሁለት"]);
+        assert!(no_bounds.tokenize("").is_empty());
+
+        let tok = SentenceTokenizer::new(vec!["።".into(), "!".into()], vec![]);
+        assert_eq!(tok.tokenize("   ። !  "), Vec::<String>::new());
+    }
+
+    #[test]
+    fn transliterator_handles_empty_and_unknown_latin() {
+        let tr = test_transliterator();
+        assert_eq!(tr.to_latin(""), "");
+        assert_eq!(tr.from_latin(""), "");
+        assert_eq!(tr.from_latin("xyz"), "");
+    }
+
+    #[test]
+    fn normalizer_handles_empty_maps() {
+        let n = Normalizer::new(HashMap::new(), HashMap::new(), None);
+        assert_eq!(n.normalize("ሐኪም ሟች"), "ሐኪም ሟች");
     }
 }
-

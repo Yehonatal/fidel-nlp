@@ -3,11 +3,55 @@
 Object.defineProperty(exports, "__esModule", {
   value: true
 });
-exports.WasmNormalizer = void 0;
+exports.WasmTransliterator = exports.WasmStemmer = exports.WasmSentenceTokenizer = exports.WasmNormalizer = exports.WasmLexicalAnalyzer = void 0;
 exports.default = __wbg_init;
 exports.initSync = initSync;
 /* @ts-self-types="./fidel_tools_core_native.d.ts" */
 
+class WasmLexicalAnalyzer {
+  __destroy_into_raw() {
+    const ptr = this.__wbg_ptr;
+    this.__wbg_ptr = 0;
+    WasmLexicalAnalyzerFinalization.unregister(this);
+    return ptr;
+  }
+  free() {
+    const ptr = this.__destroy_into_raw();
+    wasm.__wbg_wasmlexicalanalyzer_free(ptr, 0);
+  }
+  /**
+   * @param {string} corpus
+   * @returns {string}
+   */
+  analyze(corpus) {
+    let deferred2_0;
+    let deferred2_1;
+    try {
+      const ptr0 = passStringToWasm0(corpus, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+      const len0 = WASM_VECTOR_LEN;
+      const ret = wasm.wasmlexicalanalyzer_analyze(this.__wbg_ptr, ptr0, len0);
+      deferred2_0 = ret[0];
+      deferred2_1 = ret[1];
+      return getStringFromWasm0(ret[0], ret[1]);
+    } finally {
+      wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+    }
+  }
+  /**
+   * @param {any} exceptions_val
+   */
+  constructor(exceptions_val) {
+    const ret = wasm.wasmlexicalanalyzer_new(exceptions_val);
+    if (ret[2]) {
+      throw takeFromExternrefTable0(ret[1]);
+    }
+    this.__wbg_ptr = ret[0];
+    WasmLexicalAnalyzerFinalization.register(this, this.__wbg_ptr, this);
+    return this;
+  }
+}
+exports.WasmLexicalAnalyzer = WasmLexicalAnalyzer;
+if (Symbol.dispose) WasmLexicalAnalyzer.prototype[Symbol.dispose] = WasmLexicalAnalyzer.prototype.free;
 class WasmNormalizer {
   __destroy_into_raw() {
     const ptr = this.__wbg_ptr;
@@ -51,9 +95,171 @@ class WasmNormalizer {
       wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
     }
   }
+  /**
+   * @param {any} texts_val
+   * @returns {any}
+   */
+  normalize_batch(texts_val) {
+    const ret = wasm.wasmnormalizer_normalize_batch(this.__wbg_ptr, texts_val);
+    if (ret[2]) {
+      throw takeFromExternrefTable0(ret[1]);
+    }
+    return takeFromExternrefTable0(ret[0]);
+  }
 }
 exports.WasmNormalizer = WasmNormalizer;
 if (Symbol.dispose) WasmNormalizer.prototype[Symbol.dispose] = WasmNormalizer.prototype.free;
+class WasmSentenceTokenizer {
+  __destroy_into_raw() {
+    const ptr = this.__wbg_ptr;
+    this.__wbg_ptr = 0;
+    WasmSentenceTokenizerFinalization.unregister(this);
+    return ptr;
+  }
+  free() {
+    const ptr = this.__destroy_into_raw();
+    wasm.__wbg_wasmsentencetokenizer_free(ptr, 0);
+  }
+  /**
+   * @param {any} sentence_boundaries_val
+   * @param {any} exception_keys_val
+   */
+  constructor(sentence_boundaries_val, exception_keys_val) {
+    const ret = wasm.wasmsentencetokenizer_new(sentence_boundaries_val, exception_keys_val);
+    if (ret[2]) {
+      throw takeFromExternrefTable0(ret[1]);
+    }
+    this.__wbg_ptr = ret[0];
+    WasmSentenceTokenizerFinalization.register(this, this.__wbg_ptr, this);
+    return this;
+  }
+  /**
+   * @param {string} text
+   * @returns {any}
+   */
+  tokenize(text) {
+    const ptr0 = passStringToWasm0(text, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+    const len0 = WASM_VECTOR_LEN;
+    const ret = wasm.wasmsentencetokenizer_tokenize(this.__wbg_ptr, ptr0, len0);
+    if (ret[2]) {
+      throw takeFromExternrefTable0(ret[1]);
+    }
+    return takeFromExternrefTable0(ret[0]);
+  }
+}
+exports.WasmSentenceTokenizer = WasmSentenceTokenizer;
+if (Symbol.dispose) WasmSentenceTokenizer.prototype[Symbol.dispose] = WasmSentenceTokenizer.prototype.free;
+class WasmStemmer {
+  __destroy_into_raw() {
+    const ptr = this.__wbg_ptr;
+    this.__wbg_ptr = 0;
+    WasmStemmerFinalization.unregister(this);
+    return ptr;
+  }
+  free() {
+    const ptr = this.__destroy_into_raw();
+    wasm.__wbg_wasmstemmer_free(ptr, 0);
+  }
+  /**
+   * @param {any} prefixes_val
+   * @param {any} suffixes_val
+   * @param {any} protected_words_val
+   * @param {any} felig_map_val
+   * @param {any} char_map_val
+   */
+  constructor(prefixes_val, suffixes_val, protected_words_val, felig_map_val, char_map_val) {
+    const ret = wasm.wasmstemmer_new(prefixes_val, suffixes_val, protected_words_val, felig_map_val, char_map_val);
+    if (ret[2]) {
+      throw takeFromExternrefTable0(ret[1]);
+    }
+    this.__wbg_ptr = ret[0];
+    WasmStemmerFinalization.register(this, this.__wbg_ptr, this);
+    return this;
+  }
+  /**
+   * @param {string} word
+   * @returns {string}
+   */
+  stem(word) {
+    let deferred2_0;
+    let deferred2_1;
+    try {
+      const ptr0 = passStringToWasm0(word, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+      const len0 = WASM_VECTOR_LEN;
+      const ret = wasm.wasmstemmer_stem(this.__wbg_ptr, ptr0, len0);
+      deferred2_0 = ret[0];
+      deferred2_1 = ret[1];
+      return getStringFromWasm0(ret[0], ret[1]);
+    } finally {
+      wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+    }
+  }
+}
+exports.WasmStemmer = WasmStemmer;
+if (Symbol.dispose) WasmStemmer.prototype[Symbol.dispose] = WasmStemmer.prototype.free;
+class WasmTransliterator {
+  __destroy_into_raw() {
+    const ptr = this.__wbg_ptr;
+    this.__wbg_ptr = 0;
+    WasmTransliteratorFinalization.unregister(this);
+    return ptr;
+  }
+  free() {
+    const ptr = this.__destroy_into_raw();
+    wasm.__wbg_wasmtransliterator_free(ptr, 0);
+  }
+  /**
+   * @param {string} text
+   * @returns {string}
+   */
+  from_latin(text) {
+    let deferred2_0;
+    let deferred2_1;
+    try {
+      const ptr0 = passStringToWasm0(text, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+      const len0 = WASM_VECTOR_LEN;
+      const ret = wasm.wasmtransliterator_from_latin(this.__wbg_ptr, ptr0, len0);
+      deferred2_0 = ret[0];
+      deferred2_1 = ret[1];
+      return getStringFromWasm0(ret[0], ret[1]);
+    } finally {
+      wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+    }
+  }
+  /**
+   * @param {any} lookup_map_val
+   * @param {any} char_map_val
+   */
+  constructor(lookup_map_val, char_map_val) {
+    const ret = wasm.wasmtransliterator_new(lookup_map_val, char_map_val);
+    if (ret[2]) {
+      throw takeFromExternrefTable0(ret[1]);
+    }
+    this.__wbg_ptr = ret[0];
+    WasmTransliteratorFinalization.register(this, this.__wbg_ptr, this);
+    return this;
+  }
+  /**
+   * @param {string} text
+   * @returns {string}
+   */
+  to_latin(text) {
+    let deferred2_0;
+    let deferred2_1;
+    try {
+      const ptr0 = passStringToWasm0(text, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+      const len0 = WASM_VECTOR_LEN;
+      const ret = wasm.wasmtransliterator_to_latin(this.__wbg_ptr, ptr0, len0);
+      deferred2_0 = ret[0];
+      deferred2_1 = ret[1];
+      return getStringFromWasm0(ret[0], ret[1]);
+    } finally {
+      wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+    }
+  }
+}
+exports.WasmTransliterator = WasmTransliterator;
+if (Symbol.dispose) WasmTransliterator.prototype[Symbol.dispose] = WasmTransliterator.prototype.free;
 function __wbg_get_imports() {
   const import0 = {
     __proto__: null,
@@ -64,6 +270,13 @@ function __wbg_get_imports() {
     __wbg_Number_9a4e0ecb0fa16705: function (arg0) {
       const ret = Number(arg0);
       return ret;
+    },
+    __wbg_String_8564e559799eccda: function (arg0, arg1) {
+      const ret = String(arg1);
+      const ptr1 = passStringToWasm0(ret, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+      const len1 = WASM_VECTOR_LEN;
+      getDataViewMemory0().setInt32(arg0 + 4 * 1, len1, true);
+      getDataViewMemory0().setInt32(arg0 + 4 * 0, ptr1, true);
     },
     __wbg___wbindgen_bigint_get_as_i64_d968e41184ae354f: function (arg0, arg1) {
       const v = arg1;
@@ -169,6 +382,10 @@ function __wbg_get_imports() {
       const ret = result;
       return ret;
     },
+    __wbg_isArray_0677c962b281d01a: function (arg0) {
+      const ret = Array.isArray(arg0);
+      return ret;
+    },
     __wbg_isSafeInteger_04f36e4056f1b851: function (arg0) {
       const ret = Number.isSafeInteger(arg0);
       return ret;
@@ -183,6 +400,10 @@ function __wbg_get_imports() {
     },
     __wbg_length_370319915dc99107: function (arg0) {
       const ret = arg0.length;
+      return ret;
+    },
+    __wbg_new_32b398fb48b6d94a: function () {
+      const ret = new Array();
       return ret;
     },
     __wbg_new_cd45aabdf6073e84: function (arg0) {
@@ -202,11 +423,19 @@ function __wbg_get_imports() {
     __wbg_prototypesetcall_4770620bbe4688a0: function (arg0, arg1, arg2) {
       Uint8Array.prototype.set.call(getArrayU8FromWasm0(arg0, arg1), arg2);
     },
+    __wbg_set_8a16b38e4805b298: function (arg0, arg1, arg2) {
+      arg0[arg1 >>> 0] = arg2;
+    },
     __wbg_value_a5d5488a9589444a: function (arg0) {
       const ret = arg0.value;
       return ret;
     },
-    __wbindgen_cast_0000000000000001: function (arg0) {
+    __wbindgen_cast_0000000000000001: function (arg0, arg1) {
+      // Cast intrinsic for `Ref(String) -> Externref`.
+      const ret = getStringFromWasm0(arg0, arg1);
+      return ret;
+    },
+    __wbindgen_cast_0000000000000002: function (arg0) {
       // Cast intrinsic for `U64 -> Externref`.
       const ret = BigInt.asUintN(64, arg0);
       return ret;
@@ -226,10 +455,26 @@ function __wbg_get_imports() {
     "./fidel_tools_core_native_bg.js": import0
   };
 }
+const WasmLexicalAnalyzerFinalization = typeof FinalizationRegistry === 'undefined' ? {
+  register: () => {},
+  unregister: () => {}
+} : new FinalizationRegistry(ptr => wasm.__wbg_wasmlexicalanalyzer_free(ptr, 1));
 const WasmNormalizerFinalization = typeof FinalizationRegistry === 'undefined' ? {
   register: () => {},
   unregister: () => {}
 } : new FinalizationRegistry(ptr => wasm.__wbg_wasmnormalizer_free(ptr, 1));
+const WasmSentenceTokenizerFinalization = typeof FinalizationRegistry === 'undefined' ? {
+  register: () => {},
+  unregister: () => {}
+} : new FinalizationRegistry(ptr => wasm.__wbg_wasmsentencetokenizer_free(ptr, 1));
+const WasmStemmerFinalization = typeof FinalizationRegistry === 'undefined' ? {
+  register: () => {},
+  unregister: () => {}
+} : new FinalizationRegistry(ptr => wasm.__wbg_wasmstemmer_free(ptr, 1));
+const WasmTransliteratorFinalization = typeof FinalizationRegistry === 'undefined' ? {
+  register: () => {},
+  unregister: () => {}
+} : new FinalizationRegistry(ptr => wasm.__wbg_wasmtransliterator_free(ptr, 1));
 function addToExternrefTable0(obj) {
   const idx = wasm.__externref_table_alloc();
   wasm.__wbindgen_externrefs.set(idx, obj);

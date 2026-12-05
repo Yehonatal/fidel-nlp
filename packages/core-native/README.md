@@ -14,16 +14,16 @@
 
 ## Overview
 
-`@fidel-tools/core-native` is the WebAssembly-compiled Rust core engine for the Fidel Tools Amharic NLP suite. It features an inlined base64 WASM binary, eliminating the need for external asset loading or complex bundler configuration. It works out of the box in Node.js (ESM and CommonJS), browsers, and modern bundlers.
+`@fidel-tools/core-native` is the WebAssembly-compiled Rust core engine for the Fidel Tools Amharic NLP suite. It features an inlined base64 WASM binary, eliminating external asset loading or complex bundler configuration, and powers both Node.js/browsers (`wasm-bindgen`) and Python (`PyO3`).
 
 ---
 
 ## Features
 
-- **Near-Native Performance**: Performs computationally heavy character maps and text transformations in optimized Rust.
+- **5 Native Rust NLP Engines**: `WasmNormalizer` (including `normalize_batch`), `WasmTransliterator`, `WasmSentenceTokenizer`, `WasmLexicalAnalyzer`, and `WasmStemmer`.
+- **Deterministic Canonical Lookup**: Uses `BTreeMap`-ordered reverse lookup in `Transliterator` for 1:1 parity with TypeScript and Python.
 - **Inlined WASM Binary**: Encodes the WASM binary directly in the JS bundle to bypass static asset hosting.
-- **Dual ESM and CommonJS Bundles**: Built with typescript declarations for both modern imports and legacy require syntax.
-- **Linguistic Normalization Core**: Low-level implementation of homophone mapping, labialized sequence expansion, and gemination collapsing.
+- **Dual ESM and CommonJS Bundles**: Built with TypeScript declarations for both modern imports and CommonJS `require`.
 
 ---
 
@@ -37,31 +37,33 @@ pnpm add @fidel-tools/core-native
 
 ## Quick Start
 
-Initialize the WebAssembly module once before instantiating normalizers.
+Initialize the WebAssembly module once before instantiating native classes.
 
 ### ES Modules / TypeScript
 
 ```typescript
-import { initNormalizer, WasmNormalizer } from '@fidel-tools/core-native';
+import { initCoreNative, WasmNormalizer, WasmStemmer } from '@fidel-tools/core-native';
 
-initNormalizer();
+initCoreNative();
 
 const normalizer = new WasmNormalizer(
   { "ሀ": "ሃ", "ሐ": "ሃ" },
   { "ሏ": "ሉዋ" },
-  2 // Gemination threshold
+  2
 );
 
-console.log(normalizer.normalize("ሐኪም በልቷልልል!")); 
-// "ሃኪም በልቷልል!"
+console.log(normalizer.normalize("ሐኪም በልቷልልል!"));
+// "ሃኪም በልቱዋልል!"
+console.log(normalizer.normalize_batch(["ሐኪም", "ሏ"]));
+// ["ሃኪም", "ሉዋ"]
 ```
 
 ### CommonJS (Node.js)
 
 ```javascript
-const { initNormalizer, WasmNormalizer } = require('@fidel-tools/core-native');
+const { initCoreNative, WasmNormalizer } = require('@fidel-tools/core-native');
 
-initNormalizer();
+initCoreNative();
 
 const normalizer = new WasmNormalizer({ "ሀ": "ሃ" }, { "ሏ": "ሉዋ" }, 2);
 console.log(normalizer.normalize("ሀሁሏ")); // "ሃሁሉዋ"
@@ -71,27 +73,19 @@ console.log(normalizer.normalize("ሀሁሏ")); // "ሃሁሉዋ"
 
 ## API Reference
 
-### `initNormalizer(): void`
-Loads and compiles the inlined WASM binary. Must be called once before creating instances of `WasmNormalizer`.
-
-### `WasmNormalizer`
-Rust-backed text normalization class.
-
-#### `constructor(charMap: Record<string, string>, labializedMap: Record<string, string>, geminationThreshold: number | null)`
-Creates a new normalizer instance.
-- `charMap`: Character substitution dictionary.
-- `labializedMap`: Labialized character expansion dictionary.
-- `geminationThreshold`: Maximum consecutive identical characters allowed. Exceeding characters are collapsed. Pass `null` or `0` to disable.
-
-#### `normalize(text: string): string`
-Normalizes the input text and returns the result.
+- `initCoreNative()` / `initNormalizer()`: Initializes the inlined WASM binary synchronously (safe to call multiple times).
+- `WasmNormalizer(charMap, labializedMap, geminationThreshold)`: `normalize(text)` and `normalize_batch(texts)`.
+- `WasmTransliterator(lookupMap, charMap?)`: `to_latin(text)` and `from_latin(text)`.
+- `WasmSentenceTokenizer(sentenceBoundaries, exceptionKeys)`: `tokenize(text)`.
+- `WasmLexicalAnalyzer(exceptions)`: `analyze(corpus)`.
+- `WasmStemmer(prefixes, suffixes, protectedWords, feligMap, charMap?)`: `stem(word)`.
 
 ---
 
 ## Performance
 
-- **WASM Engine**: ~93,000 ops/s (~10.75 μs latency) - 1.35x speedup compared to JavaScript baseline.
-- **JS Fallback**: ~69,000 ops/s (~14.50 μs latency) - Baseline.
+- **WASM Engine**: ~63,500 ops/s (~14.65 μs p50 on medium paragraphs) — **1.52x** speedup compared to JS baseline.
+- **JS Fallback**: ~41,900 ops/s (~18.89 μs p50).
 
 For detailed metrics, refer to the main [BENCHMARKS.md](https://github.com/Yehonatal/fidel-tools/blob/main/BENCHMARKS.md).
 

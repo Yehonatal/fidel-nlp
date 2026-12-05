@@ -1,6 +1,10 @@
+use crate::{
+    LexicalAnalyzer as CoreLexicalAnalyzer, Normalizer as CoreNormalizer,
+    SentenceTokenizer as CoreSentenceTokenizer, Stemmer as CoreStemmer,
+    Transliterator as CoreTransliterator,
+};
 use pyo3::prelude::*;
 use std::collections::HashMap;
-use crate::Normalizer as CoreNormalizer;
 
 #[pyclass]
 pub struct PyNormalizer {
@@ -37,10 +41,115 @@ impl PyNormalizer {
     pub fn normalize(&self, text: &str) -> String {
         self.inner.normalize(text)
     }
+
+    pub fn normalize_batch(&self, texts: Vec<String>) -> Vec<String> {
+        self.inner.normalize_batch(&texts)
+    }
+}
+
+#[pyclass]
+pub struct PyTransliterator {
+    inner: CoreTransliterator,
+}
+
+#[pymethods]
+impl PyTransliterator {
+    #[new]
+    #[pyo3(signature = (lookup_map, char_map=None))]
+    pub fn new(
+        lookup_map: HashMap<String, String>,
+        char_map: Option<HashMap<String, String>>,
+    ) -> Self {
+        PyTransliterator {
+            inner: CoreTransliterator::new(lookup_map, char_map),
+        }
+    }
+
+    pub fn to_latin(&self, text: &str) -> String {
+        self.inner.to_latin(text)
+    }
+
+    pub fn from_latin(&self, text: &str) -> String {
+        self.inner.from_latin(text)
+    }
+}
+
+#[pyclass]
+pub struct PySentenceTokenizer {
+    inner: CoreSentenceTokenizer,
+}
+
+#[pymethods]
+impl PySentenceTokenizer {
+    #[new]
+    pub fn new(sentence_boundaries: Vec<String>, exception_keys: Vec<String>) -> Self {
+        PySentenceTokenizer {
+            inner: CoreSentenceTokenizer::new(sentence_boundaries, exception_keys),
+        }
+    }
+
+    pub fn tokenize(&self, text: &str) -> Vec<String> {
+        self.inner.tokenize(text)
+    }
+}
+
+#[pyclass]
+pub struct PyLexicalAnalyzer {
+    inner: CoreLexicalAnalyzer,
+}
+
+#[pymethods]
+impl PyLexicalAnalyzer {
+    #[new]
+    pub fn new(exceptions: HashMap<String, Vec<String>>) -> Self {
+        PyLexicalAnalyzer {
+            inner: CoreLexicalAnalyzer::new(exceptions),
+        }
+    }
+
+    pub fn analyze(&self, corpus: &str) -> String {
+        self.inner.analyze(corpus)
+    }
+}
+
+#[pyclass]
+pub struct PyStemmer {
+    inner: CoreStemmer,
+}
+
+#[pymethods]
+impl PyStemmer {
+    #[new]
+    #[pyo3(signature = (prefixes, suffixes, protected_words, felig_map, char_map=None))]
+    pub fn new(
+        prefixes: Vec<String>,
+        suffixes: Vec<String>,
+        protected_words: Vec<String>,
+        felig_map: HashMap<String, String>,
+        char_map: Option<HashMap<String, String>>,
+    ) -> Self {
+        PyStemmer {
+            inner: CoreStemmer::new(
+                prefixes,
+                suffixes,
+                protected_words,
+                felig_map,
+                char_map,
+            ),
+        }
+    }
+
+    pub fn stem(&self, word: &str) -> String {
+        self.inner.stem(word)
+    }
 }
 
 #[pymodule]
 fn fidel_tools_core_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyNormalizer>()?;
+    m.add_class::<PyTransliterator>()?;
+    m.add_class::<PySentenceTokenizer>()?;
+    m.add_class::<PyLexicalAnalyzer>()?;
+    m.add_class::<PyStemmer>()?;
     Ok(())
 }

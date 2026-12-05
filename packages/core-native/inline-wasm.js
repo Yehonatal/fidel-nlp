@@ -17,7 +17,14 @@ if (!fs.existsSync(wasmPath)) {
 const wasmBuffer = fs.readFileSync(wasmPath);
 const wasmBase64 = wasmBuffer.toString("base64");
 
-const template = `import init, { initSync, WasmNormalizer } from './fidel_tools_core_native.js';
+const template = `import init, {
+  initSync,
+  WasmNormalizer,
+  WasmTransliterator,
+  WasmSentenceTokenizer,
+  WasmLexicalAnalyzer,
+  WasmStemmer,
+} from './fidel_tools_core_native.js';
 
 const wasmBase64 = "${wasmBase64}";
 
@@ -40,14 +47,24 @@ function getWasmBytes() {
 }
 
 let initialized = false;
-export function initNormalizer() {
+export function initCoreNative() {
   if (!initialized) {
     initSync({ module: getWasmBytes() });
     initialized = true;
   }
 }
 
-export { WasmNormalizer };
+export function initNormalizer() {
+  initCoreNative();
+}
+
+export {
+  WasmNormalizer,
+  WasmTransliterator,
+  WasmSentenceTokenizer,
+  WasmLexicalAnalyzer,
+  WasmStemmer,
+};
 `;
 
 // Write ESM version of inline loader
@@ -66,7 +83,7 @@ glueCode = glueCode.replace(
 fs.writeFileSync(jsGluePath, glueCode);
 
 // Replace import.meta.url to prevent SyntaxError in CommonJS environment
-let cjsGlueCode = glueCode.replace(/import\.meta\.url/g, "undefined");
+const cjsGlueCode = glueCode.replace(/import\.meta\.url/g, "undefined");
 
 const compiledGlue = babel.transformSync(cjsGlueCode, {
   plugins: ["@babel/plugin-transform-modules-commonjs"],
@@ -84,6 +101,7 @@ fs.writeFileSync(path.join(__dirname, "dist", "wasm_inline.cjs"), compiledInline
 
 // Write .d.ts declaration file
 const dtsTemplate = `export * from './fidel_tools_core_native.js';
+export function initCoreNative(): void;
 export function initNormalizer(): void;
 `;
 fs.writeFileSync(path.join(__dirname, "dist", "wasm_inline.d.ts"), dtsTemplate);
