@@ -314,6 +314,37 @@ export default function BenchmarksPage() {
           </div>
         </div>
 
+        {/* Benchmark Scope & Dataset Disclaimer */}
+        <div className="rounded-xl border border-amber-500/25 bg-amber-500/5 dark:bg-amber-500/10 p-4 sm:p-5 flex items-start gap-3.5">
+          <Info className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+          <div className="space-y-1 text-xs sm:text-[13px] leading-relaxed">
+            <h2 className="font-bold text-zinc-900 dark:text-white font-mono uppercase tracking-wider text-[11px]">
+              Benchmark Scope &amp; Dataset Disclaimer
+            </h2>
+            <p className="text-slate-600 dark:text-zinc-300 font-medium">
+              Accuracy metrics below are measured on{" "}
+              <strong className="text-zinc-900 dark:text-white">
+                small, curated internal test suites
+              </strong>{" "}
+              (such as 2,000 curated cases for stemming and sentence tokenization, and a 30-sentence
+              starter set for sentiment analysis) rather than large-scale, held-out real-world
+              Amharic corpora. Speed and latency numbers are single-machine microbenchmarks that vary
+              by hardware, runtime, and payload size. Treat these scores as regression baselines on
+              the path to <code className="font-mono font-bold">v1.0</code> — real-world corpora
+              and edge-case issues are welcome on{" "}
+              <a
+                href="https://github.com/Yehonatal/fidel-tools/issues"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-blue-600 dark:text-blue-400 font-bold hover:underline"
+              >
+                GitHub
+              </a>
+              .
+            </p>
+          </div>
+        </div>
+
         {/* Product Quality Targets & Gaps */}
         <QualityTargetsTable />
 
