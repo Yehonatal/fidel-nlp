@@ -31,7 +31,7 @@ export function validatePack(pack: any, options: ValidationOptions = {}): Valida
   if (!pack.meta || typeof pack.meta !== "object" || Array.isArray(pack.meta)) {
     errors.push("Missing or invalid meta block.");
   } else {
-    const { name, code, script, native_name, version, authors } = pack.meta;
+    const { name, code, script, native_name, unicode_ranges, version, authors } = pack.meta;
     if (typeof name !== "string" || !name) errors.push("meta.name must be a non-empty string.");
     if (typeof code !== "string" || !code) errors.push("meta.code must be a non-empty string.");
     if (typeof script !== "string" || !script) {
@@ -39,6 +39,24 @@ export function validatePack(pack: any, options: ValidationOptions = {}): Valida
     }
     if (native_name !== undefined && typeof native_name !== "string") {
       errors.push("meta.native_name must be a string.");
+    }
+    if (unicode_ranges !== undefined) {
+      if (!Array.isArray(unicode_ranges)) {
+        errors.push("meta.unicode_ranges must be an array of hex range strings.");
+      } else {
+        unicode_ranges.forEach((r: any, idx: number) => {
+          if (typeof r !== "string" || !/^[0-9a-fA-F]{1,6}(-[0-9a-fA-F]{1,6})?$/.test(r)) {
+            errors.push(`meta.unicode_ranges[${idx}] must be a valid hex range (e.g. '1200-137F').`);
+          } else {
+            const [sHex, eHex] = r.split("-");
+            const start = Number.parseInt(sHex, 16);
+            const end = Number.parseInt(eHex ?? sHex, 16);
+            if (start > end || end > 0x10ffff) {
+              errors.push(`meta.unicode_ranges[${idx}] has invalid range bounds '${r}'.`);
+            }
+          }
+        });
+      }
     }
     if (version !== undefined && typeof version !== "string") {
       errors.push("meta.version must be a string.");
@@ -176,7 +194,8 @@ export function validatePack(pack: any, options: ValidationOptions = {}): Valida
   if (!pack.stemmer || typeof pack.stemmer !== "object" || Array.isArray(pack.stemmer)) {
     errors.push("Missing or invalid stemmer block.");
   } else {
-    const { prefixes, suffixes, protected_words } = pack.stemmer;
+    const { prefixes, suffixes, protected_words, suffix_rewrites, extra_cv_suffixes } =
+      pack.stemmer;
 
     if (!Array.isArray(prefixes)) {
       errors.push("stemmer.prefixes must be an array of strings.");
@@ -197,6 +216,18 @@ export function validatePack(pack: any, options: ValidationOptions = {}): Valida
     } else {
       validateStringArray("stemmer.protected_words", protected_words, errors);
       detectDuplicates("stemmer.protected_words", protected_words, warnings);
+    }
+
+    if (suffix_rewrites !== undefined) {
+      if (!suffix_rewrites || typeof suffix_rewrites !== "object" || Array.isArray(suffix_rewrites)) {
+        errors.push("stemmer.suffix_rewrites must be an object.");
+      } else {
+        validateMapObject("stemmer.suffix_rewrites", suffix_rewrites, errors);
+      }
+    }
+
+    if (extra_cv_suffixes !== undefined) {
+      validateStringArray("stemmer.extra_cv_suffixes", extra_cv_suffixes, errors);
     }
   }
 

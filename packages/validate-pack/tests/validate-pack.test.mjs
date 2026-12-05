@@ -136,3 +136,16 @@ test("CLI supports --json, --strict, and --fix", () => {
 
   fs.rmSync(tmpDir, { recursive: true, force: true });
 });
+
+test("validates meta.unicode_ranges, stemmer.suffix_rewrites, and stemmer.extra_cv_suffixes", () => {
+  const pack = makeMinimalValidPack();
+  pack.meta.unicode_ranges = ["1200-137F", "2D80-2DDF"];
+  pack.stemmer.suffix_rewrites = { ዎ: "ኦ" };
+  pack.stemmer.extra_cv_suffixes = ["Wa"];
+  assert.equal(validatePack(pack).isValid, true);
+
+  pack.meta.unicode_ranges = ["137F-1200"];
+  const bad = validatePack(pack);
+  assert.equal(bad.isValid, false);
+  assert.ok(bad.errors.some((e) => e.includes("unicode_ranges")));
+});
