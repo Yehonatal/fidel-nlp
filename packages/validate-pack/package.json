@@ -1,6 +1,6 @@
 {
   "name": "@fidel-tools/validate-pack",
-  "version": "0.1.10",
+  "version": "0.2.0",
   "description": "Validation tool for Fidel Tools language packs",
   "type": "module",
   "main": "dist/index.js",
@@ -30,6 +30,7 @@
   },
   "scripts": {
     "build": "tsc",
+    "test": "node --test tests/*.test.mjs",
     "validate": "node dist/bin.js"
   },
   "dependencies": {},

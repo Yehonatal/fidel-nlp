@@ -14,16 +14,17 @@
 
 ## Overview
 
-`@fidel-tools/validate-pack` is a validation utility and CLI tool for Fidel Tools language packs. It performs static analysis checks to catch circular references, overlap errors, duplicate definitions, and schema schema mismatches that would cause runtime loops or errors in the main pipeline.
+`@fidel-tools/validate-pack` is a validation utility and CLI tool for Fidel Tools language packs. It performs static schema and semantic checks to catch missing required blocks, empty strings/keys, circular references, self-mappings, multi-hop normalization chains, overlaps, and duplicate definitions.
 
 ---
 
 ## Features
 
-- **Schema Check**: Validates language pack configuration against the `LanguagePack` schema definitions.
-- **Cycle Detection**: Resolves graph chains in `char_map` and `labialized_map` to flag circular references.
-- **Deduplication**: Identifies overlapping rules in stemmer prefixes, suffixes, and stopword arrays.
-- **Auto-Fix**: Auto-cleans array duplicates and configuration overlaps with a simple command flag.
+- **Full Schema Validation**: Enforces required `LanguagePack` blocks (`meta`, `stopwords`, `stemmer`, `transliteration`) and validates `numbers`, `sentiment`, `ner`, and `stopword_affixes`.
+- **Cycle, Self-Map & Chain Detection**: Flags cyclic loops, self-mappings (`a -> a`), and multi-hop chains (`a -> b -> c`) in `char_map`.
+- **Linguistic Lints (`--pedantic`)**: Reports transliteration collisions and un-normalized homophones in word lists as informational diagnostics (promoted to warnings under `--pedantic`).
+- **Immutable Auto-Fix (`--fix`)**: Non-mutating `fixPack()` removes empty strings, self-mappings, 2-hop chains, array duplicates, and `stopwords`/`protected_words` overlaps.
+- **CI-Friendly CLI**: Supports `--strict`, `--pedantic`, `--json`, `--fix`, `--help`, and multiple file paths.
 
 ---
 
@@ -43,19 +44,17 @@ pnpm add @fidel-tools/validate-pack
 
 ## CLI Usage
 
-### Run Validation
-
-Verify a language pack JSON file:
-
 ```bash
+# Validate one or more language packs
 validate-pack ./path/to/am.json
-```
 
-### Auto-Fix Pack
+# Fail on any warnings (CI mode)
+validate-pack --strict ./path/to/am.json
 
-Deduplicate arrays and fix rule conflicts inline:
+# Include pedantic linguistic diagnostics and output JSON
+validate-pack --pedantic --json ./path/to/am.json
 
-```bash
+# Auto-fix duplicates, self-mappings, chains, and overlaps
 validate-pack --fix ./path/to/am.json
 ```
 
@@ -68,11 +67,13 @@ import { validatePack, fixPack } from '@fidel-tools/validate-pack';
 import amPack from '@fidel-tools/lang-am';
 
 // Validate pack schema and logic
-const report = validatePack(amPack);
-console.log(report.isValid); // true
-console.log(report.errors);  // List of warning/error messages
+const report = validatePack(amPack, { pedantic: false });
+console.log(report.isValid);  // true
+console.log(report.errors);   // Fatal schema/cycle errors
+console.log(report.warnings); // Actionable warnings
+console.log(report.info);     // Informational linguistic notes
 
-// Fix pack programmatically
+// Fix pack programmatically (returns a deep clone without mutating input)
 const { fixedPack, fixedCount } = fixPack(amPack);
 ```
 
@@ -80,11 +81,11 @@ const { fixedPack, fixedCount } = fixPack(amPack);
 
 ## API Reference
 
-### `validatePack(pack: any): { isValid: boolean, errors: string[] }`
-Validates schema compliance, character cycles, overlapping protection constraints, and list duplicates.
+### `validatePack(pack: any, options?: { pedantic?: boolean }): ValidationResult`
+Returns `{ isValid, errors, warnings, info }`.
 
 ### `fixPack(pack: any): { fixedPack: any, fixedCount: number }`
-Resolves array duplicates, protects stemmer keys, and returns the updated pack.
+Clones `pack` via `structuredClone`, applies safe automatic fixes, and returns `{ fixedPack, fixedCount }`.
 
 ---
 
