@@ -4,9 +4,20 @@ from .lang_am import get_amharic_pack
 
 # Try to load the native extension
 try:
-    from .fidel_tools_core_native import PyNormalizer
+    from .fidel_tools_core_native import (
+        PyLexicalAnalyzer,
+        PyNormalizer,
+        PySentenceTokenizer,
+        PyStemmer,
+        PyTransliterator,
+    )
     _HAS_NATIVE = True
 except ImportError:
+    PyNormalizer = None
+    PyTransliterator = None
+    PySentenceTokenizer = None
+    PyLexicalAnalyzer = None
+    PyStemmer = None
     _HAS_NATIVE = False
 
 # Global caches for pack-derived lookups
@@ -14,7 +25,16 @@ _REVERSE_MAP_CACHE = {}
 _STOPWORD_REGEX_CACHE = {}
 _AFFIX_CACHE = {}
 _EXCEPTION_KEYS_CACHE = {}
+_WORD_TOKENIZER_CACHE = {}
+_NUMBER_CONVERTER_CACHE = {}
 _SENTENCE_DOT_PLACEHOLDER = "\uE000"
+_DEFAULT_STOPWORD_PREFIXES = ("የ", "በ", "ከ", "ለ", "ስለ", "የሚ", "የማ")
+_DEFAULT_STOPWORD_SUFFIXES = ("ም", "ን")
+_DEFAULT_ETHIOPIC_NUMERALS = {
+    "፩": 1, "፪": 2, "፫": 3, "፬": 4, "፭": 5, "፮": 6, "፯": 7, "፰": 8, "፱": 9,
+    "፲": 10, "፳": 20, "፴": 30, "፵": 40, "፶": 50, "፷": 60, "፸": 70, "፹": 80, "፺": 90,
+    "፻": 100, "፼": 10000,
+}
 
 def get_reverse_lookup(lookup_map: dict, char_map: dict | None = None) -> tuple[dict, int]:
     cache_key = (id(lookup_map), id(char_map) if char_map is not None else 0)
@@ -64,15 +84,14 @@ def normalize(text: str, pack: dict) -> str:
     """
     if not text:
         return ""
-    
+
     norm_config = pack.get("normalization")
     if not norm_config:
         return text
-        
-    # Apply char_map and labialized_map in a single pass over characters
+
     char_map = norm_config.get("char_map") or {}
     labialized_map = norm_config.get("labialized_map") or {}
-    
+
     if char_map or labialized_map:
         chars = list(text)
         for i, char in enumerate(chars):
@@ -82,13 +101,12 @@ def normalize(text: str, pack: dict) -> str:
                 char = labialized_map[char]
             chars[i] = char
         text = "".join(chars)
-        
-    # Collapse gemination
+
     threshold = norm_config.get("gemination_threshold")
     if threshold is not None and threshold > 0:
         pattern = re.compile(r"([^\s])\1{" + str(threshold) + r",}")
         text = pattern.sub(lambda m: m.group(1) * threshold, text)
-        
+
     return text
 
 def sentence_tokenize(text: str, pack: dict) -> list:
@@ -127,7 +145,6 @@ def sentence_tokenize(text: str, pack: dict) -> list:
         )
         prepared = re.sub(r"(\d)\.(\d)", rf"\1{_SENTENCE_DOT_PLACEHOLDER}\2", prepared)
 
-    # Escape boundaries for regex character class
     escaped = "".join(re.escape(b) for b in boundaries)
     parts = re.split(rf"[{escaped}]+", prepared)
 
@@ -141,6 +158,128 @@ def sentence_tokenize(text: str, pack: dict) -> list:
 
 def sentenceTokenize(text: str, pack: dict) -> list:
     return sentence_tokenize(text, pack)
+
+def word_tokenize(text: str, pack: dict) -> list:
+    """
+    Tokenizes Ethiopic/Amharic text into words, preserving abbreviations,
+    initialisms, and decimal numbers while splitting on spaces, hulet neteb, and punctuation.
+    """
+    if not text:
+        return []
+
+    pack_id = id(pack)
+    if pack_id not in _WORD_TOKENIZER_CACHE:
+        tok_cfg = pack.get("tokenization") or {}
+        exceptions = tok_cfg.get("exceptions") or {}
+        sorted_keys = sorted((k for k in exceptions.keys() if k), key=len, reverse=True)
+        boundaries = tok_cfg.get("sentence_boundaries")
+        if boundaries is None:
+            boundaries = ["።", "?", "!", "."]
+        punctuation = tok_cfg.get("punctuation")
+        if punctuation is None:
+            punctuation = ["፣", "፤", "፥", "፦", ",", "(", ")", "\"", "'", ";", ":"]
+        split_on_spaces = tok_cfg.get("split_on_spaces", True)
+
+        delims = {"፡", *boundaries, *punctuation}
+        escaped = "".join(re.escape(d) for d in delims if d)
+        space_cls = r"\s" if split_on_spaces else ""
+        split_regex = re.compile(rf"[{space_cls}{escaped}]+")
+        _WORD_TOKENIZER_CACHE[pack_id] = (sorted_keys, split_regex, "." in delims)
+
+    sorted_keys, split_regex, protects_dot = _WORD_TOKENIZER_CACHE[pack_id]
+    placeholders = []
+    prepared = text
+
+    def stash(val: str) -> str:
+        idx = len(placeholders)
+        placeholders.append(val)
+        return f"\uE100{idx}\uE101"
+
+    for abbr in sorted_keys:
+        if abbr in prepared:
+            prepared = prepared.replace(abbr, stash(abbr))
+
+    if protects_dot:
+        prepared = re.sub(
+            r"(^|\s)([\u1200-\u137F](?:\.[\u1200-\u137F])+\.?)(?=\s|[።?!]|$)",
+            lambda m: m.group(1) + stash(m.group(2)),
+            prepared,
+        )
+        prepared = re.sub(r"\d+\.\d+", lambda m: stash(m.group(0)), prepared)
+
+    tokens = []
+    for part in split_regex.split(prepared):
+        restored = re.sub(
+            r"\uE100(\d+)\uE101",
+            lambda m: placeholders[int(m.group(1))] if int(m.group(1)) < len(placeholders) else "",
+            part,
+        ).strip()
+        if restored:
+            tokens.append(restored)
+    return tokens
+
+def wordTokenize(text: str, pack: dict) -> list:
+    return word_tokenize(text, pack)
+
+def _get_number_converter(pack: dict | None):
+    if pack is None:
+        chars = "".join(re.escape(k) for k in _DEFAULT_ETHIOPIC_NUMERALS)
+        return _DEFAULT_ETHIOPIC_NUMERALS, re.compile(rf"[{chars}]+")
+    pack_id = id(pack)
+    if pack_id not in _NUMBER_CONVERTER_CACHE:
+        num_map = dict(_DEFAULT_ETHIOPIC_NUMERALS)
+        configured = (pack.get("numbers") or {}).get("ethiopic_to_arabic") or {}
+        for k, v in configured.items():
+            try:
+                parsed = int(v)
+                if parsed > 0:
+                    num_map[k] = parsed
+            except (TypeError, ValueError):
+                pass
+        chars = "".join(re.escape(k) for k in num_map)
+        _NUMBER_CONVERTER_CACHE[pack_id] = (num_map, re.compile(rf"[{chars}]+"))
+    return _NUMBER_CONVERTER_CACHE[pack_id]
+
+def ethiopic_to_arabic_number(token: str, pack: dict | None = None) -> int | None:
+    """
+    Parses a pure Ethiopic numeral sequence (e.g. '፲፱፻፹፯') into an Arabic integer.
+    """
+    if not token:
+        return None
+    num_map, _ = _get_number_converter(pack)
+    total = 0
+    section = 0
+    current = 0
+    for ch in token:
+        val = num_map.get(ch)
+        if val is None:
+            return None
+        if val == 10000:
+            mult = section + current
+            total += (1 if mult == 0 else mult) * 10000
+            section = 0
+            current = 0
+        elif val == 100:
+            section += (1 if current == 0 else current) * 100
+            current = 0
+        else:
+            current += val
+    return total + section + current
+
+def convert_numbers(text: str, pack: dict) -> str:
+    """
+    Converts all Ethiopic numeral sequences within text to Arabic decimal numbers.
+    """
+    if not text:
+        return ""
+    _, pattern = _get_number_converter(pack)
+    def _repl(m):
+        val = ethiopic_to_arabic_number(m.group(0), pack)
+        return str(val) if val is not None else m.group(0)
+    return pattern.sub(_repl, text)
+
+def convertNumbers(text: str, pack: dict) -> str:
+    return convert_numbers(text, pack)
 
 def _transliterate_to_latin(word: str, lookup_map: dict) -> str:
     parts = []
@@ -246,6 +385,28 @@ def _has_min_stem_length(cv: str, pack: dict) -> bool:
         return False
     return len(felig_transliterate(cv, "en", pack)) >= 2
 
+def _match_protected_word(candidate: str, protected_set: set, raw_prefixes: list) -> str | None:
+    if not protected_set or not candidate:
+        return None
+    if candidate in protected_set:
+        return candidate
+    for prefix in raw_prefixes:
+        if candidate.startswith(prefix):
+            stripped = candidate[len(prefix):]
+            if stripped in protected_set:
+                return stripped
+    return None
+
+def _match_protected_cv(cv: str, protected_set: set, raw_prefixes: list, pack: dict) -> str | None:
+    if not protected_set or not cv:
+        return None
+    direct = felig_transliterate(cv, "en", pack)
+    hit = _match_protected_word(direct, protected_set, raw_prefixes)
+    if hit:
+        return hit
+    restored = felig_transliterate(cv + "a", "en", pack)
+    return _match_protected_word(restored, protected_set, raw_prefixes)
+
 def stem(word: str, pack: dict) -> str:
     """
     Takes an Amharic word and returns the stem through affix-removal with longest match.
@@ -254,19 +415,17 @@ def stem(word: str, pack: dict) -> str:
         return ""
 
     stemmer_config = pack.get("stemmer") or {}
+    raw_prefixes = stemmer_config.get("prefixes") or []
     pfx_arr, sfx_arr, protected_set = _get_affixes(pack)
     norm_word = _normalize_homophones(word, pack)
 
-    if protected_set:
-        if word in protected_set:
-            return word
-        if norm_word in protected_set:
-            return norm_word
-        for prefix in stemmer_config.get("prefixes") or []:
-            if word.startswith(prefix):
-                stripped = word[len(prefix):]
-                if stripped in protected_set:
-                    return stripped
+    hit = _match_protected_word(word, protected_set, raw_prefixes)
+    if hit:
+        return hit
+    if norm_word != word:
+        hit = _match_protected_word(norm_word, protected_set, raw_prefixes)
+        if hit:
+            return hit
 
     cv_string = felig_transliterate(norm_word, "am", pack)
 
@@ -278,15 +437,9 @@ def stem(word: str, pack: dict) -> str:
                 cv_string = candidate
                 break
 
-    if protected_set:
-        after_suffix = felig_transliterate(cv_string, "en", pack)
-        if after_suffix in protected_set:
-            return after_suffix
-        for prefix in stemmer_config.get("prefixes") or []:
-            if after_suffix.startswith(prefix):
-                stripped = after_suffix[len(prefix):]
-                if stripped in protected_set:
-                    return stripped
+    hit = _match_protected_cv(cv_string, protected_set, raw_prefixes, pack)
+    if hit:
+        return hit
 
     # Remove prefixes (guarding minimum stem length)
     for pfx in pfx_arr:
@@ -296,10 +449,9 @@ def stem(word: str, pack: dict) -> str:
                 cv_string = candidate
                 break
 
-    if protected_set:
-        after_prefix = felig_transliterate(cv_string, "en", pack)
-        if after_prefix in protected_set:
-            return after_prefix
+    hit = _match_protected_cv(cv_string, protected_set, raw_prefixes, pack)
+    if hit:
+        return hit
 
     # Remove infixes
     if len(cv_string) >= 4 and re.search(r".+([^aeiou])[aeiou]\1[aeiou].?", cv_string, re.I):
@@ -326,9 +478,22 @@ def remove_stopwords(corpus: str, pack: dict) -> str:
         if not stopwords:
             _STOPWORD_REGEX_CACHE[pack_id] = None
         else:
+            affixes = pack.get("stopword_affixes") or {}
+            prefixes = sorted(
+                (p for p in (affixes.get("prefixes") if affixes.get("prefixes") is not None else _DEFAULT_STOPWORD_PREFIXES) if p),
+                key=len,
+                reverse=True,
+            )
+            suffixes = sorted(
+                (s for s in (affixes.get("suffixes") if affixes.get("suffixes") is not None else _DEFAULT_STOPWORD_SUFFIXES) if s),
+                key=len,
+                reverse=True,
+            )
             alternation = "|".join(re.escape(w) for w in stopwords)
+            pfx_grp = f"({'|'.join(re.escape(p) for p in prefixes)})?" if prefixes else "()"
+            sfx_grp = f"({'|'.join(re.escape(s) for s in suffixes)})?" if suffixes else "()"
             _STOPWORD_REGEX_CACHE[pack_id] = re.compile(
-                rf"(^|[^\u1200-\u137F])(የ|በ|ከ|ለ|ስለ|የሚ|የማ)?(?:{alternation})(ም|ን)?(?=[^\u1200-\u137F]|$)"
+                rf"(^|[^\u1200-\u137F]){pfx_grp}(?:{alternation}){sfx_grp}(?=[^\u1200-\u137F]|$)"
             )
 
     pattern = _STOPWORD_REGEX_CACHE[pack_id]
@@ -360,11 +525,8 @@ def lex_analyze(corpus: str, pack: dict) -> str:
             if key in corpus:
                 corpus = corpus.replace(key, " ".join(exceptions[key]))
 
-    # Replace punctuation (including Ethiopic punctuation)
     corpus = re.sub(r"[.\?\"',/#!$%\^&\*;:፡፣፤።፦፨{}=\-_`~()]", " ", corpus)
-    # Replace numbers
     corpus = re.sub(r"[.፩፪፫፬፭፮፯፰፱፲፳፴፵፶፷፸፹፺፻፼0-9]", " ", corpus)
-    # Collapse multiple spaces
     corpus = re.sub(r"\s{2,}", " ", corpus)
 
     return corpus
@@ -382,29 +544,23 @@ def index_documents(docs: list, pack: dict) -> dict:
         "words": {}
     }
 
+    postings = {}
     for doc in docs:
         doc_id = doc["id"]
         content = doc["content"]
         index_data["corpus_word_count"][doc_id] = len(content.split())
 
-        # Preprocess
-        unstemmed = remove_stopwords(lex_analyze(content, pack), pack).split()
+        normalized = normalize(content, pack)
+        unstemmed = remove_stopwords(lex_analyze(normalized, pack), pack).split()
         stemmed = [stem(w, pack) for w in unstemmed]
         result = [w for w in stemmed if w and len(w) > 1]
 
-        # Index
         for word in result:
-            if word in index_data["words"]:
-                word_flag = 0
-                for path_obj in index_data["words"][word]:
-                    if doc_id in path_obj:
-                        path_obj[doc_id] += 1
-                        word_flag = 1
-                        break
-                if word_flag == 0:
-                    index_data["words"][word].append({doc_id: 1})
-            else:
-                index_data["words"][word] = [{doc_id: 1}]
+            doc_freqs = postings.setdefault(word, {})
+            doc_freqs[doc_id] = doc_freqs.get(doc_id, 0) + 1
+
+    for word, doc_freqs in postings.items():
+        index_data["words"][word] = [{doc_id: count} for doc_id, count in doc_freqs.items()]
 
     return index_data
 
@@ -421,17 +577,13 @@ def index_query(query: str, pack: dict) -> dict:
         "words": {}
     }
 
-    # Preprocess
-    unstemmed = remove_stopwords(lex_analyze(query, pack), pack).split()
+    normalized = normalize(query, pack)
+    unstemmed = remove_stopwords(lex_analyze(normalized, pack), pack).split()
     stemmed = [stem(w, pack) for w in unstemmed]
     result = [w for w in stemmed if w and len(w) > 1]
 
-    # Index
     for word in result:
-        if word in index_data["words"]:
-            index_data["words"][word] += 1
-        else:
-            index_data["words"][word] = 1
+        index_data["words"][word] = index_data["words"].get(word, 0) + 1
 
     return index_data
 
@@ -446,27 +598,25 @@ def weigh_terms(index: dict, type_of_index: str) -> dict:
 
     if type_of_index == "doc":
         corpus_size = index.get("corpus_size", 0)
+        if not corpus_size or corpus_size <= 0:
+            return weighted_terms
         corpus_word_count = index.get("corpus_word_count", {})
         words = index.get("words", {})
 
         for word, doc_list in words.items():
-            if doc_list:
-                idf = math.log2(corpus_size / len(doc_list))
-            else:
-                idf = 0.0
+            if not doc_list:
+                continue
+            idf = math.log2(corpus_size / len(doc_list))
 
+            entries = []
             for path_obj in doc_list:
                 file = list(path_obj.keys())[0]
                 freq = list(path_obj.values())[0]
 
                 word_count = corpus_word_count.get(file, 0)
                 tf = (freq / word_count) if word_count > 0 else 0.0
-                tf_idf = idf * tf
-
-                if word in weighted_terms:
-                    weighted_terms[word].append({file: tf_idf})
-                else:
-                    weighted_terms[word] = [{file: tf_idf}]
+                entries.append({file: idf * tf})
+            weighted_terms[word] = entries
 
     elif type_of_index == "query":
         corpus_word_count = index.get("corpus_word_count", 0)
@@ -474,8 +624,7 @@ def weigh_terms(index: dict, type_of_index: str) -> dict:
 
         for word, freq in words.items():
             tf = (freq / corpus_word_count) if corpus_word_count > 0 else 0.0
-            tf_idf = 1.0 * tf
-            weighted_terms[word] = tf_idf
+            weighted_terms[word] = 1.0 * tf
 
     return weighted_terms
 
@@ -488,16 +637,79 @@ class Pipeline:
     def __init__(self, pack: dict):
         self.pack = pack
         self.wasm_normalizer = None
-        if _HAS_NATIVE and pack.get("normalization"):
+        self._native_felig = None
+        self._native_sera = None
+        self._native_sentence_tokenizer = None
+        self._native_lexical_analyzer = None
+        self._native_stemmer = None
+
+        if not _HAS_NATIVE:
+            return
+
+        norm_cfg = pack.get("normalization") or {}
+        char_map = norm_cfg.get("char_map") or {}
+
+        if pack.get("normalization") and PyNormalizer is not None:
             try:
-                norm_config = pack["normalization"]
                 self.wasm_normalizer = PyNormalizer(
-                    norm_config.get("char_map") or {},
-                    norm_config.get("labialized_map") or {},
-                    norm_config.get("gemination_threshold")
+                    char_map,
+                    norm_cfg.get("labialized_map") or {},
+                    norm_cfg.get("gemination_threshold"),
                 )
             except Exception:
                 self.wasm_normalizer = None
+
+        trans_cfg = pack.get("transliteration") or {}
+        if PyTransliterator is not None:
+            try:
+                felig_map = (trans_cfg.get("felig") or {}).get("map")
+                if felig_map:
+                    self._native_felig = PyTransliterator(felig_map, char_map or None)
+                sera_map = (trans_cfg.get("sera") or {}).get("map")
+                if sera_map:
+                    self._native_sera = PyTransliterator(sera_map, char_map or None)
+            except Exception:
+                self._native_felig = None
+                self._native_sera = None
+
+        tok_cfg = pack.get("tokenization") or {}
+        if PySentenceTokenizer is not None:
+            try:
+                boundaries = tok_cfg.get("sentence_boundaries")
+                if boundaries is None:
+                    boundaries = ["።", "?", "!", "."]
+                exception_keys = list((tok_cfg.get("exceptions") or {}).keys())
+                self._native_sentence_tokenizer = PySentenceTokenizer(boundaries, exception_keys)
+            except Exception:
+                self._native_sentence_tokenizer = None
+
+        if PyLexicalAnalyzer is not None:
+            try:
+                self._native_lexical_analyzer = PyLexicalAnalyzer(tok_cfg.get("exceptions") or {})
+            except Exception:
+                self._native_lexical_analyzer = None
+
+        stem_cfg = pack.get("stemmer") or {}
+        felig_map = (trans_cfg.get("felig") or {}).get("map")
+        if stem_cfg and felig_map and PyStemmer is not None:
+            try:
+                self._native_stemmer = PyStemmer(
+                    stem_cfg.get("prefixes") or [],
+                    stem_cfg.get("suffixes") or [],
+                    stem_cfg.get("protected_words") or [],
+                    felig_map,
+                    char_map or None,
+                )
+            except Exception:
+                self._native_stemmer = None
+
+    @property
+    def is_native_enabled(self) -> bool:
+        return _HAS_NATIVE and self.wasm_normalizer is not None
+
+    @property
+    def isNativeEnabled(self) -> bool:
+        return self.is_native_enabled
 
     @property
     def stopwords(self) -> list:
@@ -514,23 +726,106 @@ class Pipeline:
                 pass
         return normalize(text, self.pack)
 
+    def normalizeBatch(self, texts: list[str]) -> list[str]:
+        if not texts:
+            return []
+        if self.wasm_normalizer:
+            try:
+                return self.wasm_normalizer.normalize_batch(texts)
+            except Exception:
+                pass
+        return [normalize(t, self.pack) for t in texts]
+
     def sentenceTokenize(self, text: str) -> list:
+        if not text:
+            return []
+        if self._native_sentence_tokenizer:
+            try:
+                return self._native_sentence_tokenizer.tokenize(text)
+            except Exception:
+                pass
         return sentence_tokenize(text, self.pack)
 
+    def wordTokenize(self, text: str) -> list:
+        return word_tokenize(text, self.pack)
+
+    def convertNumbers(self, text: str) -> str:
+        return convert_numbers(text, self.pack)
+
     def stem(self, word: str) -> str:
+        if not word:
+            return ""
+        if self._native_stemmer:
+            try:
+                return self._native_stemmer.stem(word)
+            except Exception:
+                pass
         return stem(word, self.pack)
 
     def removeStopwords(self, corpus: str) -> str:
         return remove_stopwords(corpus, self.pack)
 
     def lexAnalyze(self, corpus: str) -> str:
+        if not corpus:
+            return ""
+        if self._native_lexical_analyzer:
+            try:
+                return self._native_lexical_analyzer.analyze(corpus)
+            except Exception:
+                pass
         return lex_analyze(corpus, self.pack)
 
     def feligTransliterate(self, word: str, lang: str) -> str:
+        if not word:
+            return ""
+        if self._native_felig:
+            try:
+                return self._native_felig.to_latin(word) if lang == "am" else self._native_felig.from_latin(word)
+            except Exception:
+                pass
         return felig_transliterate(word, lang, self.pack)
 
     def seraTransliterate(self, word: str, lang: str) -> str:
+        if not word:
+            return ""
+        if self._native_sera:
+            try:
+                return self._native_sera.to_latin(word) if lang == "am" else self._native_sera.from_latin(word)
+            except Exception:
+                pass
         return sera_transliterate(word, lang, self.pack)
+
+    def process(
+        self,
+        text: str,
+        *,
+        normalize: bool = True,
+        convert_numbers: bool = False,
+        remove_stopwords: bool = True,
+        stem_words: bool = True,
+    ) -> dict:
+        if not text:
+            return {
+                "original": "",
+                "normalized": "",
+                "tokens": [],
+                "filtered_tokens": [],
+                "stems": [],
+            }
+        working = self.normalize(text) if normalize else text
+        if convert_numbers:
+            working = self.convertNumbers(working)
+        tokens = self.wordTokenize(working)
+        filtered_text = self.removeStopwords(working) if remove_stopwords else working
+        filtered_tokens = self.wordTokenize(filtered_text)
+        stems = [self.stem(t) for t in filtered_tokens] if stem_words else list(filtered_tokens)
+        return {
+            "original": text,
+            "normalized": working,
+            "tokens": tokens,
+            "filtered_tokens": filtered_tokens,
+            "stems": stems,
+        }
 
     def indexDocuments(self, docs: list) -> dict:
         return index_documents(docs, self.pack)
@@ -542,8 +837,17 @@ class Pipeline:
         return weigh_terms(index, type_of_index)
 
     # Pythonic/SnakeCase API
+    def normalize_batch(self, texts: list[str]) -> list[str]:
+        return self.normalizeBatch(texts)
+
     def sentence_tokenize(self, text: str) -> list:
         return self.sentenceTokenize(text)
+
+    def word_tokenize(self, text: str) -> list:
+        return self.wordTokenize(text)
+
+    def convert_numbers(self, text: str) -> str:
+        return self.convertNumbers(text)
 
     def remove_stopwords(self, corpus: str) -> str:
         return self.removeStopwords(corpus)

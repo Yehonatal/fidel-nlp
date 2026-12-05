@@ -1,5 +1,21 @@
 import pytest
-from fidel_tools import Pipeline, get_amharic_pack, normalize, sentence_tokenize, stem, remove_stopwords, lex_analyze, felig_transliterate, sera_transliterate, index_documents, index_query, weigh_terms
+from fidel_tools import (
+    Pipeline,
+    convert_numbers,
+    ethiopic_to_arabic_number,
+    felig_transliterate,
+    get_amharic_pack,
+    index_documents,
+    index_query,
+    lex_analyze,
+    normalize,
+    remove_stopwords,
+    sentence_tokenize,
+    sera_transliterate,
+    stem,
+    weigh_terms,
+    word_tokenize,
+)
 
 @pytest.fixture
 def am_pack():
@@ -9,10 +25,10 @@ def am_pack():
 def pipeline(am_pack):
     return Pipeline(am_pack)
 
-def test_has_native():
+def test_has_native(pipeline):
     from fidel_tools import _HAS_NATIVE
-    # Just print whether native Rust code is available
-    print(f"Native extension loaded: {_HAS_NATIVE}")
+    assert isinstance(_HAS_NATIVE, bool)
+    assert pipeline.is_native_enabled == _HAS_NATIVE
 
 def test_normalization_char_map(am_pack, pipeline):
     input_text = "ሐኪም ኀይሉ"
@@ -32,43 +48,70 @@ def test_normalization_gemination(am_pack, pipeline):
     assert normalize(input_text, am_pack) == expected
     assert pipeline.normalize(input_text) == expected
 
+def test_normalize_batch(am_pack, pipeline):
+    batch = ["ሐኪም ኀይሉ", "በልቷል", "", "እባክህህህህ"]
+    assert pipeline.normalize_batch(batch) == [normalize(t, am_pack) for t in batch]
+    assert pipeline.normalize_batch([]) == []
+
 def test_sentence_tokenization(am_pack, pipeline):
     input_text = "ይህ የመጀመሪያው ዓረፍተ ነገር ነው። ሁለተኛው ደግሞ ይከተላል፡ ሦስተኛውም አለ!"
     expected = [
         "ይህ የመጀመሪያው ዓረፍተ ነገር ነው",
-        "ሁለተኛው ደግሞ ይከተላል፡ ሦስተኛውም አለ"
+        "ሁለተኛው ደግሞ ይከተላል፡ ሦስተኛውም አለ",
     ]
     assert sentence_tokenize(input_text, am_pack) == expected
     assert pipeline.sentence_tokenize(input_text) == expected
     assert pipeline.sentenceTokenize(input_text) == expected
 
     abbr_text = "በ 2015 ዓ.ም ዋጋው 3.14 ነበር። አ.አ. ትልቅ ከተማ ናት።"
-    assert sentence_tokenize(abbr_text, am_pack) == [
+    expected_abbr = [
         "በ 2015 ዓ.ም ዋጋው 3.14 ነበር",
-        "አ.አ. ትልቅ ከተማ ናት"
+        "አ.አ. ትልቅ ከተማ ናት",
     ]
+    assert sentence_tokenize(abbr_text, am_pack) == expected_abbr
+    assert pipeline.sentence_tokenize(abbr_text) == expected_abbr
 
-def test_stemming(am_pack, pipeline):
-    # Test cases for stemmer
-    assert stem("ልጆቻቸውን", am_pack) == "ልጅ"
-    assert pipeline.stem("ልጆቻቸውን") == "ልጅ"
-    assert pipeline.stem("በበላኝ") == "በላ"
+def test_word_tokenization(am_pack, pipeline):
+    text = "በ2016 ዓ.ም. ት/ቤት፡ ወ/ሮ አበበች 3.14 አመጡ።"
+    expected = ["በ2016", "ዓ.ም.", "ት/ቤት", "ወ/ሮ", "አበበች", "3.14", "አመጡ"]
+    assert word_tokenize(text, am_pack) == expected
+    assert pipeline.word_tokenize(text) == expected
+
+def test_number_conversion(am_pack, pipeline):
+    assert ethiopic_to_arabic_number("፲፱፻፹፯", am_pack) == 1987
+    assert ethiopic_to_arabic_number("፪፼", am_pack) == 20000
+    assert ethiopic_to_arabic_number("ሰላም", am_pack) is None
+    text = "በ፲፱፻፹፯ ዓ.ም. ፳፫ ሰዎች እና ፪፼ ብር።"
+    expected = "በ1987 ዓ.ም. 23 ሰዎች እና 20000 ብር።"
+    assert convert_numbers(text, am_pack) == expected
+    assert pipeline.convert_numbers(text) == expected
+
+def test_stemming_and_native_parity(am_pack, pipeline):
+    for word, expected in [
+        ("ልጆቻቸውን", "ልጅ"),
+        ("በበላኝ", "በላ"),
+        ("በአፍሪካችን", "አፍሪካ"),
+        ("ከኢትዮጵያችን", "ኢትዮጵያ"),
+        ("ኢትዮጵያቸው", "ኢትዮጵያ"),
+    ]:
+        assert stem(word, am_pack) == expected
+        assert pipeline.stem(word) == expected
 
 def test_transliteration_round_trip(am_pack, pipeline):
     assert felig_transliterate("ወንበር", "am", am_pack) == "wenber"
     assert felig_transliterate("wenber", "en", am_pack) == "ወንበር"
     assert pipeline.feligTransliterate("ልጆቻቸውን", "am") == "ljocacewn"
     assert pipeline.feligTransliterate("ljocacewn", "en") == "ልጆቻቸውን"
+    assert pipeline.sera_transliterate("ወንበር", "am") == sera_transliterate("ወንበር", "am", am_pack)
 
 def test_stopwords_removal(am_pack, pipeline):
     res = remove_stopwords("ይህ ሞባይል እና ኮምፒዩተር", am_pack)
     assert "እና" not in res
     assert "ይህ" not in res
     assert "ኮምፒዩተር" in res
-    
+
     res_pipeline = pipeline.removeStopwords("ይህ ሞባይል እና ኮምፒዩተር")
     assert "እና" not in res_pipeline
-
 
 def test_lex_analyze(am_pack, pipeline):
     input_text = "ሰላም ፣ እንዴት ነህ 123?"
@@ -76,22 +119,26 @@ def test_lex_analyze(am_pack, pipeline):
     assert "123" not in res
     assert "፣" not in res
     assert res.strip() == "ሰላም እንዴት ነህ"
+    assert res == lex_analyze(input_text, am_pack)
 
-def test_indexing_and_weighting(am_pack, pipeline):
+def test_process_and_indexing(am_pack, pipeline):
+    res = pipeline.process("ሐኪም ኀይሉ እና ፳፫ ልጆቻቸውን", convert_numbers=True)
+    assert res["normalized"] == "ሃኪም ሃይሉ እና 23 ልጆቻቸውን"
+    assert "ልጅ" in res["stems"]
+
     docs = [
-        {"id": "doc1", "content": "አረንጓዴ ልማት ለሁሉም"},
-        {"id": "doc2", "content": "ልማት እና እድገት በጋራ"}
+        {"id": "doc1", "content": "ሐኪም ኀይሉ መጽሐፍ"},
+        {"id": "doc2", "content": "ሃኪም መጽሃፍ በጋራ"},
     ]
     doc_index = pipeline.indexDocuments(docs)
     assert doc_index["corpus_size"] == 2
-    assert "doc1" in doc_index["corpus_word_count"]
-    
+    assert "መጽሃፍ" in doc_index["words"]
+    assert len(doc_index["words"]["ሃኪ"]) == 2
+
     weights = pipeline.weighTerms(doc_index, "doc")
     assert isinstance(weights, dict)
 
 def test_spacy_tokenizer_wrapper(pipeline):
-    # Test that we can instantiate the spacy tokenizer if spacy is available,
-    # or skip if it's not installed.
     try:
         import spacy
         from fidel_tools.spacy_tokenizer import get_spacy_tokenizer
