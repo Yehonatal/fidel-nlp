@@ -1,6 +1,6 @@
 import dns from "node:dns";
 import net from "node:net";
-import { neon, neonConfig } from "@neondatabase/serverless";
+import { neon, neonConfig, type NeonQueryFunction } from "@neondatabase/serverless";
 import { drizzle } from "drizzle-orm/neon-http";
 import * as schema from "./schema";
 
@@ -48,5 +48,39 @@ neonConfig.fetchFunction = async (input: RequestInfo | URL, init?: RequestInit) 
   throw lastError;
 };
 
-const sql = neon(process.env.DATABASE_URL!);
-export const db = drizzle({ client: sql, schema });
+let _sql: NeonQueryFunction<false, false> | undefined;
+
+function getSql(): NeonQueryFunction<false, false> {
+  if (!_sql) {
+    const url = process.env.DATABASE_URL;
+    if (!url) {
+      throw new Error(
+        "No database connection string was provided to `neon()`. Perhaps an environment variable has not been set?",
+      );
+    }
+    _sql = neon(url);
+  }
+  return _sql;
+}
+
+const lazySql = Object.assign(
+  (...args: Parameters<NeonQueryFunction<false, false>>) => getSql()(...args),
+  {
+    query: (queryText: string, params?: unknown[], options?: unknown) => {
+      const sql = getSql() as NeonQueryFunction<false, false> & {
+        query?: (q: string, p?: unknown[], o?: unknown) => unknown;
+      };
+      return sql.query
+        ? sql.query(queryText, params, options)
+        : (sql as unknown as (q: string, p?: unknown[], o?: unknown) => unknown)(
+            queryText,
+            params,
+            options,
+          );
+    },
+    transaction: (...args: Parameters<NeonQueryFunction<false, false>["transaction"]>) =>
+      getSql().transaction(...args),
+  },
+) as unknown as NeonQueryFunction<false, false>;
+
+export const db = drizzle({ client: lazySql, schema });
