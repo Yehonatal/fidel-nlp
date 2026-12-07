@@ -10,6 +10,8 @@ export default function MarketingFooter() {
         <div className="flex items-center gap-4">
           <span>&copy; {new Date().getFullYear()} Fidel Tools</span>
           <span>&bull;</span>
+          <span>Fidel NLP</span>
+          <span>&bull;</span>
           <span>MIT License</span>
           <span>&bull;</span>
           <a

@@ -64,7 +64,7 @@ export default function ResetPasswordPage({
         <Link href="/" className="inline-flex items-center gap-2 relative z-10">
           <span className="font-loga text-4xl font-light text-white select-none">ፊደል</span>
           <span className="text-xs font-bold tracking-wider text-zinc-500 uppercase mt-2 font-mono">
-            Console
+            NLP Console
           </span>
         </Link>
 
@@ -99,7 +99,7 @@ export default function ResetPasswordPage({
                 ፊደል
               </span>
               <span className="text-xs font-bold tracking-wider text-slate-400 dark:text-zinc-500 uppercase mt-2 font-mono">
-                Console
+                NLP Console
               </span>
             </Link>
           </div>

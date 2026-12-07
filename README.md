@@ -1,10 +1,10 @@
 <p align="center">
-  <img height="150" src="./Fidel.png" alt="Fidel Tools logo" />
+  <img height="150" src="./Fidel.png" alt="Fidel NLP logo" />
 </p>
 
 
 <p align="center">
-  The most comprehensive, schema-driven NLP pre-processing framework for Amharic.
+  The most comprehensive, schema-driven NLP pre-processing framework for Amharic — built by Fidel Tools.
 </p>
 
 <p align="center">
@@ -23,17 +23,17 @@
 
 ---
 
-## What is Fidel Tools?
+## What is Fidel NLP?
 
-Fidel Tools is a modular, schema-driven pre-processing and Natural Language Processing (NLP) toolkit designed specifically for Amharic and other Ethiopic script text. It provides high-performance components out of the box including character normalization, sentence boundary tokenization, prefix-aware stopword removal, light stemming, and bidirectional transliteration.
+Fidel NLP (by Fidel Tools) is a modular, schema-driven pre-processing and Natural Language Processing (NLP) toolkit designed specifically for Amharic and other Ethiopic script text. It provides high-performance components out of the box including character normalization, sentence boundary tokenization, prefix-aware stopword removal, light stemming, and bidirectional transliteration.
 
-Natural Language Processing in the Ethiopic ecosystem is a half-solved problem. Most implementations require hardcoded, unconfigurable logic and suffer from low accuracy. We believe developers deserve a production-grade, highly customizable solution hence, **Fidel Tools**.
+Natural Language Processing in the Ethiopic ecosystem is a half-solved problem. Most implementations require hardcoded, unconfigurable logic and suffer from low accuracy. We believe developers deserve a production-grade, highly customizable solution hence, **Fidel NLP**.
 
 ---
 
 ## Packages
 
-Fidel Tools is managed as a monorepo workspace. Check the individual package directories and their respective changelogs:
+Fidel NLP is managed as a monorepo workspace. Check the individual package directories and their respective changelogs:
 
 | Package | Description | Version | Changelog |
 | :--- | :--- | :--- | :--- |
@@ -107,7 +107,7 @@ print(stem)  # "ልጅ"
 
 ## Performance & Benchmarks
 
-Fidel Tools prioritizes execution speed and scalability. We measure throughput and latencies across three different target environments: pure JavaScript, compiled WebAssembly (Rust), and native Python bindings (via PyO3).
+Fidel NLP prioritizes execution speed and scalability. We measure throughput and latencies across three different target environments: pure JavaScript, compiled WebAssembly (Rust), and native Python bindings (via PyO3).
 
 ### Processing Throughput (ops/sec)
 
@@ -132,7 +132,7 @@ The built-in rate limiter (`apps/api/src/middleware/rateLimiter.ts`) stores requ
 
 ## Contribution
 
-Fidel Tools is free and open-source software licensed under the [MIT License](LICENSE). You can support the project by:
+Fidel NLP is free and open-source software licensed under the [MIT License](LICENSE). You can support the project by:
 
 - Contributing features, fixes, or new language packs. Read our [Contributing Guide](CONTRIBUTING.md).
 - Opening [issues](https://github.com/Yehonatal/fidel-tools/issues) or submitting feature requests.

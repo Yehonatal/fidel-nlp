@@ -4,9 +4,9 @@ import PageLoader from "@/components/PageLoader";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Fidel Tools — Developer Dashboard",
+  title: "Fidel NLP — Ethiopic NLP Toolkit & Console",
   description:
-    "API key telemetry, usage logs, and developer infrastructure for the premier Amharic NLP toolkit.",
+    "Schema-driven Amharic & Ethiopic NLP engine, API keys, and developer console by Fidel Tools.",
   icons: {
     icon: "/favicon.ico",
   },

@@ -71,7 +71,7 @@ export default function UnderConstructionOverlay({
             <span>Back to Home</span>
           </Link>
           <a
-            href="mailto:support@fidel.tools?subject=Early Access Request - Fidel Tools"
+            href="mailto:support@fidel.tools?subject=Early Access Request - Fidel NLP"
             className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 rounded-lg text-xs font-bold text-center border border-transparent bg-slate-900 hover:bg-black dark:bg-white dark:hover:bg-zinc-100 text-white dark:text-black shadow-sm transition-all cursor-pointer"
           >
             <span>Request Early Access</span>

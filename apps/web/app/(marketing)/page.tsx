@@ -96,7 +96,7 @@ export default function HomePage() {
         <div className="lg:w-[50%] space-y-6" data-aos="fade-right">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-slate-200 bg-slate-100 dark:border-zinc-800 dark:bg-zinc-900/50 text-[10px] font-bold font-mono tracking-wider text-slate-800 dark:text-zinc-400 uppercase">
             <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse"></span>
-            Introducing Fidel Tools Console v0.3.0
+            Introducing Fidel NLP Console v0.3.0
           </div>
           <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-[1.05] font-sans">
             The most comprehensive Ethiopic NLP toolkit
@@ -308,7 +308,7 @@ export default function HomePage() {
             </h2>
             <p className="text-xs font-semibold text-slate-500 dark:text-zinc-500 leading-relaxed font-sans">
               Traditional NLP libraries are English-centric and fail when applied to Ge'ez-based
-              scripts. Fidel Tools introduces a script-first, modular approach designed for maximum
+              scripts. Fidel NLP introduces a script-first, modular approach designed for maximum
               accuracy and zero overhead.
             </p>
             <div className="p-4 border border-slate-200 dark:border-zinc-900 bg-slate-50/50 dark:bg-zinc-900/10 rounded-xl space-y-2 shadow-sm">
@@ -340,7 +340,7 @@ export default function HomePage() {
               </h3>
               <p className="text-[11px] text-slate-600 dark:text-zinc-400 leading-relaxed font-semibold font-sans">
                 In legacy systems, supporting a new regional language requires writing complex
-                Python parsing classes. In Fidel Tools, it's just a JSON configuration file.
+                Python parsing classes. In Fidel NLP, it's just a JSON configuration file.
                 Linguists define language specifications without coding, opening up rapid support
                 for Tigrinya, Oromo, and Ge'ez.
               </p>
@@ -354,7 +354,7 @@ export default function HomePage() {
                 Normalization-First Pipeline
               </h3>
               <p className="text-[11px] text-slate-600 dark:text-zinc-400 leading-relaxed font-semibold font-sans">
-                Orthographic ambiguity is the silent killer of Ethiopic text analysis. Fidel Tools
+                Orthographic ambiguity is the silent killer of Ethiopic text analysis. Fidel NLP
                 collapses spelling variations (e.g.{" "}
                 <code className="font-mono bg-slate-100 dark:bg-zinc-900 px-1 py-0.5 rounded text-[10px]">
                   ሀ/ሐ/ኀ

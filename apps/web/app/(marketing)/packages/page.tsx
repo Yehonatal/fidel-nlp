@@ -148,7 +148,7 @@ const activeUser = await db.query.users.findFirst({
             Modular SDKs &amp; Tooling
           </h1>
           <p className="text-xs sm:text-sm font-semibold text-slate-600 dark:text-zinc-400 leading-relaxed max-w-sm">
-            Fidel Tools is built as a series of modular packages. Install what you need locally,
+            Fidel NLP is built as a series of modular packages. Install what you need locally,
             validate custom configurations, or query managed cloud telemetry.
           </p>
         </div>

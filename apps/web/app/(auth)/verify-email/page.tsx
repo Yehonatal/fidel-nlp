@@ -20,7 +20,7 @@ export default async function VerifyEmailPage({
         <Link href="/" className="inline-flex items-center gap-2 relative z-10">
           <span className="font-loga text-4xl font-light text-white select-none">ፊደል</span>
           <span className="text-xs font-bold tracking-wider text-zinc-500 uppercase mt-2 font-mono">
-            Console
+            NLP Console
           </span>
         </Link>
 
@@ -55,7 +55,7 @@ export default async function VerifyEmailPage({
                 ፊደል
               </span>
               <span className="text-xs font-bold tracking-wider text-slate-400 dark:text-zinc-500 uppercase mt-2 font-mono">
-                Console
+                NLP Console
               </span>
             </Link>
           </div>

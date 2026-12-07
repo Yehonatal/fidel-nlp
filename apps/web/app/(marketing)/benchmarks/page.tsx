@@ -182,7 +182,7 @@ export default function BenchmarksPage() {
     if (benchmarking) return;
     setBenchmarking(true);
     setTerminalLogs([
-      "Initializing Fidel Tools pipeline environment...",
+      "Initializing Fidel NLP pipeline environment...",
       "Cache warm up process triggered (200 executions)...",
     ]);
 

@@ -5,7 +5,7 @@ import LabShell from "@/components/LabShell";
 import PageLoader from "@/components/PageLoader";
 
 export const metadata: Metadata = {
-  title: "Fidel Lab — Interactive NLP Console",
+  title: "Fidel NLP Lab — Interactive Console",
   description:
     "Interactive playground, transliteration sandbox, and tokenization tools for Amharic language processing.",
   icons: {

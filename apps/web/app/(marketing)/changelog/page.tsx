@@ -151,7 +151,7 @@ export default function ChangelogPage() {
               All changes, fixes, and updates.
             </h1>
             <p className="text-xs sm:text-sm font-semibold text-slate-600 dark:text-zinc-400 leading-relaxed max-w-sm">
-              Every release shipped to the Fidel Tools monorepo packages, compiled and documented
+              Every release shipped to the Fidel NLP monorepo packages, compiled and documented
               straight from our version control commits.
             </p>
           </div>

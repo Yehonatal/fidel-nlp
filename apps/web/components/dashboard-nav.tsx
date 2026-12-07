@@ -144,7 +144,7 @@ export default function DashboardNav({ user }: DashboardNavProps) {
                   Yehonatal
                 </p>
                 <p className="text-[9px] text-zinc-500 dark:text-zinc-400 font-mono mt-0.5 leading-none">
-                  fidel-tools
+                  fidel-nlp
                 </p>
               </div>
               <ChevronsUpDown className="w-3.5 h-3.5 text-zinc-400 dark:text-zinc-500 shrink-0" />

@@ -32,7 +32,7 @@ export default function MarketingHeader() {
                 ፊደል
               </span>
               <span className="text-[10px] font-bold tracking-widest text-zinc-400 dark:text-zinc-500 uppercase mt-1.5 font-mono">
-                tools
+                nlp
               </span>
             </Link>
 
