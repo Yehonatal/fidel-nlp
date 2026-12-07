@@ -1,6 +1,6 @@
 {
   "name": "@fidel-tools/validate-pack",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Validation and linting CLI for Fidel NLP language packs (by Fidel Tools)",
   "type": "module",
   "main": "dist/index.js",

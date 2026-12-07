@@ -1,6 +1,6 @@
 {
   "name": "@fidel-tools/core",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Core NLP pipeline and preprocessing toolkit for Amharic — Fidel NLP by Fidel Tools",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",

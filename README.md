@@ -41,10 +41,10 @@ Fidel NLP is managed as a monorepo workspace. Check the individual package direc
 
 | Package | Description | Version | Changelog |
 | :--- | :--- | :--- | :--- |
-| [`@fidel-tools/core`](./packages/core) | Core processing pipeline and NLP engine | `0.3.0` | [Changelog](./packages/core/CHANGELOG.md) |
-| [`@fidel-tools/lang-am`](./packages/lang-am) | Amharic language pack & schema configurations | `0.3.0` | [Changelog](./packages/lang-am/CHANGELOG.md) |
-| [`@fidel-tools/validate-pack`](./packages/validate-pack) | CLI tool to validate & fix language packs | `0.3.0` | [Changelog](./packages/validate-pack/CHANGELOG.md) |
-| [`fidel-tools` (Python)](./packages/py-fidel-tools) | Python bindings for the core native Rust engine | `0.3.0` | [README](./packages/py-fidel-tools/README.md) |
+| [`@fidel-tools/core`](./packages/core) | Core processing pipeline and NLP engine | `0.3.1` | [Changelog](./packages/core/CHANGELOG.md) |
+| [`@fidel-tools/lang-am`](./packages/lang-am) | Amharic language pack & schema configurations | `0.3.1` | [Changelog](./packages/lang-am/CHANGELOG.md) |
+| [`@fidel-tools/validate-pack`](./packages/validate-pack) | CLI tool to validate & fix language packs | `0.3.1` | [Changelog](./packages/validate-pack/CHANGELOG.md) |
+| [`fidel-tools` (Python)](./packages/py-fidel-tools) | Python bindings for the core native Rust engine | `0.3.1` | [README](./packages/py-fidel-tools/README.md) |
 
 ---
 
