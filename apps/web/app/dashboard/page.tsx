@@ -6,13 +6,34 @@ import DashboardClient from "./dashboard-client";
 
 export default async function DashboardPage() {
   const session = await getRequiredSession();
-  const keys = await listApiKeys(session.user.id);
+  const user = {
+    id: session.user.id,
+    name: session.user.name,
+    email: session.user.email,
+  };
+
+  let rawKeys: Awaited<ReturnType<typeof listApiKeys>> = [];
+  try {
+    rawKeys = await listApiKeys(session.user.id);
+  } catch (err) {
+    console.error("Failed to list API keys:", err);
+  }
+
+  const keys = rawKeys.map((k) => ({
+    id: k.id,
+    name: k.name,
+    keyPrefix: k.keyPrefix,
+    status: k.status,
+    lastUsedAt: k.lastUsedAt ? new Date(k.lastUsedAt) : null,
+    expiresAt: k.expiresAt ? new Date(k.expiresAt) : null,
+    createdAt: new Date(k.createdAt),
+  }));
+
   const activeKeys = keys.filter((k) => k.status === "active");
 
   const displayKey =
     activeKeys.length > 0 ? `${activeKeys[0].keyPrefix}••••••••••••••••••••••••••••••••` : "";
 
-  // Get current month usage
   const now = new Date();
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
 
@@ -49,29 +70,21 @@ export default async function DashboardPage() {
   ];
 
   return (
-    <div className="max-w-7xl mx-auto py-8 px-8 animate-fade-in font-sans">
-      {/* Breadcrumbs */}
-      <div className="flex items-center gap-2 text-[11px] text-zinc-400 dark:text-zinc-500 font-mono mb-4">
-        <span>Yehonatal&apos;s Org</span>
-        <span>/</span>
-        <span className="text-zinc-500 dark:text-zinc-400 font-semibold">fidel-tools</span>
-        <span>/</span>
-        <span className="bg-zinc-100/50 dark:bg-zinc-900/50 border border-zinc-200/40 dark:border-zinc-900/40 px-1.5 py-0.5 rounded text-[10px] text-zinc-600 dark:text-zinc-400 uppercase tracking-wider font-semibold">
-          main
-        </span>
+    <div className="max-w-5xl mx-auto py-10 px-6 sm:px-10 animate-fade-in font-sans">
+      <div className="text-[11px] text-[#9a9a94] dark:text-[#52525b] font-mono uppercase tracking-[0.08em] mb-3">
+        Console / Overview
       </div>
 
-      {/* Header */}
-      <div className="border-b border-zinc-200/50 dark:border-zinc-900 pb-6 mb-6">
-        <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">
+      <div className="border-b border-black/[0.09] dark:border-white/[0.09] pb-6 mb-8">
+        <h1 className="text-2xl sm:text-3xl font-medium tracking-[-0.025em] text-[#111110] dark:text-[#f4f4f5]">
           Developer Workspace
         </h1>
-        <p className="text-xs font-semibold text-zinc-500 dark:text-zinc-500 mt-1">
-          Complete your application onboarding handshake and monitor live metrics stream.
+        <p className="text-sm text-[#666661] dark:text-[#8e8e93] mt-1">
+          Complete your application setup and monitor API metrics.
         </p>
       </div>
 
-      <DashboardClient user={session.user} keys={keys} stats={stats} displayKey={displayKey} />
+      <DashboardClient user={user} keys={keys} stats={stats} displayKey={displayKey} />
     </div>
   );
 }

@@ -3,22 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import {
-  Copy,
-  Check,
-  AlertTriangle,
-  Trash2,
-  Plus,
-  X,
-  Terminal,
-  Shield,
-  Code,
-  Key,
-  Calendar,
-  Layers,
-  ArrowRight,
-  ExternalLink,
-} from "lucide-react";
+import { Copy, Check, Trash2, Plus, ArrowRight } from "lucide-react";
 
 interface ApiKey {
   id: string;
@@ -51,7 +36,6 @@ export default function ApiKeysClient({ initialKeys }: { initialKeys: ApiKey[] }
   const [keyName, setKeyName] = useState("");
   const [expiryDays, setExpiryDays] = useState<string>("never");
 
-  // Code Snippet Generator States
   const [activeLang, setActiveLang] = useState<LangSnippet>("curl");
   const [activeEndpoint, setActiveEndpoint] = useState<EndpointOption>("normalize");
 
@@ -196,39 +180,35 @@ print(response.json())`;
     return "";
   };
 
+  const fieldClass =
+    "w-full px-3.5 py-2.5 rounded-md border border-black/[0.12] dark:border-white/[0.12] bg-transparent text-sm text-[#111110] dark:text-[#f4f4f5] placeholder-[#9a9a94] dark:placeholder-[#52525b] hover:border-black/[0.24] dark:hover:border-white/[0.24] focus:border-[#111110] dark:focus:border-[#f4f4f5] focus:ring-0 outline-none transition-colors";
+
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start font-sans">
-      {/* ── Left/Center Column (2/3 width) ─────────────────────────── */}
-      <div className="lg:col-span-2 space-y-6">
-        {/* New Key Reveal Banner */}
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-12 items-start font-sans">
+      <div className="lg:col-span-2 space-y-10">
+        {/* New Key Reveal */}
         {newKey && (
-          <div className="bg-amber-500/5 border border-amber-500/20 text-amber-800 dark:text-amber-300 p-5 rounded-lg animate-slide-in relative overflow-hidden">
-            <div className="absolute top-0 left-0 w-1 h-full bg-amber-500" />
-            <div className="flex items-start gap-3.5 mb-4">
-              <div className="w-9 h-9 rounded border border-amber-500/10 bg-amber-500/10 flex items-center justify-center shrink-0">
-                <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-              </div>
-              <div className="min-w-0">
-                <h3 className="text-sm font-bold text-slate-800 dark:text-amber-200">
-                  New API key generated
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-zinc-500 mt-0.5 font-medium leading-relaxed">
-                  Please copy this key now. For security reasons, you will not be able to see it
-                  again.
-                </p>
-              </div>
+          <div className="border-l-2 border-amber-500 pl-5 py-1 space-y-3 animate-fade-in">
+            <div className="space-y-1">
+              <h3 className="text-sm font-medium text-[#111110] dark:text-[#f4f4f5]">
+                New API key generated
+              </h3>
+              <p className="text-xs text-[#666661] dark:text-[#8e8e93]">
+                Copy this key now. For security reasons, it will not be shown again.
+              </p>
             </div>
 
-            <div className="flex items-center gap-2 bg-slate-50 dark:bg-zinc-950 p-3.5 font-mono text-sm border border-slate-200/50 dark:border-zinc-800 rounded-lg">
-              <code className="flex-1 break-all text-slate-900 dark:text-zinc-200 font-semibold select-all font-mono">
+            <div className="flex items-center justify-between gap-3 border-y border-black/[0.09] dark:border-white/[0.09] py-2.5 font-mono text-xs">
+              <code className="break-all text-[#111110] dark:text-[#f4f4f5] select-all">
                 {newKey.raw}
               </code>
               <button
+                type="button"
                 onClick={() => copyToClipboard(newKey.raw)}
-                className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-slate-900 dark:bg-zinc-900 text-white dark:text-zinc-300 hover:bg-black dark:hover:bg-zinc-800 text-xs font-bold cursor-pointer transition-colors border border-slate-950 dark:border-zinc-800"
+                className="shrink-0 inline-flex items-center gap-1.5 text-xs text-[#666661] dark:text-[#8e8e93] hover:text-[#111110] dark:hover:text-[#f4f4f5] cursor-pointer"
               >
                 {copied ? (
-                  <Check className="w-3.5 h-3.5 text-emerald-400" />
+                  <Check className="w-3.5 h-3.5 text-emerald-500" />
                 ) : (
                   <Copy className="w-3.5 h-3.5" />
                 )}
@@ -237,30 +217,31 @@ print(response.json())`;
             </div>
 
             <button
+              type="button"
               onClick={() => setNewKey(null)}
-              className="mt-4 text-xs font-bold text-slate-500 hover:text-slate-800 dark:text-zinc-500 dark:hover:text-zinc-300 transition-colors cursor-pointer"
+              className="text-xs text-[#666661] dark:text-[#8e8e93] hover:text-[#111110] dark:hover:text-[#f4f4f5] underline underline-offset-4 cursor-pointer"
             >
-              I have saved the key, dismiss warning
+              Dismiss
             </button>
           </div>
         )}
 
-        {/* Create / Form Section */}
+        {/* Create Form / Action Header */}
         {showCreate ? (
-          <div className="bg-white/50 dark:bg-zinc-950/20 rounded-md p-5 border border-slate-200/50 dark:border-zinc-900 animate-fade-in space-y-4">
+          <div className="border-y border-black/[0.09] dark:border-white/[0.09] py-6 animate-fade-in space-y-5">
             <div>
-              <h3 className="text-xs font-bold text-slate-800 dark:text-zinc-400 uppercase tracking-wider font-mono">
+              <h3 className="text-[11px] font-mono text-[#9a9a94] dark:text-[#52525b] uppercase tracking-[0.08em]">
                 Generate API Credential
               </h3>
-              <p className="text-[11px] text-slate-500 dark:text-zinc-500 mt-0.5">
-                Each key provides access to the Amharic preprocessing pipeline.
+              <p className="text-xs text-[#666661] dark:text-[#8e8e93] mt-1">
+                Each key grants access to the Amharic preprocessing pipeline.
               </p>
             </div>
 
-            <form onSubmit={handleCreate} className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-500 font-mono">
+            <form onSubmit={handleCreate} className="space-y-5">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-1">
+                  <label className="text-[11px] uppercase tracking-[0.08em] text-[#9a9a94] dark:text-[#52525b] font-mono">
                     Key Name
                   </label>
                   <input
@@ -270,18 +251,18 @@ print(response.json())`;
                     placeholder='e.g. "Production Server"'
                     required
                     maxLength={80}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200/50 dark:border-zinc-800 bg-transparent text-slate-900 dark:text-zinc-50 text-sm placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:border-blue-500/50 focus:ring-1 focus:ring-blue-500/10 outline-none transition-all"
+                    className={fieldClass}
                   />
                 </div>
 
-                <div className="space-y-1.5">
-                  <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-500 font-mono">
+                <div className="space-y-1">
+                  <label className="text-[11px] uppercase tracking-[0.08em] text-[#9a9a94] dark:text-[#52525b] font-mono">
                     Expiration
                   </label>
                   <select
                     value={expiryDays}
                     onChange={(e) => setExpiryDays(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200/50 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-slate-900 dark:text-zinc-50 text-sm focus:border-blue-500/50 focus:ring-1 focus:ring-blue-500/10 outline-none transition-all"
+                    className={`${fieldClass} bg-[#fafaf9] dark:bg-[#080809]`}
                   >
                     <option value="never">Never (Permanent)</option>
                     <option value="7">7 Days</option>
@@ -291,13 +272,13 @@ print(response.json())`;
                 </div>
               </div>
 
-              <div className="flex items-center gap-3 pt-2">
+              <div className="flex items-center gap-4 pt-1">
                 <button
                   type="submit"
                   disabled={creating || !keyName.trim()}
-                  className="px-4 py-2 rounded-lg text-xs font-bold text-white bg-slate-900 hover:bg-black dark:bg-zinc-900 dark:hover:bg-zinc-800 border border-slate-950 dark:border-zinc-800 transition-all cursor-pointer"
+                  className="px-4 py-2 rounded text-[13px] font-medium bg-[#111110] text-[#fafaf9] dark:bg-[#f4f4f5] dark:text-[#080809] hover:opacity-90 disabled:opacity-50 transition-opacity cursor-pointer"
                 >
-                  {creating ? "Generating…" : "Generate Key"}
+                  {creating ? "Generating..." : "Generate key"}
                 </button>
                 <button
                   type="button"
@@ -306,9 +287,8 @@ print(response.json())`;
                     setKeyName("");
                     setExpiryDays("never");
                   }}
-                  className="px-3 py-2 rounded-lg text-xs font-bold text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-900/40 border border-transparent transition-all cursor-pointer inline-flex items-center gap-1"
+                  className="text-xs text-[#666661] dark:text-[#8e8e93] hover:text-[#111110] dark:hover:text-[#f4f4f5] transition-colors cursor-pointer"
                 >
-                  <X className="w-3.5 h-3.5" />
                   Cancel
                 </button>
               </div>
@@ -316,282 +296,218 @@ print(response.json())`;
           </div>
         ) : (
           <div className="flex items-center justify-between">
-            <h2 className="text-xs font-bold text-slate-500 dark:text-zinc-500 uppercase tracking-widest font-mono">
+            <h2 className="text-[11px] font-mono text-[#9a9a94] dark:text-[#52525b] uppercase tracking-[0.08em]">
               Active Credentials ({keys.filter((k) => k.status === "active").length})
             </h2>
             <button
+              type="button"
               onClick={() => setShowCreate(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold text-white bg-slate-900 hover:bg-black dark:bg-zinc-900 dark:hover:bg-zinc-800 border border-slate-950 dark:border-zinc-800 transition-all cursor-pointer shadow-xs"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded text-[13px] font-medium bg-[#111110] text-[#fafaf9] dark:bg-[#f4f4f5] dark:text-[#080809] hover:opacity-90 transition-opacity cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
-              Generate API Key
+              <span>Generate key</span>
             </button>
           </div>
         )}
 
-        {/* Keys Table Container */}
+        {/* Keys Table */}
         {keys.length > 0 ? (
-          <div className="bg-white/50 dark:bg-zinc-950/10 rounded-md overflow-hidden border border-slate-200/50 dark:border-zinc-900">
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead>
-                  <tr className="border-b border-slate-200/50 dark:border-zinc-900/50 bg-slate-50/20 dark:bg-zinc-900/10">
-                    <th className="text-left text-[10px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider px-6 py-3.5 font-mono">
-                      Key Name
-                    </th>
-                    <th className="text-left text-[10px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider px-6 py-3.5 font-mono">
-                      Secret Token
-                    </th>
-                    <th className="text-left text-[10px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider px-6 py-3.5 font-mono">
-                      Status
-                    </th>
-                    <th className="text-left text-[10px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider px-6 py-3.5 font-mono">
-                      Expires
-                    </th>
-                    <th className="text-left text-[10px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider px-6 py-3.5 font-mono">
-                      Last Active
-                    </th>
-                    <th className="text-right text-[10px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider px-6 py-3.5 font-mono">
-                      Actions
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {keys.map((key) => {
-                    const isRevoked = key.status === "revoked";
-                    const isExpired = key.expiresAt ? new Date(key.expiresAt) < new Date() : false;
+          <div className="border-y border-black/[0.09] dark:border-white/[0.09] overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="border-b border-black/[0.09] dark:border-white/[0.09]">
+                  <th className="py-3 pr-4 font-mono font-medium text-[#9a9a94] dark:text-[#52525b] uppercase">
+                    Name
+                  </th>
+                  <th className="py-3 px-3 font-mono font-medium text-[#9a9a94] dark:text-[#52525b] uppercase">
+                    Prefix
+                  </th>
+                  <th className="py-3 px-3 font-mono font-medium text-[#9a9a94] dark:text-[#52525b] uppercase">
+                    Status
+                  </th>
+                  <th className="py-3 px-3 font-mono font-medium text-[#9a9a94] dark:text-[#52525b] uppercase">
+                    Expires
+                  </th>
+                  <th className="py-3 px-3 font-mono font-medium text-[#9a9a94] dark:text-[#52525b] uppercase">
+                    Last Used
+                  </th>
+                  <th className="py-3 pl-3 text-right font-mono font-medium text-[#9a9a94] dark:text-[#52525b] uppercase">
+                    Actions
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-black/[0.08] dark:divide-white/[0.08]">
+                {keys.map((key) => {
+                  const isRevoked = key.status === "revoked";
+                  const isExpired = key.expiresAt ? new Date(key.expiresAt) < new Date() : false;
 
-                    return (
-                      <tr
-                        key={key.id}
-                        className="border-b border-slate-200/30 dark:border-zinc-900/50 last:border-b-0 hover:bg-slate-50/30 dark:hover:bg-zinc-900/5 transition-colors"
-                      >
-                        <td className="px-6 py-4">
-                          <p
-                            className={`text-xs font-bold truncate max-w-[150px] ${isRevoked ? "text-slate-400 dark:text-zinc-500 line-through" : "text-slate-800 dark:text-zinc-200"}`}
+                  return (
+                    <tr key={key.id}>
+                      <td className="py-3.5 pr-4">
+                        <p
+                          className={`font-medium truncate max-w-[150px] ${
+                            isRevoked
+                              ? "text-[#9a9a94] dark:text-[#52525b] line-through"
+                              : "text-[#111110] dark:text-[#f4f4f5]"
+                          }`}
+                        >
+                          {key.name}
+                        </p>
+                        <p className="text-[11px] text-[#9a9a94] dark:text-[#52525b] font-mono">
+                          {new Date(key.createdAt).toLocaleDateString()}
+                        </p>
+                      </td>
+                      <td className="py-3.5 px-3 font-mono text-[#666661] dark:text-[#8e8e93]">
+                        {key.keyPrefix}&bull;&bull;&bull;&bull;
+                      </td>
+                      <td className="py-3.5 px-3 font-mono">
+                        <span
+                          className={
+                            isRevoked
+                              ? "text-red-500"
+                              : isExpired
+                                ? "text-amber-500"
+                                : "text-emerald-600 dark:text-emerald-400"
+                          }
+                        >
+                          {isRevoked ? "revoked" : isExpired ? "expired" : "active"}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-3 font-mono text-[#666661] dark:text-[#8e8e93]">
+                        {key.expiresAt ? new Date(key.expiresAt).toLocaleDateString() : "Never"}
+                      </td>
+                      <td className="py-3.5 px-3 font-mono text-[#666661] dark:text-[#8e8e93]">
+                        {key.lastUsedAt ? new Date(key.lastUsedAt).toLocaleDateString() : "Never"}
+                      </td>
+                      <td className="py-3.5 pl-3 text-right">
+                        {key.status === "active" && !isExpired && (
+                          <button
+                            type="button"
+                            onClick={() => handleRevoke(key.id)}
+                            disabled={revoking === key.id}
+                            className="text-xs text-[#666661] dark:text-[#8e8e93] hover:text-red-500 disabled:opacity-50 transition-colors cursor-pointer inline-flex items-center gap-1"
                           >
-                            {key.name}
-                          </p>
-                          <p className="text-[9px] text-slate-400 dark:text-zinc-500 font-mono mt-0.5">
-                            Created {new Date(key.createdAt).toLocaleDateString()}
-                          </p>
-                        </td>
-                        <td className="px-6 py-4">
-                          <code className="text-xs font-mono text-slate-500 dark:text-zinc-400 bg-slate-100 dark:bg-black/35 px-2 py-0.5 rounded border border-slate-200/30 dark:border-zinc-800">
-                            {key.keyPrefix}••••••••
-                          </code>
-                        </td>
-                        <td className="px-6 py-4">
-                          <span
-                            className={`inline-flex items-center gap-1.5 text-[9px] font-mono font-bold px-2 py-0.5 rounded border ${
-                              isRevoked
-                                ? "bg-red-500/5 text-red-600 dark:text-red-400 border-red-500/10"
-                                : isExpired
-                                  ? "bg-amber-500/5 text-amber-600 dark:text-amber-400 border-amber-500/10"
-                                  : "bg-emerald-500/5 text-emerald-600 dark:text-emerald-400 border-emerald-500/10"
-                            }`}
-                          >
-                            <span
-                              className={`w-1 h-1 rounded-full ${
-                                isRevoked
-                                  ? "bg-red-500"
-                                  : isExpired
-                                    ? "bg-amber-500"
-                                    : "bg-emerald-500 animate-pulse-soft"
-                              }`}
-                            />
-                            {isRevoked ? "revoked" : isExpired ? "expired" : "active"}
-                          </span>
-                        </td>
-                        <td className="px-6 py-4 text-xs font-mono text-slate-500 dark:text-zinc-500">
-                          {key.expiresAt ? new Date(key.expiresAt).toLocaleDateString() : "Never"}
-                        </td>
-                        <td className="px-6 py-4 text-xs font-mono text-slate-500 dark:text-zinc-500">
-                          {key.lastUsedAt ? new Date(key.lastUsedAt).toLocaleDateString() : "Never"}
-                        </td>
-                        <td className="px-6 py-4 text-right">
-                          {key.status === "active" && !isExpired && (
-                            <button
-                              onClick={() => handleRevoke(key.id)}
-                              disabled={revoking === key.id}
-                              className="text-[10px] font-bold text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 disabled:opacity-50 transition-all cursor-pointer inline-flex items-center gap-1 hover:bg-red-500/10 p-1 px-2 rounded border border-transparent"
-                            >
-                              <Trash2 className="w-3 h-3" />
-                              {revoking === key.id ? "Revoking…" : "Revoke"}
-                            </button>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                            <Trash2 className="w-3 h-3" />
+                            <span>{revoking === key.id ? "Revoking..." : "Revoke"}</span>
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         ) : (
-          <div className="bg-slate-50/20 dark:bg-zinc-950/10 rounded-md p-12 text-center border border-slate-200/50 dark:border-zinc-900">
-            <div className="w-12 h-12 rounded bg-slate-100 dark:bg-zinc-900/40 flex items-center justify-center mx-auto mb-4 border border-slate-200/50 dark:border-zinc-800">
-              <Key className="w-5 h-5 text-slate-400 dark:text-zinc-500" />
-            </div>
-            <h3 className="text-sm font-bold text-slate-800 dark:text-zinc-200 mb-1">
-              No API credentials generated
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-zinc-500 max-w-sm mx-auto leading-relaxed">
-              Create an API key to securely authenticate and consume the Amharic NLP pre-processing
-              routes.
-            </p>
-          </div>
+          <p className="border-y border-black/[0.09] dark:border-white/[0.09] py-10 text-xs text-[#666661] dark:text-[#8e8e93]">
+            No API credentials yet. Generate a key to start calling the Amharic NLP routes.
+          </p>
         )}
 
-        {/* ── Quick Start Code Snippet Box ─────────────────────────── */}
-        <div className="bg-white/50 dark:bg-zinc-950/20 rounded-md border border-slate-200/50 dark:border-zinc-900 overflow-hidden space-y-4">
-          <div className="p-4 border-b border-slate-200/50 dark:border-zinc-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/25 dark:bg-zinc-900/10">
-            <div className="flex items-center gap-2">
-              <Terminal className="w-4 h-4 text-slate-600 dark:text-zinc-400" />
-              <h3 className="text-xs font-bold text-slate-800 dark:text-zinc-350 uppercase tracking-wider font-mono">
-                Interactive SDK Quick Start
-              </h3>
-            </div>
+        {/* SDK Quick Start */}
+        <div className="border-y border-black/[0.09] dark:border-white/[0.09] py-6 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <h3 className="text-[11px] font-mono text-[#9a9a94] dark:text-[#52525b] uppercase tracking-[0.08em]">
+              SDK Quick Start
+            </h3>
 
-            <div className="flex items-center gap-1.5 select-none">
-              <span className="text-[10px] font-mono text-slate-400 dark:text-zinc-500 uppercase">
-                Endpoint:
-              </span>
-              <select
-                value={activeEndpoint}
-                onChange={(e) => setActiveEndpoint(e.target.value as EndpointOption)}
-                className="text-[11px] font-mono font-bold bg-white dark:bg-zinc-900 border border-slate-200/50 dark:border-zinc-800 rounded px-1.5 py-0.5 text-slate-700 dark:text-zinc-300 outline-none"
-              >
-                <option value="normalize">POST /normalize</option>
-                <option value="stem">POST /stem</option>
-                <option value="tokenize">POST /tokenize</option>
-                <option value="pipeline">POST /pipeline</option>
-              </select>
-            </div>
+            <select
+              value={activeEndpoint}
+              onChange={(e) => setActiveEndpoint(e.target.value as EndpointOption)}
+              className="text-xs font-mono bg-[#fafaf9] dark:bg-[#080809] border-b border-black/[0.14] dark:border-white/[0.14] py-1 text-[#111110] dark:text-[#f4f4f5] outline-none"
+            >
+              <option value="normalize">POST /normalize</option>
+              <option value="stem">POST /stem</option>
+              <option value="tokenize">POST /tokenize</option>
+              <option value="pipeline">POST /pipeline</option>
+            </select>
           </div>
 
-          <div className="px-4 pb-4 space-y-3">
-            <p className="text-xs font-semibold text-slate-500 dark:text-zinc-500 leading-relaxed">
-              Generate request templates in various languages to test the {activeEndpoint} operation
-              immediately.
-            </p>
-
-            {/* Language Tabs */}
-            <div className="flex border-b border-slate-200/50 dark:border-zinc-900 gap-4">
-              {(["curl", "javascript", "python"] as LangSnippet[]).map((lang) => (
-                <button
-                  key={lang}
-                  onClick={() => setActiveLang(lang)}
-                  className={`pb-2 text-[11px] font-bold uppercase tracking-wider font-mono border-b-2 cursor-pointer transition-all ${
-                    activeLang === lang
-                      ? "border-slate-900 dark:border-zinc-300 text-slate-900 dark:text-zinc-200 font-bold"
-                      : "border-transparent text-slate-400 hover:text-slate-700 dark:text-zinc-500 dark:hover:text-zinc-300"
-                  }`}
-                >
-                  {lang === "javascript" ? "JavaScript" : lang === "python" ? "Python" : "cURL"}
-                </button>
-              ))}
-            </div>
-
-            {/* Code Block */}
-            <div className="relative group">
-              <pre className="bg-slate-900 dark:bg-black border border-slate-950 dark:border-zinc-900/60 p-4 rounded-lg text-xs font-mono text-zinc-300 overflow-x-auto leading-relaxed max-h-[300px]">
-                <code>{getCodeSnippet()}</code>
-              </pre>
+          <div className="flex border-b border-black/[0.08] dark:border-white/[0.08] gap-5 text-xs font-mono">
+            {(["curl", "javascript", "python"] as LangSnippet[]).map((lang) => (
               <button
-                onClick={() => copyToClipboard(getCodeSnippet(), true)}
-                className="absolute top-3 right-3 p-1.5 rounded bg-zinc-800/60 dark:bg-zinc-900/60 border border-zinc-750/30 hover:bg-zinc-800 dark:hover:bg-zinc-800 text-zinc-400 hover:text-white transition-all cursor-pointer"
-                title="Copy code snippet"
+                key={lang}
+                type="button"
+                onClick={() => setActiveLang(lang)}
+                className={`pb-2 border-b-2 -mb-px cursor-pointer transition-colors ${
+                  activeLang === lang
+                    ? "border-[#111110] dark:border-[#f4f4f5] text-[#111110] dark:text-[#f4f4f5]"
+                    : "border-transparent text-[#9a9a94] dark:text-[#52525b] hover:text-[#111110] dark:hover:text-[#f4f4f5]"
+                }`}
               >
-                {copiedCode ? (
-                  <Check className="w-3.5 h-3.5 text-emerald-400" />
-                ) : (
-                  <Copy className="w-3.5 h-3.5" />
-                )}
+                {lang === "javascript" ? "JavaScript" : lang === "python" ? "Python" : "cURL"}
               </button>
-            </div>
+            ))}
+          </div>
+
+          <div className="relative">
+            <pre className="py-2 text-xs font-mono text-[#111110] dark:text-[#d4d4d8] overflow-x-auto leading-relaxed max-h-[300px] pr-8">
+              <code>{getCodeSnippet()}</code>
+            </pre>
+            <button
+              type="button"
+              onClick={() => copyToClipboard(getCodeSnippet(), true)}
+              className="absolute top-2 right-0 p-1 text-[#9a9a94] dark:text-[#52525b] hover:text-[#111110] dark:hover:text-[#f4f4f5] transition-colors cursor-pointer"
+              title="Copy code snippet"
+              aria-label="Copy code snippet"
+            >
+              {copiedCode ? (
+                <Check className="w-3.5 h-3.5 text-emerald-500" />
+              ) : (
+                <Copy className="w-3.5 h-3.5" />
+              )}
+            </button>
           </div>
         </div>
       </div>
 
-      {/* ── Right Column (1/3 width): Best Practices & Resources ─── */}
-      <div className="space-y-6">
-        {/* Security Best Practices */}
-        <div className="bg-white/50 dark:bg-zinc-950/20 rounded-md border border-slate-200/50 dark:border-zinc-900 p-5 space-y-4">
-          <div className="flex items-center gap-2">
-            <Shield className="w-4 h-4 text-emerald-600 dark:text-emerald-500" />
-            <h3 className="text-xs font-bold text-slate-800 dark:text-zinc-300 uppercase tracking-widest font-mono">
-              Security Protocol
-            </h3>
-          </div>
-
-          <ul className="space-y-3">
-            <li className="flex items-start gap-2.5">
-              <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 mt-1.5" />
-              <p className="text-xs text-slate-500 dark:text-zinc-500 leading-relaxed font-semibold">
-                <span className="text-slate-800 dark:text-zinc-300 font-bold">
-                  Never expose keys
-                </span>{" "}
-                in client-side applications (React/NextJS frontend scripts).
-              </p>
+      {/* Right Column */}
+      <div className="space-y-10">
+        <div className="border-t border-black/[0.09] dark:border-white/[0.09] pt-5 space-y-3">
+          <h3 className="text-[11px] font-mono text-[#9a9a94] dark:text-[#52525b] uppercase tracking-[0.08em]">
+            Security
+          </h3>
+          <ul className="space-y-2.5 text-xs text-[#666661] dark:text-[#8e8e93] leading-relaxed">
+            <li className="flex items-baseline gap-2">
+              <span className="text-[#9a9a94] dark:text-[#52525b] shrink-0">&mdash;</span>
+              <span>Never expose keys in client-side code.</span>
             </li>
-            <li className="flex items-start gap-2.5">
-              <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 mt-1.5" />
-              <p className="text-xs text-slate-500 dark:text-zinc-500 leading-relaxed font-semibold">
-                <span className="text-slate-800 dark:text-zinc-300 font-bold">Limit lifespan</span>{" "}
-                of keys used in script environments by creating short-lived credentials.
-              </p>
+            <li className="flex items-baseline gap-2">
+              <span className="text-[#9a9a94] dark:text-[#52525b] shrink-0">&mdash;</span>
+              <span>Use short-lived keys for scripts and CI jobs.</span>
             </li>
-            <li className="flex items-start gap-2.5">
-              <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 mt-1.5" />
-              <p className="text-xs text-slate-500 dark:text-zinc-500 leading-relaxed font-semibold">
-                <span className="text-slate-800 dark:text-zinc-300 font-bold">
-                  Separate credentials
-                </span>{" "}
-                for development, testing, and production servers to isolate access logs.
-              </p>
+            <li className="flex items-baseline gap-2">
+              <span className="text-[#9a9a94] dark:text-[#52525b] shrink-0">&mdash;</span>
+              <span>Separate credentials per environment.</span>
             </li>
           </ul>
         </div>
 
-        {/* API Capabilities */}
-        <div className="bg-white/50 dark:bg-zinc-950/20 rounded-md border border-slate-200/50 dark:border-zinc-900 p-5 space-y-4">
-          <div className="flex items-center gap-2">
-            <Code className="w-4 h-4 text-slate-500 dark:text-zinc-400" />
-            <h3 className="text-xs font-bold text-slate-800 dark:text-zinc-300 uppercase tracking-widest font-mono">
-              Authorized Scopes
-            </h3>
-          </div>
-
-          <p className="text-xs font-semibold text-slate-500 dark:text-zinc-500 leading-relaxed">
-            API credentials generated grant full read-write capabilities to the Ge&apos;ez NLP
-            framework suite:
-          </p>
-
-          <div className="space-y-2 pt-1">
+        <div className="border-t border-black/[0.09] dark:border-white/[0.09] pt-5 space-y-4">
+          <h3 className="text-[11px] font-mono text-[#9a9a94] dark:text-[#52525b] uppercase tracking-[0.08em]">
+            Authorized Scopes
+          </h3>
+          <div className="space-y-2 text-xs text-[#666661] dark:text-[#8e8e93]">
             {[
               "Ge'ez Character Normalization",
               "Sentence & Word Tokenizer",
-              "Amharic Stopword Removal Filters",
-              "Affix-Based Morphological Stemmer",
-              "SERA / Felig Transliteration Engine",
+              "Amharic Stopword Removal",
+              "Affix Morphological Stemmer",
+              "SERA / Felig Transliteration",
             ].map((scope, idx) => (
-              <div
-                key={idx}
-                className="flex items-center gap-2 text-xs text-slate-600 dark:text-zinc-400 font-semibold"
-              >
-                <ArrowRight className="w-3.5 h-3.5 text-slate-450" />
+              <div key={idx} className="flex items-baseline gap-2">
+                <span className="text-[#9a9a94] dark:text-[#52525b]">&mdash;</span>
                 <span>{scope}</span>
               </div>
             ))}
           </div>
 
-          <div className="pt-2 border-t border-slate-200/50 dark:border-zinc-900">
+          <div className="pt-2">
             <Link
               href="/docs"
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-900 dark:text-zinc-300 hover:underline cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#111110] dark:text-[#f4f4f5] underline underline-offset-4 hover:opacity-75 transition-opacity"
             >
-              <span>Explore API Reference Docs</span>
+              <span>API Reference</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>

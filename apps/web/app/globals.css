@@ -35,14 +35,14 @@
   --color-danger-hover: #dc2626;
 
   /* ── Dark Mode (Zinc Industrial Palette) ──────────────── */
-  --color-dark-surface: #030303;
-  --color-dark-surface-elevated: #09090b;
+  --color-dark-surface: #080809;
+  --color-dark-surface-elevated: #0d0d0f;
   --color-dark-surface-hover: #18181b;
   --color-dark-surface-border: #1f1f23;
   --color-dark-surface-border-subtle: #141416;
 
-  --color-dark-text-primary: #ffffff;
-  --color-dark-text-secondary: #a1a1aa;
+  --color-dark-text-primary: #f4f4f5;
+  --color-dark-text-secondary: #8e8e93;
   --color-dark-text-muted: #52525b;
 
   /* ── Typography ────────────────────────────────────────── */
@@ -73,6 +73,22 @@
   box-sizing: border-box;
 }
 
+:root {
+  --bg: #fafaf9;
+  --fg: #111110;
+  --fg-secondary: #666661;
+  --fg-tertiary: #9a9a94;
+  --hairline: rgba(17, 17, 16, 0.09);
+}
+
+.dark {
+  --bg: #080809;
+  --fg: #f4f4f5;
+  --fg-secondary: #8e8e93;
+  --fg-tertiary: #52525b;
+  --hairline: rgba(255, 255, 255, 0.09);
+}
+
 html {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -81,8 +97,8 @@ html {
 
 body {
   font-family: var(--font-sans);
-  background-color: #fafafa;
-  color: #09090b;
+  background-color: var(--bg);
+  color: var(--fg);
   transition: background-color 0.2s ease, color 0.2s ease;
   position: relative;
   color-scheme: light;
@@ -90,123 +106,80 @@ body {
 
 body.dark,
 .dark body {
-  background-color: #030303;
-  color: #fafafa;
+  background-color: var(--bg);
+  color: var(--fg);
   color-scheme: dark;
 }
 
-/* Faint noise overlay for high-end developer texturing */
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  width: 100vw;
-  height: 100vh;
-  pointer-events: none;
-  opacity: 0.018;
-  z-index: 9999;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+::selection {
+  background-color: var(--fg);
+  color: var(--bg);
 }
 
-.dark body::before {
-  opacity: 0.038;
-}
-
-/* ── Focus Ring ──────────────────────────────────────────── */
+/* ── Focus Ring & Autofill Reset ────────────────────────── */
 :focus-visible {
-  outline: 2px solid var(--color-primary);
+  outline: 1.5px solid var(--fg);
   outline-offset: 2px;
-  border-radius: var(--radius-sm);
 }
 
-/* ── Custom Scrollbar ────────────────────────────────────── */
+input:focus,
+input:focus-visible,
+textarea:focus,
+textarea:focus-visible,
+select:focus,
+select:focus-visible {
+  outline: none;
+}
+
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 1000px var(--bg) inset !important;
+  box-shadow: 0 0 0 1000px var(--bg) inset !important;
+  -webkit-text-fill-color: var(--fg) !important;
+  caret-color: var(--fg);
+  transition: background-color 5000s ease-in-out 0s;
+}
+
+/* ── Invisible Scrollbar Globally ────────────────────────── */
 html, body, * {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(148, 163, 184, 0.25) transparent;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
-.dark html, .dark body, .dark * {
-  scrollbar-color: rgba(156, 163, 175, 0.25) transparent;
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+*::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.2);
-  border-radius: 9999px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.4);
-}
-
-.dark ::-webkit-scrollbar-thumb {
-  background: rgba(156, 163, 175, 0.2);
-}
-
-.dark ::-webkit-scrollbar-thumb:hover {
-  background: rgba(156, 163, 175, 0.4);
-}
-
-/* ── Custom Scrollbar Utilities (Tailwind compat) ────────── */
 @utility scrollbar-thin {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(148, 163, 184, 0.25) transparent;
-}
-.dark .scrollbar-thin,
-.dark.scrollbar-thin {
-  scrollbar-color: rgba(156, 163, 175, 0.25) transparent;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 .scrollbar-thin::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-.scrollbar-thin::-webkit-scrollbar-track {
-  background: transparent;
-}
-.scrollbar-thin::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.2);
-  border-radius: 9999px;
-}
-.scrollbar-thin::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.4);
-}
-.dark .scrollbar-thin::-webkit-scrollbar-thumb,
-.dark.scrollbar-thin::-webkit-scrollbar-thumb {
-  background: rgba(156, 163, 175, 0.2);
-}
-.dark .scrollbar-thin::-webkit-scrollbar-thumb:hover,
-.dark.scrollbar-thin::-webkit-scrollbar-thumb:hover {
-  background: rgba(156, 163, 175, 0.4);
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 @utility scrollbar-none {
   scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 .scrollbar-none::-webkit-scrollbar {
   display: none;
+  width: 0;
+  height: 0;
 }
 
-/* ── Technical Grid Overlay Utility ──────────────────────── */
+/* ── Technical Grid Overlay Utility (neutralized for editorial minimalism) ── */
 @utility bg-grid {
-  background-size: 28px 28px;
-  background-image: 
-    linear-gradient(to right, rgba(0, 0, 0, 0.02) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(0, 0, 0, 0.02) 1px, transparent 1px);
-}
-
-.dark .bg-grid,
-.dark.bg-grid {
-  background-image: 
-    linear-gradient(to right, rgba(255, 255, 255, 0.012) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.012) 1px, transparent 1px);
+  background-image: none;
 }
 
 /* ── Animations ──────────────────────────────────────────── */
@@ -242,16 +215,6 @@ html, body, * {
   }
 }
 
-@keyframes drift-slow-1 {
-  0% { transform: translate(0, 0) scale(1); }
-  100% { transform: translate(4%, 3%) scale(1.05); }
-}
-
-@keyframes drift-slow-2 {
-  0% { transform: translate(0, 0) scale(1); }
-  100% { transform: translate(-3%, -4%) scale(1.02); }
-}
-
 .animate-fade-in {
   animation: fade-in 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
@@ -264,24 +227,15 @@ html, body, * {
   animation: pulse-soft 2.5s ease-in-out infinite;
 }
 
-@utility animate-drift-1 {
-  animation: drift-slow-1 30s ease-in-out infinite alternate;
-}
-@utility animate-drift-2 {
-  animation: drift-slow-2 35s ease-in-out infinite alternate;
-}
-
-/* ── Premium Glass Card (Developer Console Style) ────────── */
+/* ── Minimal Surface Fallback (for legacy dashboard/settings blocks) ── */
 .glass-card {
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(9, 9, 11, 0.08);
+  background: transparent;
+  border: 1px solid var(--hairline);
 }
 
 .dark .glass-card {
-  background: rgba(9, 9, 11, 0.7);
-  border: 1px solid rgba(255, 255, 255, 0.03);
+  background: transparent;
+  border: 1px solid var(--hairline);
 }
 
 /* ── Terminal Console Block ──────────────────────────────── */

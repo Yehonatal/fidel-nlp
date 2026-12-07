@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Copy, Code, Terminal } from "lucide-react";
+import { Check, Copy } from "lucide-react";
 
 interface PackageInfo {
   name: string;
@@ -137,107 +137,86 @@ const activeUser = await db.query.users.findFirst({
   };
 
   return (
-    <main className="w-full max-w-7xl mx-auto px-6 py-12 md:py-20 flex-grow transition-colors duration-300">
+    <main className="w-full max-w-5xl mx-auto px-6 sm:px-10 py-16 md:py-24 flex-grow">
       <div className="flex flex-col lg:flex-row gap-12 lg:gap-16">
-        {/* Left Column (Sticky Title & Subtitle) */}
-        <div className="lg:w-[35%] lg:sticky lg:top-24 h-fit space-y-4">
-          <span className="text-[10px] font-bold font-mono text-zinc-500 uppercase tracking-widest block">
-            01 / MONOREPO PACKAGES
+        <div className="lg:w-[32%] lg:sticky lg:top-24 h-fit space-y-4">
+          <span className="text-[11px] font-mono text-[#9a9a94] dark:text-[#52525b] uppercase tracking-[0.08em] block">
+            Packages
           </span>
-          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-zinc-900 dark:text-white leading-none font-sans">
+          <h1 className="text-3xl font-medium tracking-[-0.03em] text-[#111110] dark:text-[#f4f4f5] leading-tight">
             Modular SDKs &amp; Tooling
           </h1>
-          <p className="text-xs sm:text-sm font-semibold text-slate-600 dark:text-zinc-400 leading-relaxed max-w-sm">
+          <p className="text-sm text-[#666661] dark:text-[#8e8e93] leading-relaxed">
             Fidel NLP is built as a series of modular packages. Install what you need locally,
             validate custom configurations, or query managed cloud telemetry.
           </p>
         </div>
 
-        {/* Right Column (List of packages with Code Boxes) */}
-        <div className="lg:w-[65%] space-y-12">
+        <div className="lg:w-[68%] border-y border-black/[0.09] dark:border-white/[0.09] divide-y divide-black/[0.09] dark:divide-white/[0.09]">
           {packages.map((pkg, i) => (
-            <div
-              key={pkg.name}
-              className="border border-slate-200 dark:border-zinc-900 bg-white dark:bg-[#070709] rounded-lg overflow-hidden shadow-sm dark:shadow-xl flex flex-col font-sans p-6 space-y-6 transition-colors duration-300"
-            >
-              {/* Package Header */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-zinc-900 pb-4">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h2 className="text-lg font-bold text-zinc-900 dark:text-white font-mono">
-                      {pkg.name}
-                    </h2>
-                    <span className="text-[9px] font-bold font-mono tracking-wider uppercase px-2 py-0.5 rounded bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 transition-colors">
-                      {pkg.lang}
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-600 dark:text-zinc-400 font-semibold mt-1 max-w-xl">
-                    {pkg.description}
-                  </p>
+            <section key={pkg.name} className="py-10 first:pt-8 last:pb-8 space-y-6">
+              <div className="space-y-2">
+                <div className="flex items-baseline justify-between gap-4">
+                  <h2 className="text-base font-medium font-mono text-[#111110] dark:text-[#f4f4f5]">
+                    {pkg.name}
+                  </h2>
+                  <span className="text-[11px] font-mono text-[#9a9a94] dark:text-[#52525b] shrink-0">
+                    {pkg.lang}
+                  </span>
                 </div>
+                <p className="text-[13px] leading-[1.65] text-[#666661] dark:text-[#8e8e93]">
+                  {pkg.description}
+                </p>
               </div>
 
-              {/* Package Features List */}
-              <div className="space-y-2.5">
-                <h4 className="text-[10px] font-mono font-bold text-zinc-500 uppercase tracking-wider">
-                  Key Capabilities
-                </h4>
-                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2">
-                  {pkg.features.map((feat, idx) => (
-                    <li
-                      key={idx}
-                      className="flex items-start gap-2 text-xs font-semibold text-slate-700 dark:text-zinc-300"
-                    >
-                      <Check className="w-3.5 h-3.5 text-blue-500 shrink-0 mt-0.5" />
-                      <span>{feat}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+              <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-2">
+                {pkg.features.map((feat, idx) => (
+                  <li
+                    key={idx}
+                    className="flex items-baseline gap-2 text-xs text-[#666661] dark:text-[#8e8e93] leading-relaxed"
+                  >
+                    <span className="text-[#9a9a94] dark:text-[#52525b] shrink-0">&mdash;</span>
+                    <span>{feat}</span>
+                  </li>
+                ))}
+              </ul>
 
-              {/* Package Installation & Snippet */}
-              <div className="space-y-3 pt-2">
-                {/* Installation Command */}
-                <div className="flex items-center justify-between bg-zinc-50 dark:bg-black/40 border border-slate-200 dark:border-zinc-900 px-3 py-2 rounded text-xs font-mono text-slate-700 dark:text-zinc-300 transition-colors">
-                  <div className="flex items-center gap-2">
-                    <Terminal className="w-3.5 h-3.5 text-zinc-400 dark:text-zinc-500" />
-                    <span>{pkg.installCmd}</span>
-                  </div>
+              <div className="space-y-3 pt-1">
+                <div className="flex items-center justify-between border-y border-black/[0.08] dark:border-white/[0.08] py-2.5 text-xs font-mono text-[#111110] dark:text-[#f4f4f5]">
+                  <span className="truncate pr-4">$ {pkg.installCmd}</span>
                   <button
+                    type="button"
                     onClick={() => copyToClipboard(pkg.installCmd, i * 2)}
-                    className="text-zinc-400 hover:text-zinc-900 dark:text-zinc-500 dark:hover:text-white transition-colors cursor-pointer"
+                    className="text-[#9a9a94] dark:text-[#52525b] hover:text-[#111110] dark:hover:text-[#f4f4f5] transition-colors cursor-pointer shrink-0"
+                    aria-label={`Copy install command for ${pkg.name}`}
                   >
                     {copiedIndex === i * 2 ? (
-                      <Check className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400" />
+                      <Check className="w-3.5 h-3.5 text-emerald-500" />
                     ) : (
                       <Copy className="w-3.5 h-3.5" />
                     )}
                   </button>
                 </div>
 
-                {/* Code Block Container */}
-                <div className="border border-slate-200 dark:border-zinc-900 bg-[#fbfbfb] dark:bg-black/60 rounded overflow-hidden transition-colors">
-                  <div className="bg-zinc-50 dark:bg-[#0b0b0e] border-b border-slate-200 dark:border-zinc-900 px-4 py-1.5 flex items-center justify-between text-[10px] font-mono text-zinc-500">
-                    <span>Usage Example</span>
-                    <button
-                      onClick={() => copyToClipboard(pkg.codeExample, i * 2 + 1)}
-                      className="hover:text-zinc-900 dark:hover:text-white transition-colors cursor-pointer flex items-center gap-1"
-                    >
-                      {copiedIndex === i * 2 + 1 ? (
-                        <Check className="w-3 h-3 text-emerald-500 dark:text-emerald-400" />
-                      ) : (
-                        <Copy className="w-3 h-3" />
-                      )}
-                    </button>
-                  </div>
-                  <div className="p-4 text-xs font-mono text-zinc-800 dark:text-zinc-300 overflow-x-auto leading-relaxed">
-                    <pre>
-                      <code>{pkg.codeExample}</code>
-                    </pre>
-                  </div>
+                <div className="relative pt-2">
+                  <button
+                    type="button"
+                    onClick={() => copyToClipboard(pkg.codeExample, i * 2 + 1)}
+                    className="absolute top-2 right-0 text-[#9a9a94] dark:text-[#52525b] hover:text-[#111110] dark:hover:text-[#f4f4f5] transition-colors cursor-pointer"
+                    aria-label={`Copy usage example for ${pkg.name}`}
+                  >
+                    {copiedIndex === i * 2 + 1 ? (
+                      <Check className="w-3.5 h-3.5 text-emerald-500" />
+                    ) : (
+                      <Copy className="w-3.5 h-3.5" />
+                    )}
+                  </button>
+                  <pre className="text-xs font-mono text-[#666661] dark:text-[#a1a1aa] overflow-x-auto leading-[1.7] pr-8">
+                    <code>{pkg.codeExample}</code>
+                  </pre>
                 </div>
               </div>
-            </div>
+            </section>
           ))}
         </div>
       </div>

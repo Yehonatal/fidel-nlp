@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import { useRouter } from "next/navigation";
-import { User, Lock, AlertTriangle, ShieldAlert, Check, X } from "lucide-react";
+import { Check } from "lucide-react";
 
 interface SettingsClientProps {
   user: {
@@ -15,7 +15,6 @@ interface SettingsClientProps {
 export default function SettingsClient({ user }: SettingsClientProps) {
   const router = useRouter();
 
-  // ── Profile ──────────────────────────────────────
   const [name, setName] = useState(user.name);
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileMsg, setProfileMsg] = useState<string | null>(null);
@@ -35,7 +34,6 @@ export default function SettingsClient({ user }: SettingsClientProps) {
     }
   }
 
-  // ── Password ─────────────────────────────────────
   const [currentPwd, setCurrentPwd] = useState("");
   const [newPwd, setNewPwd] = useState("");
   const [pwdSaving, setPwdSaving] = useState(false);
@@ -61,7 +59,6 @@ export default function SettingsClient({ user }: SettingsClientProps) {
     }
   }
 
-  // ── Delete Account ───────────────────────────────
   const [showDelete, setShowDelete] = useState(false);
   const [deletePwd, setDeletePwd] = useState("");
   const [deleting, setDeleting] = useState(false);
@@ -78,23 +75,22 @@ export default function SettingsClient({ user }: SettingsClientProps) {
   }
 
   const inputClass =
-    "w-full px-3 py-2 rounded-md border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-slate-900 dark:text-zinc-50 text-sm placeholder-slate-400 dark:placeholder-zinc-600 focus:border-blue-500/50 focus:ring-1 focus:ring-blue-500/10 outline-none transition-all";
+    "w-full px-3.5 py-2.5 rounded-md border border-black/[0.12] dark:border-white/[0.12] bg-transparent text-sm text-[#111110] dark:text-[#f4f4f5] placeholder-[#9a9a94] dark:placeholder-[#52525b] hover:border-black/[0.24] dark:hover:border-white/[0.24] focus:border-[#111110] dark:focus:border-[#f4f4f5] focus:ring-0 outline-none transition-colors";
 
   const btnClass =
-    "px-4 py-2 rounded-md text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 transition-all cursor-pointer inline-flex items-center gap-1.5 border border-transparent";
+    "px-4 py-2 rounded text-[13px] font-medium bg-[#111110] text-[#fafaf9] dark:bg-[#f4f4f5] dark:text-[#080809] hover:opacity-90 disabled:opacity-50 transition-opacity cursor-pointer";
 
   return (
-    <div className="space-y-6 font-sans">
-      {/* Profile Section */}
-      <div className="glass-card rounded-md p-5 border border-slate-200 dark:border-zinc-800/80">
-        <h2 className="text-xs font-bold text-slate-800 dark:text-zinc-400 uppercase tracking-wider font-mono mb-4 flex items-center gap-1.5">
-          <User className="w-3.5 h-3.5 text-slate-500" />
-          Profile Credentials
+    <div className="space-y-12 font-sans max-w-xl">
+      {/* Profile */}
+      <section className="space-y-6">
+        <h2 className="text-[11px] font-mono text-[#9a9a94] dark:text-[#52525b] uppercase tracking-[0.08em]">
+          Profile
         </h2>
-        <form onSubmit={handleUpdateProfile} className="space-y-4 max-w-md">
-          <div className="space-y-1.5">
-            <label className="block text-[10px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider font-mono">
-              Email Address
+        <form onSubmit={handleUpdateProfile} className="space-y-5">
+          <div className="space-y-1">
+            <label className="block text-[11px] text-[#9a9a94] dark:text-[#52525b] uppercase tracking-[0.08em] font-mono">
+              Email
             </label>
             <input
               type="email"
@@ -103,10 +99,10 @@ export default function SettingsClient({ user }: SettingsClientProps) {
               className={`${inputClass} opacity-50 cursor-not-allowed`}
             />
           </div>
-          <div className="space-y-1.5">
+          <div className="space-y-1">
             <label
               htmlFor="name"
-              className="block text-[10px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider font-mono"
+              className="block text-[11px] text-[#9a9a94] dark:text-[#52525b] uppercase tracking-[0.08em] font-mono"
             >
               Full Name
             </label>
@@ -121,29 +117,32 @@ export default function SettingsClient({ user }: SettingsClientProps) {
           </div>
           {profileMsg && (
             <p
-              className={`text-xs font-bold flex items-center gap-1 ${profileMsg.includes("Failed") ? "text-red-600 dark:text-red-400" : "text-emerald-600 dark:text-emerald-400"}`}
+              className={`text-xs flex items-center gap-1.5 ${
+                profileMsg.includes("Failed")
+                  ? "text-red-500"
+                  : "text-emerald-600 dark:text-emerald-400"
+              }`}
             >
-              {profileMsg.includes("Failed") ? null : <Check className="w-3.5 h-3.5" />}
-              {profileMsg}
+              {!profileMsg.includes("Failed") && <Check className="w-3.5 h-3.5" />}
+              <span>{profileMsg}</span>
             </p>
           )}
           <button type="submit" disabled={profileSaving} className={btnClass}>
-            {profileSaving ? "Saving…" : "Save changes"}
+            {profileSaving ? "Saving..." : "Save changes"}
           </button>
         </form>
-      </div>
+      </section>
 
-      {/* Password Section */}
-      <div className="glass-card rounded-md p-5 border border-slate-200 dark:border-zinc-800/80">
-        <h2 className="text-xs font-bold text-slate-800 dark:text-zinc-400 uppercase tracking-wider font-mono mb-4 flex items-center gap-1.5">
-          <Lock className="w-3.5 h-3.5 text-slate-500" />
-          Change Password
+      {/* Password */}
+      <section className="border-t border-black/[0.09] dark:border-white/[0.09] pt-10 space-y-6">
+        <h2 className="text-[11px] font-mono text-[#9a9a94] dark:text-[#52525b] uppercase tracking-[0.08em]">
+          Password
         </h2>
-        <form onSubmit={handleChangePassword} className="space-y-4 max-w-md">
-          <div className="space-y-1.5">
+        <form onSubmit={handleChangePassword} className="space-y-5">
+          <div className="space-y-1">
             <label
               htmlFor="current-password"
-              className="block text-[10px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider font-mono"
+              className="block text-[11px] text-[#9a9a94] dark:text-[#52525b] uppercase tracking-[0.08em] font-mono"
             >
               Current Password
             </label>
@@ -156,10 +155,10 @@ export default function SettingsClient({ user }: SettingsClientProps) {
               className={inputClass}
             />
           </div>
-          <div className="space-y-1.5">
+          <div className="space-y-1">
             <label
               htmlFor="new-password"
-              className="block text-[10px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider font-mono"
+              className="block text-[11px] text-[#9a9a94] dark:text-[#52525b] uppercase tracking-[0.08em] font-mono"
             >
               New Password
             </label>
@@ -175,34 +174,33 @@ export default function SettingsClient({ user }: SettingsClientProps) {
           </div>
           {pwdMsg && (
             <p
-              className={`text-xs font-bold flex items-center gap-1 ${
+              className={`text-xs flex items-center gap-1.5 ${
                 pwdMsg.includes("Failed")
-                  ? "text-red-600 dark:text-red-400"
+                  ? "text-red-500"
                   : "text-emerald-600 dark:text-emerald-400"
               }`}
             >
-              {pwdMsg.includes("Failed") ? null : <Check className="w-3.5 h-3.5" />}
-              {pwdMsg}
+              {!pwdMsg.includes("Failed") && <Check className="w-3.5 h-3.5" />}
+              <span>{pwdMsg}</span>
             </p>
           )}
           <button type="submit" disabled={pwdSaving} className={btnClass}>
-            {pwdSaving ? "Changing…" : "Change password"}
+            {pwdSaving ? "Updating..." : "Change password"}
           </button>
         </form>
-      </div>
+      </section>
 
       {/* Danger Zone */}
-      <div className="rounded-md border border-red-500/20 dark:border-red-900/40 p-5 bg-red-500/[0.01]">
-        <h2 className="text-xs font-bold text-red-600 dark:text-red-400 uppercase tracking-wider font-mono mb-2 flex items-center gap-1.5">
-          <ShieldAlert className="w-4 h-4" />
+      <section className="border-t border-black/[0.09] dark:border-white/[0.09] pt-10 space-y-4">
+        <h2 className="text-[11px] font-mono text-red-500 uppercase tracking-[0.08em]">
           Danger Zone
         </h2>
-        <p className="text-xs font-medium text-slate-500 dark:text-zinc-500 mb-4">
-          Permanently delete your account and all associated data. This action cannot be undone.
+        <p className="text-xs text-[#666661] dark:text-[#8e8e93] leading-relaxed">
+          Permanently delete your account and all associated API keys and usage logs.
         </p>
 
         {showDelete ? (
-          <div className="space-y-3 max-w-md animate-fade-in">
+          <div className="space-y-4 animate-fade-in">
             <input
               type="password"
               value={deletePwd}
@@ -210,37 +208,37 @@ export default function SettingsClient({ user }: SettingsClientProps) {
               placeholder="Confirm your password"
               className={inputClass}
             />
-            <div className="flex gap-3">
+            <div className="flex items-center gap-4">
               <button
+                type="button"
                 onClick={handleDelete}
                 disabled={deleting || !deletePwd}
-                className="px-4 py-2 rounded-md text-xs font-bold text-white bg-red-600 hover:bg-red-700 disabled:opacity-50 transition-all cursor-pointer inline-flex items-center gap-1.5"
+                className="px-4 py-2 rounded text-[13px] font-medium text-white bg-red-600 hover:bg-red-700 disabled:opacity-50 transition-colors cursor-pointer"
               >
-                <AlertTriangle className="w-3.5 h-3.5" />
-                {deleting ? "Deleting…" : "Delete Account"}
+                {deleting ? "Deleting..." : "Delete account"}
               </button>
               <button
+                type="button"
                 onClick={() => {
                   setShowDelete(false);
                   setDeletePwd("");
                 }}
-                className="px-3 py-2 rounded-md text-xs font-bold text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-900/40 border border-transparent transition-all cursor-pointer inline-flex items-center gap-1"
+                className="text-xs text-[#666661] dark:text-[#8e8e93] hover:text-[#111110] dark:hover:text-[#f4f4f5] transition-colors cursor-pointer"
               >
-                <X className="w-3.5 h-3.5" />
                 Cancel
               </button>
             </div>
           </div>
         ) : (
           <button
+            type="button"
             onClick={() => setShowDelete(true)}
-            className="px-4 py-2 rounded-md text-xs font-bold text-red-600 dark:text-red-400 border border-red-500/20 hover:bg-red-500/10 dark:hover:bg-red-500/5 transition-all cursor-pointer inline-flex items-center gap-1.5"
+            className="text-xs font-medium text-red-500 underline underline-offset-4 hover:opacity-75 transition-opacity cursor-pointer"
           >
-            <AlertTriangle className="w-3.5 h-3.5" />
             Delete account
           </button>
         )}
-      </div>
+      </section>
     </div>
   );
 }

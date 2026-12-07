@@ -1,11 +1,10 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { signOut } from "@/lib/auth-client";
-import { useRouter } from "next/navigation";
-import ThemeToggle from "./theme-toggle";
+import { useTheme } from "./theme-toggle";
 import {
   LayoutDashboard,
   Key,
@@ -14,11 +13,13 @@ import {
   LogOut,
   PanelLeftClose,
   PanelLeft,
-  ChevronsUpDown,
   BookOpen,
   Layers,
   Sparkles,
   Terminal,
+  ChevronsUpDown,
+  Sun,
+  Moon,
 } from "lucide-react";
 
 interface NavItem {
@@ -63,7 +64,7 @@ const navCategories: NavCategory[] = [
     category: "Management",
     items: [
       {
-        label: "Console Settings",
+        label: "Settings",
         href: "/dashboard/settings",
         icon: <Settings className="w-4 h-4" />,
       },
@@ -78,12 +79,12 @@ const navCategories: NavCategory[] = [
         icon: <BookOpen className="w-4 h-4" />,
       },
       {
-        label: "Monorepo SDKs",
+        label: "Packages",
         href: "/packages",
         icon: <Layers className="w-4 h-4" />,
       },
       {
-        label: "Changelog Updates",
+        label: "Changelog",
         href: "/changelog",
         icon: <Sparkles className="w-4 h-4" />,
       },
@@ -103,15 +104,36 @@ export default function DashboardNav({ user }: DashboardNavProps) {
   const pathname = usePathname();
   const router = useRouter();
   const [isCollapsed, setIsCollapsed] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const { theme, toggleTheme } = useTheme();
 
   useEffect(() => {
     const saved = localStorage.getItem("fidel-sidebar-collapsed");
     if (saved === "true") {
       setIsCollapsed(true);
     }
-    setMounted(true);
   }, []);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handleMouseDown = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleMouseDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleMouseDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [menuOpen]);
 
   const toggleCollapse = () => {
     const nextState = !isCollapsed;
@@ -126,77 +148,54 @@ export default function DashboardNav({ user }: DashboardNavProps) {
 
   return (
     <aside
-      className={`border-r border-zinc-200 dark:border-zinc-900 bg-zinc-50 dark:bg-[#070709] flex flex-col h-screen sticky top-0 shrink-0 font-sans transition-all duration-300 ease-in-out relative z-30 ${
-        isCollapsed ? "w-16" : "w-64"
+      className={`border-r border-black/[0.08] dark:border-white/[0.08] bg-[#fafaf9] dark:bg-[#080809] flex flex-col h-screen sticky top-0 shrink-0 font-sans transition-all duration-200 relative z-30 ${
+        isCollapsed ? "w-14" : "w-60"
       }`}
     >
-      {/* ── Top Workspace Switcher Header ─────────────────────────── */}
-      <div className="p-3 border-b border-zinc-200 dark:border-zinc-900 flex flex-col gap-2 relative">
-        <div className="flex items-center justify-between gap-2">
-          {/* Workspace selector mock */}
-          {!isCollapsed ? (
-            <div className="flex-1 flex items-center gap-2.5 px-2 py-1.5 rounded border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950/40 select-none shadow-xs">
-              <div className="w-5 h-5 rounded-md bg-blue-600 flex items-center justify-center text-white text-[10px] font-bold font-mono">
-                ፊ
-              </div>
-              <div className="flex-1 min-w-0 text-left">
-                <p className="text-xs font-bold text-zinc-800 dark:text-zinc-200 truncate leading-none">
-                  Yehonatal
-                </p>
-                <p className="text-[9px] text-zinc-500 dark:text-zinc-400 font-mono mt-0.5 leading-none">
-                  fidel-nlp
-                </p>
-              </div>
-              <ChevronsUpDown className="w-3.5 h-3.5 text-zinc-400 dark:text-zinc-500 shrink-0" />
-            </div>
-          ) : (
-            <div className="w-full flex items-center justify-center py-1.5 select-none">
-              <div className="w-7 h-7 rounded-md bg-blue-600 flex items-center justify-center text-white text-xs font-bold font-mono shadow-md">
-                ፊ
-              </div>
-            </div>
-          )}
+      {/* Top Brand Header */}
+      <div
+        className={`h-16 border-b border-black/[0.08] dark:border-white/[0.08] flex items-center shrink-0 ${
+          isCollapsed ? "justify-center px-2" : "justify-between px-4"
+        }`}
+      >
+        {!isCollapsed && (
+          <Link href="/" className="inline-flex items-baseline gap-2 group">
+            <span className="font-loga text-xl font-light text-[#111110] dark:text-[#f4f4f5] select-none tracking-tight leading-none">
+              ፊደል
+            </span>
+            <span className="text-[11px] font-mono tracking-wider text-[#666661] dark:text-[#8e8e93] group-hover:text-[#111110] dark:group-hover:text-[#f4f4f5] transition-colors uppercase">
+              nlp
+            </span>
+          </Link>
+        )}
 
-          {/* Top Collapse Button */}
-          {!isCollapsed && (
-            <button
-              onClick={toggleCollapse}
-              className="p-1.5 rounded text-zinc-400 hover:text-zinc-700 dark:text-zinc-500 dark:hover:text-zinc-300 hover:bg-zinc-200/50 dark:hover:bg-zinc-900/40 border border-transparent transition-all cursor-pointer shrink-0"
-              title="Collapse sidebar"
-            >
-              <PanelLeftClose className="w-4 h-4" />
-            </button>
+        <button
+          type="button"
+          onClick={toggleCollapse}
+          className="p-1.5 rounded text-[#9a9a94] dark:text-[#52525b] hover:text-[#111110] dark:hover:text-[#f4f4f5] transition-colors cursor-pointer shrink-0"
+          title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+          aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+        >
+          {isCollapsed ? (
+            <PanelLeft className="w-4 h-4" />
+          ) : (
+            <PanelLeftClose className="w-4 h-4" />
           )}
-        </div>
+        </button>
       </div>
 
-      {/* Expand trigger when collapsed */}
-      {isCollapsed && (
-        <div className="p-3 border-b border-zinc-200 dark:border-zinc-900 flex justify-center">
-          <button
-            onClick={toggleCollapse}
-            className="p-1.5 rounded text-zinc-400 hover:text-zinc-700 dark:text-zinc-500 dark:hover:text-zinc-300 hover:bg-zinc-200/50 dark:hover:bg-zinc-900/40 cursor-pointer"
-            title="Expand sidebar"
-          >
-            <PanelLeft className="w-4 h-4" />
-          </button>
-        </div>
-      )}
-
-      {/* ── Navigation Categories ──────────────────────────────────── */}
-      <div className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
+      {/* Navigation Categories */}
+      <div className="flex-1 overflow-y-auto px-3 py-5 space-y-6">
         {navCategories.map((cat) => (
           <div key={cat.category} className="space-y-1.5">
-            {/* Category Header */}
             {!isCollapsed ? (
-              <h3 className="px-2 text-[9px] font-bold font-mono tracking-widest text-zinc-400 dark:text-zinc-500 uppercase">
+              <h3 className="px-2.5 text-[10px] font-mono tracking-[0.08em] text-[#9a9a94] dark:text-[#52525b] uppercase">
                 {cat.category}
               </h3>
             ) : (
-              <div className="border-b border-zinc-200 dark:border-zinc-900 mx-2 my-2" />
+              <div className="border-b border-black/[0.06] dark:border-white/[0.06] mx-1.5 my-2" />
             )}
 
-            {/* Menu Items */}
             <div className="space-y-0.5">
               {cat.items.map((item) => {
                 const isActive = pathname === item.href;
@@ -207,30 +206,27 @@ export default function DashboardNav({ user }: DashboardNavProps) {
                     target={item.external ? "_blank" : undefined}
                     rel={item.external ? "noopener noreferrer" : undefined}
                     title={isCollapsed ? item.label : undefined}
-                    className={`flex items-center rounded text-xs transition-all duration-150 relative ${
-                      isCollapsed ? "justify-center p-2.5" : "gap-3 px-2 py-2"
+                    className={`flex items-center rounded text-[13px] transition-colors ${
+                      isCollapsed ? "justify-center p-2" : "gap-2.5 px-2.5 py-2"
                     } ${
                       isActive
-                        ? "bg-zinc-200/50 dark:bg-zinc-900/55 text-zinc-900 dark:text-white font-bold"
-                        : "text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-200/35 dark:hover:bg-zinc-900/25 font-semibold"
+                        ? "bg-black/[0.05] dark:bg-white/[0.06] text-[#111110] dark:text-[#f4f4f5] font-medium"
+                        : "text-[#666661] dark:text-[#8e8e93] hover:text-[#111110] dark:hover:text-[#f4f4f5] hover:bg-black/[0.03] dark:hover:bg-white/[0.03]"
                     }`}
                   >
-                    {/* Active left indicator line */}
-                    {isActive && !isCollapsed && (
-                      <span className="absolute left-0 top-[20%] w-0.5 h-[60%] rounded bg-blue-500" />
-                    )}
-
                     <span
                       className={
                         isActive
-                          ? "text-blue-600 dark:text-blue-400"
-                          : "text-zinc-400 dark:text-zinc-500"
+                          ? "text-[#111110] dark:text-[#f4f4f5]"
+                          : "text-[#9a9a94] dark:text-[#52525b]"
                       }
                     >
                       {item.icon}
                     </span>
                     {!isCollapsed && (
-                      <span className="flex-grow text-left leading-none">{item.label}</span>
+                      <span className="flex-grow text-left leading-none truncate">
+                        {item.label}
+                      </span>
                     )}
                   </Link>
                 );
@@ -240,65 +236,114 @@ export default function DashboardNav({ user }: DashboardNavProps) {
         ))}
       </div>
 
-      {/* Collapse Theme Toggle container */}
-      {isCollapsed && (
-        <div className="p-3 border-t border-zinc-200 dark:border-zinc-900 flex justify-center">
-          <ThemeToggle />
-        </div>
-      )}
-
-      {/* ── Bottom Section (Cohesive User Profile Card) ─────────────── */}
-      <div className="border-t border-zinc-200 dark:border-zinc-900 p-3 bg-zinc-100/15 dark:bg-zinc-950/20 mt-auto">
-        {!isCollapsed ? (
-          <div className="space-y-3">
-            {/* User row */}
-            <div className="flex items-center justify-between gap-2.5 px-1.5 py-1">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded-full bg-blue-600/10 dark:bg-blue-500/10 border border-blue-200/50 dark:border-blue-900/30 flex items-center justify-center text-blue-700 dark:text-blue-450 text-xs font-bold shrink-0 relative">
-                  {user.name?.charAt(0)?.toUpperCase() || "?"}
-                  <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-zinc-50 dark:border-[#070709] animate-pulse-soft" />
-                </div>
-                <div className="flex-1 min-w-0 text-left">
-                  <p className="text-xs font-bold text-zinc-800 dark:text-zinc-200 truncate leading-none">
-                    {user.name}
-                  </p>
-                  <p className="text-[10px] text-zinc-500 dark:text-zinc-400 truncate mt-1 leading-none font-mono">
-                    {user.email}
-                  </p>
-                </div>
+      {/* Bottom User Section */}
+      <div
+        ref={menuRef}
+        className="border-t border-black/[0.08] dark:border-white/[0.08] p-2.5 mt-auto relative"
+      >
+        {menuOpen && (
+          <div
+            role="menu"
+            className={`absolute rounded-md border border-black/[0.1] dark:border-white/[0.1] bg-[#fafaf9] dark:bg-[#0e0e10] shadow-lg shadow-black/[0.06] dark:shadow-black/40 py-1 z-50 ${
+              isCollapsed ? "bottom-2.5 left-full ml-2 w-56" : "bottom-full left-2.5 right-2.5 mb-1.5"
+            }`}
+          >
+            {isCollapsed && (
+              <div className="px-3 py-2 border-b border-black/[0.08] dark:border-white/[0.08] mb-1">
+                <p className="text-xs font-medium text-[#111110] dark:text-[#f4f4f5] truncate leading-tight">
+                  {user.name}
+                </p>
+                <p className="text-[11px] text-[#666661] dark:text-[#8e8e93] truncate leading-tight mt-0.5">
+                  {user.email}
+                </p>
               </div>
-            </div>
+            )}
 
-            {/* Actions row */}
-            <div className="flex items-center justify-between pt-2 border-t border-zinc-200/65 dark:border-zinc-900/60">
-              <ThemeToggle />
-              <button
-                onClick={handleSignOut}
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded text-[11px] font-bold text-zinc-500 dark:text-zinc-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-500/10 dark:hover:bg-red-500/10 transition-all cursor-pointer border border-transparent"
-              >
-                <LogOut className="w-3.5 h-3.5" />
-                Sign out
-              </button>
-            </div>
-          </div>
-        ) : (
-          <div className="flex flex-col items-center gap-2">
-            <div
-              className="w-8 h-8 rounded-full bg-blue-600/10 dark:bg-blue-500/10 border border-blue-200/50 dark:border-blue-900/30 flex items-center justify-center text-blue-700 dark:text-blue-450 text-xs font-bold shrink-0 relative cursor-help"
-              title={`${user.name} (${user.email})`}
+            <Link
+              href="/dashboard/settings"
+              role="menuitem"
+              onClick={() => setMenuOpen(false)}
+              className="flex items-center gap-2.5 px-3 py-2 text-xs text-[#111110] dark:text-[#f4f4f5] hover:bg-black/[0.04] dark:hover:bg-white/[0.05] transition-colors"
             >
-              {user.name?.charAt(0)?.toUpperCase() || "?"}
-              <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-zinc-50 dark:border-[#070709]" />
-            </div>
+              <Settings className="w-3.5 h-3.5 text-[#9a9a94] dark:text-[#52525b]" />
+              <span>Account settings</span>
+            </Link>
 
             <button
-              onClick={handleSignOut}
-              title="Sign out"
-              className="p-2 rounded text-zinc-400 hover:text-red-600 dark:text-zinc-500 dark:hover:text-red-400 hover:bg-red-500/10 dark:hover:bg-red-500/10 transition-all cursor-pointer flex items-center justify-center border border-transparent"
+              type="button"
+              role="menuitem"
+              onClick={toggleTheme}
+              className="w-full flex items-center gap-2.5 px-3 py-2 text-xs text-[#111110] dark:text-[#f4f4f5] hover:bg-black/[0.04] dark:hover:bg-white/[0.05] transition-colors cursor-pointer"
             >
-              <LogOut className="w-4 h-4" />
+              {theme === "dark" ? (
+                <Moon className="w-3.5 h-3.5 text-[#9a9a94] dark:text-[#52525b]" />
+              ) : (
+                <Sun className="w-3.5 h-3.5 text-[#9a9a94] dark:text-[#52525b]" />
+              )}
+              <span>Appearance</span>
+              <span className="ml-auto text-[11px] font-mono text-[#9a9a94] dark:text-[#52525b]">
+                {theme === "dark" ? "Dark" : "Light"}
+              </span>
+            </button>
+
+            <div className="my-1 border-t border-black/[0.08] dark:border-white/[0.08]" />
+
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setMenuOpen(false);
+                handleSignOut();
+              }}
+              className="w-full flex items-center gap-2.5 px-3 py-2 text-xs text-[#666661] dark:text-[#8e8e93] hover:text-red-500 dark:hover:text-red-400 hover:bg-black/[0.03] dark:hover:bg-white/[0.04] transition-colors cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>Sign out</span>
             </button>
           </div>
+        )}
+
+        {!isCollapsed ? (
+          <button
+            type="button"
+            onClick={() => setMenuOpen((prev) => !prev)}
+            aria-expanded={menuOpen}
+            aria-haspopup="menu"
+            className="w-full flex items-center gap-2.5 px-2 py-2 rounded-md text-left hover:bg-black/[0.04] dark:hover:bg-white/[0.05] transition-colors cursor-pointer"
+          >
+            <div className="w-7 h-7 rounded-full border border-black/[0.09] dark:border-white/[0.1] bg-black/[0.03] dark:bg-white/[0.05] flex items-center justify-center text-[#111110] dark:text-[#f4f4f5] text-[11px] font-medium shrink-0 overflow-hidden">
+              {user.image ? (
+                <img src={user.image} alt={user.name} className="w-full h-full object-cover" />
+              ) : (
+                user.name?.charAt(0)?.toUpperCase() || "?"
+              )}
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-xs font-medium text-[#111110] dark:text-[#f4f4f5] truncate leading-tight">
+                {user.name}
+              </p>
+              <p className="text-[11px] text-[#666661] dark:text-[#8e8e93] truncate leading-tight mt-0.5">
+                {user.email}
+              </p>
+            </div>
+            <ChevronsUpDown className="w-3.5 h-3.5 text-[#9a9a94] dark:text-[#52525b] shrink-0" />
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setMenuOpen((prev) => !prev)}
+            title={`${user.name} (${user.email})`}
+            aria-label="Account menu"
+            aria-expanded={menuOpen}
+            aria-haspopup="menu"
+            className="w-8 h-8 mx-auto rounded-full border border-black/[0.09] dark:border-white/[0.1] bg-black/[0.03] dark:bg-white/[0.05] flex items-center justify-center text-[#111110] dark:text-[#f4f4f5] text-[11px] font-medium hover:bg-black/[0.06] dark:hover:bg-white/[0.09] transition-colors cursor-pointer overflow-hidden"
+          >
+            {user.image ? (
+              <img src={user.image} alt={user.name} className="w-full h-full object-cover" />
+            ) : (
+              user.name?.charAt(0)?.toUpperCase() || "?"
+            )}
+          </button>
         )}
       </div>
     </aside>

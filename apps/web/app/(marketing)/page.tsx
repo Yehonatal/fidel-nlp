@@ -2,37 +2,16 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import ThemeToggle from "@/components/theme-toggle";
 import LandingPlayground from "@/components/landing-playground";
 import { useSession } from "@/lib/auth-client";
 import speedData from "../../../../benchmark/speed_results.json";
 import pySpeedData from "../../../../benchmark/python_speed_results.json";
-import {
-  Code,
-  Globe,
-  Check,
-  ChevronDown,
-  Layers,
-  Sparkles,
-  Command,
-  ArrowRight,
-  Menu,
-  X,
-  Github,
-  BookOpen,
-  Terminal,
-  Activity,
-  Layers2,
-  Copy,
-  ExternalLink,
-} from "lucide-react";
+import { ArrowRight, Copy, Check } from "lucide-react";
 
 type CodeTab = "cli" | "python" | "prompt" | "mcp" | "skills";
 
 export default function HomePage() {
   const { data: session } = useSession();
-  const [showDropdown, setShowDropdown] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeCodeTab, setActiveCodeTab] = useState<CodeTab>("cli");
   const [copiedText, setCopiedText] = useState(false);
 
@@ -41,43 +20,79 @@ export default function HomePage() {
   const pyOps = pySpeedData.medium.throughput;
 
   const maxOps = Math.max(jsOps, wasmOps, pyOps);
-
-  const jsPercent = `${((jsOps / maxOps) * 100).toFixed(0)}%`;
-  const wasmPercent = `${((wasmOps / maxOps) * 100).toFixed(0)}%`;
-  const pyPercent = `${((pyOps / maxOps) * 100).toFixed(0)}%`;
-
   const minOps = Math.min(jsOps, wasmOps, pyOps);
-  const maxSpeedup = (maxOps / minOps).toFixed(2);
 
-  const getCardClass = (ops: number) => {
-    const isFastest = ops === maxOps;
-    return `border p-6 rounded-xl relative overflow-hidden bg-white dark:bg-[#070709] space-y-4 transition-all duration-300 hover:border-blue-500/20 dark:hover:border-blue-500/10 ${
-      isFastest
-        ? "shadow-lg shadow-emerald-500/5 dark:shadow-emerald-500/2 border-emerald-500/30"
-        : "border-slate-200 dark:border-zinc-900"
-    }`;
-  };
+  const benchmarkRows = [
+    {
+      name: "Python PyO3",
+      runtime: "Native C-extension",
+      ops: pyOps,
+      latency: pySpeedData.medium.avg,
+    },
+    {
+      name: "WASM / Rust Engine",
+      runtime: "Node.js + WebAssembly",
+      ops: wasmOps,
+      latency: speedData.medium.wasm.p50,
+    },
+    {
+      name: "JavaScript Fallback",
+      runtime: "Pure TypeScript",
+      ops: jsOps,
+      latency: speedData.medium.js.p50,
+    },
+  ];
 
-  const getLabelClass = (ops: number) => {
-    return ops === maxOps
-      ? "text-[10px] font-mono text-emerald-500 uppercase font-bold"
-      : "text-[10px] font-mono text-zinc-500 dark:text-zinc-500 uppercase font-bold";
-  };
+  const capabilities = [
+    {
+      title: "Lexical Normalization",
+      desc: "Collapses homophone and orthographic glyph variations (ሀ/ሐ/ኀ, ሠ/ሰ, ዐ/አ) before indexing.",
+    },
+    {
+      title: "Rule-Based Stemmer",
+      desc: "Strips inflected prefixes, suffixes, and infixes using morphological rules and protected roots.",
+    },
+    {
+      title: "Lossless Transliteration",
+      desc: "Bidirectional phonetic mapping between ASCII SERA strings and native Ge'ez script.",
+    },
+    {
+      title: "Boundary Tokenization",
+      desc: "Handles Amharic compound abbreviations, delimiters, sentence punctuation, and Ge'ez numerals.",
+    },
+    {
+      title: "Developer Cloud API",
+      desc: "Manage API keys, inspect usage streams, and run endpoints from one console.",
+    },
+    {
+      title: "Cross-Runtime Bindings",
+      desc: "1:1 parity across TypeScript, Rust WASM, Python PyO3, and MCP server tools.",
+    },
+  ];
 
-  const getValueClass = (ops: number) => {
-    return ops === maxOps
-      ? "text-2xl font-extrabold text-emerald-500 font-mono"
-      : "text-2xl font-extrabold text-zinc-800 dark:text-zinc-200 font-mono";
-  };
-
-  const getBarColor = (ops: number) => {
-    return ops === maxOps ? "bg-emerald-500" : "bg-blue-500";
-  };
+  const architecturePoints = [
+    {
+      title: "Schema-First (JSON vs. Code)",
+      desc: "Define new regional languages as JSON packs instead of writing custom parser classes—opening support for Tigrinya, Oromo, and Ge'ez.",
+    },
+    {
+      title: "Normalization-First Pipeline",
+      desc: "Collapse spelling variations before tokenization so downstream search and ML engines see identical semantic tokens.",
+    },
+    {
+      title: "Edge-Ready (<250KB)",
+      desc: "Zero heavy neural weights. Run locally in browsers, serverless functions, or edge runtimes with zero network latency.",
+    },
+    {
+      title: "Shared Script Adapters",
+      desc: "Syllabary and Unicode rules live in a shared ScriptAdapter so related languages reuse one core engine.",
+    },
+  ];
 
   const codeSnippets: Record<CodeTab, string> = {
-    cli: `npm install @fidel-tools/core @fidel-tools/lang-am\n\n# Initialize local pipeline\n# import { Pipeline } from '@fidel-tools/core';\n# import amPack from '@fidel-tools/lang-am';`,
-    python: `pip install fidel-tools\n\n# Import native Python pipeline\n# from fidel_tools import Pipeline, get_amharic_pack\n# pipeline = Pipeline(get_amharic_pack())`,
-    prompt: `User: Parse the morphology of "ልጆቻቸውን" in JSON.\n\nAssistant:\n{\n  "lexeme": "ልጆቻቸውን",\n  "stem": "ልጅ",\n  "morphemes": ["ልጅ", "ዎች", "ቸው", "ን"]\n}`,
+    cli: `npm install @fidel-tools/core @fidel-tools/lang-am\n\nimport { Pipeline } from "@fidel-tools/core";\nimport amPack from "@fidel-tools/lang-am";\n\nconst nlp = new Pipeline(amPack);\nnlp.stem("ልጆቻቸውን"); // -> "ልጅ"`,
+    python: `pip install fidel-tools\n\nfrom fidel_tools import Pipeline, get_amharic_pack\n\nnlp = Pipeline(get_amharic_pack())\nnlp.stem("ልጆቻቸውን") # -> "ልጅ"`,
+    prompt: `{\n  "lexeme": "ልጆቻቸውን",\n  "stem": "ልጅ",\n  "morphemes": ["ልጅ", "ዎች", "ቸው", "ን"]\n}`,
     mcp: `{\n  "mcpServers": {\n    "fidel-tools": {\n      "command": "npx",\n      "args": ["-y", "@fidel-tools/mcp-server"]\n    }\n  }\n}`,
     skills: `import { amharicNlpSkill } from "@fidel-tools/skills";\n\nconst agent = new Agent({\n  skills: [amharicNlpSkill]\n});\n\nawait agent.run("Stem the Amharic text...");`,
   };
@@ -89,99 +104,70 @@ export default function HomePage() {
   };
 
   return (
-    <main className="flex-grow w-full max-w-7xl mx-auto px-6 py-12 md:py-20 relative z-10">
-      {/* ── Hero Split Layout ───────────────────────────────────────── */}
-      <div className="flex flex-col lg:flex-row gap-12 lg:gap-16 items-center">
-        {/* Left: Pitch Info */}
-        <div className="lg:w-[50%] space-y-6" data-aos="fade-right">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-slate-200 bg-slate-100 dark:border-zinc-800 dark:bg-zinc-900/50 text-[10px] font-bold font-mono tracking-wider text-slate-800 dark:text-zinc-400 uppercase">
-            <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse"></span>
-            Introducing Fidel NLP Console v0.3.0
-          </div>
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-[1.05] font-sans">
-            The most comprehensive Ethiopic NLP toolkit
-          </h1>
-          <p className="text-sm sm:text-base font-semibold text-slate-600 dark:text-zinc-400 leading-relaxed max-w-xl font-sans">
-            Fully composable, local-first rule stemmers, lexical normalizers, word &amp; sentence
-            tokenizers, Ge'ez numeral converters, and loss-free ASCII transliteration. Powered by a
-            full 5-engine Rust core with WASM (up to 1.52x faster) and PyO3 Python bindings (up to
-            2.54x faster than pure JS).
+    <main className="flex-grow w-full max-w-5xl mx-auto px-6 sm:px-10">
+      {/* Hero */}
+      <section className="pt-16 pb-20 sm:pt-24 sm:pb-28 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-start">
+        <div className="lg:col-span-6 space-y-6">
+          <p className="text-[11px] font-mono uppercase tracking-[0.08em] text-[#9a9a94] dark:text-[#52525b]">
+            Fidel Tools &middot; v0.3.0
           </p>
-          <div className="flex flex-wrap gap-3 pt-2">
+          <h1 className="text-4xl sm:text-[46px] font-medium tracking-[-0.035em] leading-[1.08] text-[#111110] dark:text-[#f4f4f5]">
+            Schema-driven NLP for Amharic and Ethiopic scripts.
+          </h1>
+          <p className="text-[15px] sm:text-base leading-[1.65] text-[#666661] dark:text-[#8e8e93] max-w-lg">
+            Local-first stemmers, lexical normalizers, tokenizers, Ge&apos;ez numeral converters,
+            and lossless SERA transliteration—powered by a 5-engine Rust core in TypeScript,
+            WebAssembly, and Python.
+          </p>
+          <div className="flex flex-wrap items-center gap-6 pt-2">
             {session ? (
               <Link
                 href="/dashboard"
-                className="px-5 py-2.5 rounded-md text-xs font-bold text-white dark:text-black bg-slate-900 hover:bg-black dark:bg-white dark:hover:bg-zinc-100 transition-all duration-200 inline-flex items-center gap-1.5 shadow-lg shadow-white/5 cursor-pointer"
+                className="px-4 py-2 rounded text-[13px] font-medium bg-[#111110] text-[#fafaf9] dark:bg-[#f4f4f5] dark:text-[#080809] hover:opacity-90 transition-opacity inline-flex items-center gap-1.5"
               >
-                Open Developer Console
+                <span>Open Console</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             ) : (
-              <>
-                <Link
-                  href="/sign-up"
-                  className="px-5 py-2.5 rounded-md text-xs font-bold text-white dark:text-black bg-slate-900 hover:bg-black dark:bg-white dark:hover:bg-zinc-100 transition-all duration-200 inline-flex items-center gap-1.5 shadow-lg shadow-white/5 cursor-pointer"
-                >
-                  Start Building Free
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
-                <Link
-                  href="/benchmarks"
-                  className="px-5 py-2.5 rounded-md text-xs font-bold text-slate-700 dark:text-zinc-300 border border-slate-200 dark:border-zinc-800 hover:bg-slate-50 dark:hover:bg-zinc-900 transition-all duration-200 inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  View Performance benchmarks
-                </Link>
-              </>
+              <Link
+                href="/sign-up"
+                className="px-4 py-2 rounded text-[13px] font-medium bg-[#111110] text-[#fafaf9] dark:bg-[#f4f4f5] dark:text-[#080809] hover:opacity-90 transition-opacity inline-flex items-center gap-1.5"
+              >
+                <span>Start building</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
             )}
+            <Link
+              href="/benchmarks"
+              className="text-[13px] font-medium text-[#666661] dark:text-[#8e8e93] hover:text-[#111110] dark:hover:text-[#f4f4f5] transition-colors inline-flex items-center gap-1.5"
+            >
+              <span>Benchmarks</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
           </div>
         </div>
 
-        {/* Right: Code Console Visualizer */}
-        <div className="flex-1 w-full" data-aos="fade-left">
-          <div className="border border-slate-200 dark:border-zinc-900 rounded-lg overflow-hidden bg-[#0a0a0e] shadow-2xl relative">
-            {/* Window controls bar */}
-            <div className="bg-[#121218] px-4 py-3 flex items-center justify-between border-b border-[#1b1b24] select-none">
-              <div className="flex items-center gap-2">
-                <div className="w-2.5 h-2.5 rounded-full bg-red-500/80"></div>
-                <div className="w-2.5 h-2.5 rounded-full bg-yellow-500/80"></div>
-                <div className="w-2.5 h-2.5 rounded-full bg-green-500/80"></div>
-              </div>
-              <div className="text-[10px] font-mono text-zinc-500 font-bold">
-                fidel-pipeline-config
-              </div>
-              <button
-                onClick={() => copyToClipboard(codeSnippets[activeCodeTab])}
-                className="p-1 rounded hover:bg-white/5 text-zinc-500 hover:text-white transition-colors cursor-pointer"
-                title="Copy snippet"
-              >
-                {copiedText ? (
-                  <span className="text-[9px] font-mono text-emerald-400 font-bold uppercase tracking-wider px-1">
-                    Copied!
-                  </span>
-                ) : (
-                  <Copy className="w-3.5 h-3.5" />
-                )}
-              </button>
-            </div>
-
-            {/* Package toggle tabs */}
-            <div className="flex bg-[#0f0f15] border-b border-[#1b1b24] text-[10px] font-mono font-bold select-none overflow-x-auto">
+        {/* Clean hairline-framed code switcher (no traffic-light dots) */}
+        <div className="lg:col-span-6 w-full border-y border-black/[0.09] dark:border-white/[0.09]">
+          <div className="flex items-center justify-between border-b border-black/[0.08] dark:border-white/[0.08]">
+            <div className="flex items-center overflow-x-auto scrollbar-none text-xs font-mono">
               {[
-                { id: "cli", label: "pnpm core" },
-                { id: "python", label: "pip sdk" },
-                { id: "mcp", label: "mcp server" },
-                { id: "skills", label: "ai skill" },
+                { id: "cli", label: "pnpm" },
+                { id: "python", label: "python" },
+                { id: "mcp", label: "mcp" },
+                { id: "skills", label: "skill" },
                 { id: "prompt", label: "schema" },
               ].map((tab) => {
                 const active = activeCodeTab === tab.id;
                 return (
                   <button
                     key={tab.id}
+                    type="button"
                     onClick={() => setActiveCodeTab(tab.id as CodeTab)}
-                    className={`px-4 py-2.5 border-r border-[#1b1b24] transition-all cursor-pointer whitespace-nowrap ${
+                    className={`px-3.5 py-2.5 transition-colors cursor-pointer whitespace-nowrap border-b-2 -mb-px ${
                       active
-                        ? "bg-[#0a0a0e] text-white border-b-2 border-b-blue-500"
-                        : "text-zinc-500 hover:text-zinc-300"
+                        ? "border-[#111110] dark:border-[#f4f4f5] text-[#111110] dark:text-[#f4f4f5]"
+                        : "border-transparent text-[#9a9a94] dark:text-[#52525b] hover:text-[#111110] dark:hover:text-[#f4f4f5]"
                     }`}
                   >
                     {tab.label}
@@ -190,331 +176,159 @@ export default function HomePage() {
               })}
             </div>
 
-            {/* Snippet Code block */}
-            <div className="p-5 text-zinc-300 min-h-[160px] max-h-[200px] overflow-y-auto bg-[#0a0a0e] font-mono text-xs">
-              <pre className="whitespace-pre-wrap leading-relaxed select-all">
-                <code>{codeSnippets[activeCodeTab]}</code>
-              </pre>
-            </div>
+            <button
+              type="button"
+              onClick={() => copyToClipboard(codeSnippets[activeCodeTab])}
+              className="p-2 text-[#9a9a94] dark:text-[#52525b] hover:text-[#111110] dark:hover:text-[#f4f4f5] transition-colors cursor-pointer shrink-0"
+              title="Copy snippet"
+              aria-label="Copy code snippet"
+            >
+              {copiedText ? (
+                <Check className="w-3.5 h-3.5 text-emerald-500" />
+              ) : (
+                <Copy className="w-3.5 h-3.5" />
+              )}
+            </button>
+          </div>
+
+          <div className="py-5 px-1 font-mono text-xs text-[#111110] dark:text-[#d4d4d8] min-h-[168px] overflow-x-auto">
+            <pre className="whitespace-pre leading-[1.7] select-all">
+              <code>{codeSnippets[activeCodeTab]}</code>
+            </pre>
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* Spacious Fading Divider */}
-      <div className="w-full h-px bg-gradient-to-r from-transparent via-slate-200 dark:via-zinc-800 to-transparent my-20" />
-
-      {/* ── Interactive Playground Section (Placed Second) ───────────── */}
-      <div className="space-y-6" data-aos="fade-up">
-        <div className="text-center space-y-1 max-w-xl mx-auto">
-          <span className="text-[10px] font-bold text-blue-500 uppercase tracking-widest font-mono block">
-            Live Sandbox
-          </span>
-          <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white font-sans">
-            Interactive Execution Console
+      {/* Playground */}
+      <section className="pb-24 sm:pb-28 space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
+          <h2 className="text-[11px] font-mono uppercase tracking-[0.08em] text-[#9a9a94] dark:text-[#52525b]">
+            Playground
           </h2>
-          <p className="text-xs font-semibold text-slate-500 dark:text-zinc-400 leading-relaxed font-sans">
-            Type custom words or sentences to watch the pipeline execute normalizers, filters, and
-            morphological rules.
+          <p className="text-[13px] text-[#666661] dark:text-[#8e8e93]">
+            Edit Amharic text below to run normalization, stemming, and WASM checks locally.
           </p>
         </div>
         <LandingPlayground />
-      </div>
+      </section>
 
-      {/* Spacious Fading Divider */}
-      <div className="w-full h-px bg-gradient-to-r from-transparent via-slate-200 dark:via-zinc-800 to-transparent my-20" />
-
-      {/* ── Features Card Grid (Placed Third) ─────────────────────────── */}
-      <div className="space-y-8" data-aos="fade-up">
-        <div className="max-w-xl space-y-2">
-          <span className="text-[10px] font-bold text-blue-500 uppercase tracking-widest font-mono block">
-            Capabilities
-          </span>
-          <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white font-sans">
-            Platform Features
-          </h2>
-          <p className="text-xs font-semibold text-slate-500 dark:text-zinc-500 leading-relaxed font-sans">
-            Designed with precision for natural language processing of Ethiopic typography,
-            character sets, and stemming.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {[
-            {
-              num: "01",
-              title: "Lexical Normalization",
-              desc: "Equates visual variations of character glyph configurations (e.g. ሃ/ሀ/ሐ, ኀ/ሀ, ሠ/ሰ, ዐ/አ) to maximize document indexing consistency.",
-            },
-            {
-              num: "02",
-              title: "Rule-Based Stemmer",
-              desc: "Employs morphological patterns to strip inflected suffixes, prefixes, and infixes, yielding correct word roots.",
-            },
-            {
-              num: "03",
-              title: "Lossless Transliteration",
-              desc: "Robust phonetic transliteration between standardized ASCII SERA phonetic strings and native Ge'ez scripts.",
-            },
-            {
-              num: "04",
-              title: "Tokenization Exception rules",
-              desc: "Correctly handles compound abbreviations, custom delimiters, sentence end punctuation, and numbers.",
-            },
-            {
-              num: "05",
-              title: "Developer Console APIs",
-              desc: "Manage credentials, monitor incoming usage streams, logs, metrics, and rate limit thresholds.",
-            },
-            {
-              num: "06",
-              title: "Multi-language bindings",
-              desc: "Integrates with Hono, Next.js, Python SDK, or agentic frameworks via MCP configurations.",
-            },
-          ].map((feat, i) => (
+      {/* Capabilities */}
+      <section className="pb-24 sm:pb-28 space-y-6">
+        <h2 className="text-[11px] font-mono uppercase tracking-[0.08em] text-[#9a9a94] dark:text-[#52525b]">
+          Capabilities
+        </h2>
+        <div className="border-y border-black/[0.09] dark:border-white/[0.09] grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:gap-x-12">
+          {capabilities.map((feat, i) => (
             <div
-              key={i}
-              className="border border-slate-200 dark:border-zinc-900 p-6 rounded-xl bg-white dark:bg-[#070709] hover:border-blue-500/20 dark:hover:border-blue-500/10 transition-all duration-300 flex flex-col justify-between"
-              data-aos="fade-up"
-              data-aos-delay={i * 100}
+              key={feat.title}
+              className={`py-6 space-y-1.5 ${
+                i >= 2 ? "md:border-t md:border-black/[0.09] md:dark:border-white/[0.09]" : ""
+              }`}
             >
-              <div>
-                <span className="text-[10px] font-mono text-zinc-500 block mb-3 font-bold">
-                  {feat.num}
-                </span>
-                <h3 className="text-sm font-bold text-slate-800 dark:text-white mb-2 font-sans">
-                  {feat.title}
-                </h3>
-                <p className="text-xs text-slate-600 dark:text-zinc-400 leading-relaxed font-semibold font-sans">
-                  {feat.desc}
-                </p>
-              </div>
+              <h3 className="text-[15px] font-medium text-[#111110] dark:text-[#f4f4f5]">
+                {feat.title}
+              </h3>
+              <p className="text-[13px] leading-[1.65] text-[#666661] dark:text-[#8e8e93]">
+                {feat.desc}
+              </p>
             </div>
           ))}
         </div>
-      </div>
+      </section>
 
-      {/* Spacious Fading Divider */}
-      <div className="w-full h-px bg-gradient-to-r from-transparent via-slate-200 dark:via-zinc-800 to-transparent my-20" />
-
-      {/* ── Paradigm Shift Section (Placed Fourth) ─────────────────────── */}
-      <div className="space-y-10" data-aos="fade-up">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          <div className="lg:col-span-4 space-y-4">
-            <span className="text-[10px] font-bold text-blue-500 uppercase tracking-widest font-mono block">
-              The Paradigm Shift
-            </span>
-            <h2 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white font-sans leading-tight">
-              Closing the Ethiopic NLP Gap
-            </h2>
-            <p className="text-xs font-semibold text-slate-500 dark:text-zinc-500 leading-relaxed font-sans">
-              Traditional NLP libraries are English-centric and fail when applied to Ge'ez-based
-              scripts. Fidel NLP introduces a script-first, modular approach designed for maximum
-              accuracy and zero overhead.
-            </p>
-            <div className="p-4 border border-slate-200 dark:border-zinc-900 bg-slate-50/50 dark:bg-zinc-900/10 rounded-xl space-y-2 shadow-sm">
-              <span className="text-[10px] font-bold font-mono text-emerald-500 dark:text-emerald-400 uppercase tracking-wider block">
-                Targeted Business Value
-              </span>
-              <p className="text-[11px] font-semibold text-slate-600 dark:text-zinc-400 leading-relaxed font-sans">
-                Power accurate search engine indexing (matching{" "}
-                <code className="font-mono bg-slate-100 dark:bg-zinc-900 px-1 py-0.5 rounded text-[10px]">
-                  ልጆቻቸውን
-                </code>{" "}
-                to{" "}
-                <code className="font-mono bg-slate-100 dark:bg-zinc-900 px-1 py-0.5 rounded text-[10px]">
-                  ልጅ
-                </code>
-                ), reduce LLM token usage in Generative AI / RAG pipelines by stripping Amharic
-                stopwords, and run translations offline.
-              </p>
-            </div>
-          </div>
-
-          <div className="lg:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="border border-slate-200 dark:border-zinc-900 p-6 rounded-xl bg-white dark:bg-[#070709] hover:border-blue-500/20 dark:hover:border-blue-500/10 transition-all duration-300 space-y-3">
-              <div className="w-8 h-8 rounded bg-blue-50/80 dark:bg-zinc-900 flex items-center justify-center text-blue-600 dark:text-zinc-400">
-                <Globe className="w-4 h-4" />
-              </div>
-              <h3 className="text-xs font-bold text-slate-800 dark:text-white font-sans">
-                Schema-First (JSON vs. Code)
-              </h3>
-              <p className="text-[11px] text-slate-600 dark:text-zinc-400 leading-relaxed font-semibold font-sans">
-                In legacy systems, supporting a new regional language requires writing complex
-                Python parsing classes. In Fidel NLP, it's just a JSON configuration file.
-                Linguists define language specifications without coding, opening up rapid support
-                for Tigrinya, Oromo, and Ge'ez.
-              </p>
-            </div>
-
-            <div className="border border-slate-200 dark:border-zinc-900 p-6 rounded-xl bg-white dark:bg-[#070709] hover:border-blue-500/20 dark:hover:border-blue-500/10 transition-all duration-300 space-y-3">
-              <div className="w-8 h-8 rounded bg-blue-50/80 dark:bg-zinc-900 flex items-center justify-center text-blue-600 dark:text-zinc-400">
-                <Layers className="w-4 h-4" />
-              </div>
-              <h3 className="text-xs font-bold text-slate-800 dark:text-white font-sans">
-                Normalization-First Pipeline
-              </h3>
-              <p className="text-[11px] text-slate-600 dark:text-zinc-400 leading-relaxed font-semibold font-sans">
-                Orthographic ambiguity is the silent killer of Ethiopic text analysis. Fidel NLP
-                collapses spelling variations (e.g.{" "}
-                <code className="font-mono bg-slate-100 dark:bg-zinc-900 px-1 py-0.5 rounded text-[10px]">
-                  ሀ/ሐ/ኀ
-                </code>
-                ) before tokenization, ensuring downstream search and ML engines read the exact same
-                semantic intent.
-              </p>
-            </div>
-
-            <div className="border border-slate-200 dark:border-zinc-900 p-6 rounded-xl bg-white dark:bg-[#070709] hover:border-blue-500/20 dark:hover:border-blue-500/10 transition-all duration-300 space-y-3">
-              <div className="w-8 h-8 rounded bg-blue-50/80 dark:bg-zinc-900 flex items-center justify-center text-blue-600 dark:text-zinc-400">
-                <Terminal className="w-4 h-4" />
-              </div>
-              <h3 className="text-xs font-bold text-slate-800 dark:text-white font-sans">
-                Lightweight & Edge-Ready
-              </h3>
-              <p className="text-[11px] text-slate-600 dark:text-zinc-400 leading-relaxed font-semibold font-sans">
-                No heavy neural networks or 500MB weights. The core rules engine is under{" "}
-                <code className="font-mono">250KB</code>. Run processing locally inside browser
-                packages, serverless functions, or edge runtimes with zero API network latency.
-              </p>
-            </div>
-
-            <div className="border border-slate-200 dark:border-zinc-900 p-6 rounded-xl bg-white dark:bg-[#070709] hover:border-blue-500/20 dark:hover:border-blue-500/10 transition-all duration-300 space-y-3">
-              <div className="w-8 h-8 rounded bg-blue-50/80 dark:bg-zinc-900 flex items-center justify-center text-blue-600 dark:text-zinc-400">
-                <Sparkles className="w-4 h-4" />
-              </div>
-              <h3 className="text-xs font-bold text-slate-800 dark:text-white font-sans">
-                Shared Script Adapters
-              </h3>
-              <p className="text-[11px] text-slate-600 dark:text-zinc-400 leading-relaxed font-semibold font-sans">
-                Instead of reinventing the wheel, the core engine abstracts script mechanics
-                (syllabary, unicode mappings) into a{" "}
-                <code className="font-mono bg-slate-100 dark:bg-zinc-900 px-1 py-0.5 rounded text-[10px]">
-                  ScriptAdapter
-                </code>
-                . Multiple regional languages share one adapter, allowing near-instant codebase
-                extensibility.
-              </p>
-            </div>
-          </div>
+      {/* Architecture */}
+      <section className="pb-24 sm:pb-28 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
+        <div className="lg:col-span-4 space-y-3">
+          <h2 className="text-[11px] font-mono uppercase tracking-[0.08em] text-[#9a9a94] dark:text-[#52525b]">
+            Architecture
+          </h2>
+          <p className="text-2xl font-medium tracking-[-0.025em] leading-snug text-[#111110] dark:text-[#f4f4f5]">
+            Built from the script up.
+          </p>
+          <p className="text-[14px] leading-[1.7] text-[#666661] dark:text-[#8e8e93]">
+            English-centric NLP toolkits break on Ge&apos;ez morphology and homophone ambiguity.
+            Fidel NLP separates script rules into declarative schemas over one fast core.
+          </p>
         </div>
-      </div>
 
-      {/* Spacious Fading Divider */}
-      <div className="w-full h-px bg-gradient-to-r from-transparent via-slate-200 dark:via-zinc-800 to-transparent my-20" />
+        <div className="lg:col-span-8 border-y border-black/[0.09] dark:border-white/[0.09] divide-y divide-black/[0.09] dark:divide-white/[0.09]">
+          {architecturePoints.map((item) => (
+            <div
+              key={item.title}
+              className="py-5 grid grid-cols-1 sm:grid-cols-[200px_1fr] gap-2 sm:gap-8 items-baseline"
+            >
+              <h3 className="text-[14px] font-medium text-[#111110] dark:text-[#f4f4f5]">
+                {item.title}
+              </h3>
+              <p className="text-[13px] leading-[1.65] text-[#666661] dark:text-[#8e8e93]">
+                {item.desc}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
 
-      {/* ── Benchmark Summary Section (Placed Fifth) ──────────────────── */}
-      <div className="space-y-6" data-aos="fade-up">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
-          <div className="space-y-2">
-            <span className="text-[10px] font-bold text-blue-500 uppercase tracking-widest font-mono block">
-              Speed & Performance
-            </span>
-            <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white font-sans">
-              Next-Gen Processing Speed
+      {/* Performance */}
+      <section className="pb-24 sm:pb-28 space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
+          <div className="space-y-1">
+            <h2 className="text-[11px] font-mono uppercase tracking-[0.08em] text-[#9a9a94] dark:text-[#52525b]">
+              Performance
             </h2>
-            <p className="text-xs font-semibold text-slate-500 dark:text-zinc-400 leading-relaxed max-w-xl font-sans">
-              Benchmarks measured on standard medium-length paragraphs (~200 characters) comparing
-              JS execution, WebAssembly, and native Python C-extensions.
+            <p className="text-[13px] text-[#666661] dark:text-[#8e8e93]">
+              Throughput on standard ~200-character Amharic paragraphs across runtimes.
             </p>
           </div>
           <Link
             href="/benchmarks"
-            className="text-xs font-bold text-blue-500 hover:text-blue-600 transition-colors flex items-center gap-1.5 shrink-0"
+            className="text-[13px] font-medium text-[#666661] dark:text-[#8e8e93] hover:text-[#111110] dark:hover:text-[#f4f4f5] transition-colors inline-flex items-center gap-1.5 shrink-0"
           >
-            <span>View Full Benchmarks Suite</span>
-            <ExternalLink className="w-3.5 h-3.5" />
+            <span>Full benchmarks</span>
+            <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {/* JS Fallback */}
-          <div className={getCardClass(jsOps)}>
-            {jsOps === maxOps && (
-              <div className="absolute right-4 top-4 bg-emerald-500/10 text-emerald-500 text-[8px] font-bold font-mono px-2 py-0.5 rounded-full border border-emerald-500/20">
-                {maxSpeedup}x FASTEST
-              </div>
-            )}
-            <div className="flex justify-between items-start">
-              <span className={getLabelClass(jsOps)}>JavaScript Fallback</span>
-              <span
-                className={`text-xs font-mono ${jsOps === maxOps ? "text-emerald-500" : "text-zinc-500"}`}
+        <div className="border-y border-black/[0.09] dark:border-white/[0.09] divide-y divide-black/[0.09] dark:divide-white/[0.09]">
+          {benchmarkRows.map((row) => {
+            const pct = `${((row.ops / maxOps) * 100).toFixed(1)}%`;
+            const speedup = (row.ops / minOps).toFixed(2);
+            return (
+              <div
+                key={row.name}
+                className="py-5 grid grid-cols-1 sm:grid-cols-12 gap-4 items-center"
               >
-                {speedData.medium.js.p50.toFixed(2)} μs
-              </span>
-            </div>
-            <div className="space-y-2">
-              <div className={getValueClass(jsOps)}>
-                {Math.round(jsOps).toLocaleString()}{" "}
-                <span className="text-xs text-zinc-500 font-sans">ops/s</span>
-              </div>
-              <div className="h-2 rounded-full bg-slate-100 dark:bg-zinc-950 overflow-hidden">
-                <div
-                  className={`h-full ${getBarColor(jsOps)} rounded-full`}
-                  style={{ width: jsPercent }}
-                />
-              </div>
-            </div>
-          </div>
+                <div className="sm:col-span-4">
+                  <p className="text-[14px] font-medium text-[#111110] dark:text-[#f4f4f5]">
+                    {row.name}
+                  </p>
+                  <p className="text-xs text-[#9a9a94] dark:text-[#52525b]">{row.runtime}</p>
+                </div>
 
-          {/* WASM/Rust Engine */}
-          <div className={getCardClass(wasmOps)}>
-            {wasmOps === maxOps && (
-              <div className="absolute right-4 top-4 bg-emerald-500/10 text-emerald-500 text-[8px] font-bold font-mono px-2 py-0.5 rounded-full border border-emerald-500/20">
-                {maxSpeedup}x FASTEST
-              </div>
-            )}
-            <div className="flex justify-between items-start">
-              <span className={getLabelClass(wasmOps)}>WASM/Rust Engine</span>
-              <span
-                className={`text-xs font-mono ${wasmOps === maxOps ? "text-emerald-500" : "text-zinc-500"}`}
-              >
-                {speedData.medium.wasm.p50.toFixed(2)} μs
-              </span>
-            </div>
-            <div className="space-y-2">
-              <div className={getValueClass(wasmOps)}>
-                {Math.round(wasmOps).toLocaleString()}{" "}
-                <span className="text-xs text-zinc-500 font-sans">ops/s</span>
-              </div>
-              <div className="h-2 rounded-full bg-slate-100 dark:bg-zinc-950 overflow-hidden">
-                <div
-                  className={`h-full ${getBarColor(wasmOps)} rounded-full`}
-                  style={{ width: wasmPercent }}
-                />
-              </div>
-            </div>
-          </div>
+                <div className="sm:col-span-4">
+                  <div className="h-[2px] w-full bg-black/[0.07] dark:bg-white/[0.07]">
+                    <div
+                      className="h-full bg-[#111110] dark:bg-[#f4f4f5]"
+                      style={{ width: pct }}
+                    />
+                  </div>
+                </div>
 
-          {/* Python Package */}
-          <div className={getCardClass(pyOps)}>
-            {pyOps === maxOps && (
-              <div className="absolute right-4 top-4 bg-emerald-500/10 text-emerald-500 text-[8px] font-bold font-mono px-2 py-0.5 rounded-full border border-emerald-500/20">
-                {maxSpeedup}x FASTEST
+                <div className="sm:col-span-4 flex items-baseline justify-between sm:justify-end gap-5 font-mono text-xs">
+                  <span className="text-[#111110] dark:text-[#f4f4f5]">
+                    {Math.round(row.ops).toLocaleString()} ops/s
+                  </span>
+                  <span className="text-[#666661] dark:text-[#8e8e93]">
+                    {row.latency.toFixed(2)} &mu;s
+                  </span>
+                  <span className="text-[#9a9a94] dark:text-[#52525b] w-12 text-right">
+                    {speedup}x
+                  </span>
+                </div>
               </div>
-            )}
-            <div className="flex justify-between items-start">
-              <span className={getLabelClass(pyOps)}>Python PyO3</span>
-              <span
-                className={`text-xs font-mono ${pyOps === maxOps ? "text-emerald-500" : "text-zinc-500"}`}
-              >
-                {pySpeedData.medium.avg.toFixed(2)} μs
-              </span>
-            </div>
-            <div className="space-y-2">
-              <div className={getValueClass(pyOps)}>
-                {Math.round(pyOps).toLocaleString()}{" "}
-                <span className="text-xs text-zinc-500 font-sans">ops/s</span>
-              </div>
-              <div className="h-2 rounded-full bg-slate-100 dark:bg-zinc-950 overflow-hidden">
-                <div
-                  className={`h-full ${getBarColor(pyOps)} rounded-full`}
-                  style={{ width: pyPercent }}
-                />
-              </div>
-            </div>
-          </div>
+            );
+          })}
         </div>
-      </div>
+      </section>
     </main>
   );
 }
