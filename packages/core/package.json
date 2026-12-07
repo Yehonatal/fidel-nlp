@@ -32,7 +32,7 @@
     "type": "git",
     "url": "https://github.com/Yehonatal/fidel-tools.git"
   },
-  "homepage": "https://fidel-tools.vercel.app/",
+  "homepage": "https://fidel-nlp.vercel.app/",
   "devDependencies": {
     "@babel/core": "^7.19.0",
     "@babel/plugin-transform-modules-commonjs": "^7.18.6",

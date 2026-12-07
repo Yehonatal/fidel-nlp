@@ -193,7 +193,7 @@ export default function DashboardClient({ user, keys, stats, displayKey }: Dashb
                 <span className="text-amber-400 font-bold">POST</span> /api/v1/transliterate
               </div>
               <a
-                href="https://fidel-tools.vercel.app"
+                href="https://fidel-nlp.vercel.app"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center justify-center w-full bg-slate-900 hover:bg-black dark:bg-zinc-900 dark:hover:bg-zinc-800 border border-slate-950 dark:border-zinc-800 text-white dark:text-zinc-300 font-bold text-xs py-2 rounded transition-colors text-center cursor-pointer"

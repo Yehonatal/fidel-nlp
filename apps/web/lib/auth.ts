@@ -25,7 +25,7 @@ export const auth = betterAuth({
   trustedOrigins: [
     "http://localhost:3000",
     "http://localhost:3001",
-    "https://fidel-tools.vercel.app",
+    "https://fidel-nlp.vercel.app",
     "https://*.vercel.app",
   ],
 

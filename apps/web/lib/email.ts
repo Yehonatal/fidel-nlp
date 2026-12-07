@@ -29,7 +29,7 @@ function escapeHtml(value: string): string {
 }
 
 function getAppUrl(): string {
-  return process.env.NEXT_PUBLIC_APP_URL || "https://fidel-tools.vercel.app";
+  return process.env.NEXT_PUBLIC_APP_URL || "https://fidel-nlp.vercel.app";
 }
 
 // ─── Base send helper ─────────────────────────────────────────────────────────
