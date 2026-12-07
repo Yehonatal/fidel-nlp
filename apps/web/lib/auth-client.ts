@@ -1,5 +1,4 @@
 import { createAuthClient } from "better-auth/react";
-import { sentinelClient } from "@better-auth/infra/client";
 
 const rawUrl =
   typeof window !== "undefined"
@@ -12,7 +11,6 @@ const baseURL = rawUrl.endsWith("/") ? rawUrl.slice(0, -1) : rawUrl;
 
 export const authClient = createAuthClient({
   baseURL,
-  plugins: [sentinelClient()],
 });
 
 export const { signIn, signUp, signOut, useSession } = authClient;
