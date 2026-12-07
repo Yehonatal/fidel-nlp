@@ -1,5 +1,9 @@
 <p align="center">
-  <img height="150" src="./Fidel.png" alt="Fidel NLP logo" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./Fidel-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="./Fidel.png" />
+    <img height="140" src="./Fidel.png" alt="Fidel NLP logo" />
+  </picture>
 </p>
 
 
