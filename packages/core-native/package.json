@@ -1,8 +1,20 @@
 {
   "name": "@fidel-tools/core-native",
   "version": "0.3.0",
+  "description": "WebAssembly-compiled Rust core engine for Fidel NLP (by Fidel Tools)",
   "publishConfig": {
     "access": "public"
+  },
+  "author": "Fidel Tools Team",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Yehonatal/fidel-nlp.git",
+    "directory": "packages/core-native"
+  },
+  "homepage": "https://fidel-nlp.vercel.app/",
+  "bugs": {
+    "url": "https://github.com/Yehonatal/fidel-nlp/issues"
   },
   "type": "module",
   "main": "dist/wasm_inline.cjs",

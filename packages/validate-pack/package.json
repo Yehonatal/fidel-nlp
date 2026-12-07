@@ -1,7 +1,7 @@
 {
   "name": "@fidel-tools/validate-pack",
   "version": "0.3.0",
-  "description": "Validation tool for Fidel Tools language packs",
+  "description": "Validation and linting CLI for Fidel NLP language packs (by Fidel Tools)",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -26,7 +26,12 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Yehonatal/fidel-tools.git"
+    "url": "https://github.com/Yehonatal/fidel-nlp.git",
+    "directory": "packages/validate-pack"
+  },
+  "homepage": "https://fidel-nlp.vercel.app/",
+  "bugs": {
+    "url": "https://github.com/Yehonatal/fidel-nlp/issues"
   },
   "scripts": {
     "build": "tsc",

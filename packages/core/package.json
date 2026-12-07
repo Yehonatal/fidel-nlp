@@ -1,7 +1,7 @@
 {
   "name": "@fidel-tools/core",
   "version": "0.3.0",
-  "description": "Amharic Language Pre-processor toolkit",
+  "description": "Core NLP pipeline and preprocessing toolkit for Amharic — Fidel NLP by Fidel Tools",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "type": "module",
@@ -30,9 +30,13 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Yehonatal/fidel-tools.git"
+    "url": "https://github.com/Yehonatal/fidel-nlp.git",
+    "directory": "packages/core"
   },
   "homepage": "https://fidel-nlp.vercel.app/",
+  "bugs": {
+    "url": "https://github.com/Yehonatal/fidel-nlp/issues"
+  },
   "devDependencies": {
     "@babel/core": "^7.19.0",
     "@babel/plugin-transform-modules-commonjs": "^7.18.6",

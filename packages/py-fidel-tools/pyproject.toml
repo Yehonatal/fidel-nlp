@@ -5,7 +5,7 @@ build-backend = "maturin"
 [project]
 name = "fidel-tools"
 version = "0.3.0"
-description = "Python port of Fidel Tools - Amharic language preprocessing toolkit"
+description = "Fidel NLP (by Fidel Tools) — Python Amharic NLP and text preprocessing toolkit"
 readme = "README.md"
 requires-python = ">=3.8"
 license = { text = "MIT" }
@@ -13,6 +13,12 @@ authors = [
     { name = "Fidel Tools Authors" }
 ]
 dependencies = []
+
+[project.urls]
+Homepage = "https://fidel-nlp.vercel.app/"
+Documentation = "https://fidel-nlp.vercel.app/docs"
+Repository = "https://github.com/Yehonatal/fidel-nlp"
+Issues = "https://github.com/Yehonatal/fidel-nlp/issues"
 
 [tool.maturin]
 manifest-path = "../core-native/Cargo.toml"

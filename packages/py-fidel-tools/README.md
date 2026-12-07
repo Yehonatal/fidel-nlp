@@ -1,11 +1,12 @@
 # fidel-tools
 
 <p align="center">
-  Python port of Fidel Tools - Amharic language preprocessing toolkit.
+  Python SDK for <strong>Fidel NLP</strong> (by Fidel Tools) — Amharic language preprocessing toolkit.
 </p>
 
 <p align="center">
-  <a href="https://github.com/Yehonatal/fidel-tools/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License" /></a>
+  <a href="https://fidel-nlp.vercel.app/"><img src="https://img.shields.io/badge/docs-fidel--nlp-black.svg" alt="Docs" /></a>
+  <a href="https://github.com/Yehonatal/fidel-nlp/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License" /></a>
   <a href="https://pypi.org/project/fidel-tools/"><img src="https://img.shields.io/pypi/v/fidel-tools" alt="PyPI Version" /></a>
 </p>
 
@@ -13,7 +14,7 @@
 
 ## Overview
 
-`fidel-tools` is the Python package for the Fidel Tools NLP suite. It wraps the native Rust library (`core-native`) via maturin PyO3 bindings (`PyNormalizer`, `PyTransliterator`, `PySentenceTokenizer`, `PyLexicalAnalyzer`, and `PyStemmer`) with transparent pure-Python fallbacks. It provides symmetrical `snake_case` and `camelCase` APIs plus a spaCy tokenizer wrapper.
+`fidel-tools` is the Python package for the Fidel NLP (by Fidel Tools) suite. It wraps the native Rust library (`core-native`) via maturin PyO3 bindings (`PyNormalizer`, `PyTransliterator`, `PySentenceTokenizer`, `PyLexicalAnalyzer`, and `PyStemmer`) with transparent pure-Python fallbacks. It provides symmetrical `snake_case` and `camelCase` APIs plus a spaCy tokenizer wrapper.
 
 ---
 
@@ -92,4 +93,4 @@ Supports both `snake_case` and `camelCase` signatures:
 
 ## License
 
-Licensed under the [MIT License](https://github.com/Yehonatal/fidel-tools/blob/main/LICENSE).
+Part of [Fidel NLP](https://fidel-nlp.vercel.app/) by Fidel Tools ([GitHub](https://github.com/Yehonatal/fidel-nlp)). Licensed under the [MIT License](https://github.com/Yehonatal/fidel-nlp/blob/main/LICENSE).

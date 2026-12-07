@@ -1,11 +1,12 @@
 # @fidel-tools/lang-am
 
 <p align="center">
-  The curated Amharic language pack and schema configuration for Fidel Tools.
+  The curated Amharic language pack and schema configuration for <strong>Fidel NLP</strong> (by Fidel Tools).
 </p>
 
 <p align="center">
-  <a href="https://github.com/Yehonatal/fidel-tools/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License" /></a>
+  <a href="https://fidel-nlp.vercel.app/"><img src="https://img.shields.io/badge/docs-fidel--nlp-black.svg" alt="Docs" /></a>
+  <a href="https://github.com/Yehonatal/fidel-nlp/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License" /></a>
   <a href="https://www.npmjs.com/package/@fidel-tools/lang-am"><img src="https://img.shields.io/npm/v/@fidel-tools/lang-am.svg" alt="NPM Version" /></a>
   <a href="https://pnpm.io/"><img src="https://img.shields.io/badge/maintained%20with-pnpm-ff69b4.svg" alt="pnpm" /></a>
 </p>
@@ -14,7 +15,7 @@
 
 ## Overview
 
-`@fidel-tools/lang-am` contains the standardized, schema-compliant definition of Amharic linguistic rules, dictionary maps, abbreviation rules, and stemming configurations used by the Fidel Tools NLP pipeline.
+`@fidel-tools/lang-am` contains the standardized, schema-compliant definition of Amharic linguistic rules, dictionary maps, abbreviation rules, and stemming configurations used by the Fidel NLP pipeline (by Fidel Tools).
 
 ---
 
@@ -88,4 +89,4 @@ A language pack configuration conforms to the `LanguagePack` interface in `@fide
 
 ## License
 
-Part of the [Fidel Tools](https://github.com/Yehonatal/fidel-tools) project. Licensed under the [MIT License](https://github.com/Yehonatal/fidel-tools/blob/main/LICENSE).
+Part of [Fidel NLP](https://fidel-nlp.vercel.app/) by Fidel Tools ([GitHub](https://github.com/Yehonatal/fidel-nlp)). Licensed under the [MIT License](https://github.com/Yehonatal/fidel-nlp/blob/main/LICENSE).
