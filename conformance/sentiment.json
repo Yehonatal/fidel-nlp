@@ -1,0 +1,38 @@
+[
+  {
+    "fn": "analyze_sentiment",
+    "input": "መልካም ዜና የለም።",
+    "expected_label": "negative",
+    "note": "Trailing negator የለም with 1 intervening noun"
+  },
+  {
+    "fn": "analyze_sentiment",
+    "input": "አልተደሰትኩም።",
+    "expected_label": "negative",
+    "note": "Conjugated negative verb from ደስ/ተደሰተ"
+  },
+  {
+    "fn": "analyze_sentiment",
+    "input": "አይጠቅምም።",
+    "expected_label": "negative",
+    "note": "Conjugated negative verb from ጠቃሚ/ጠቀመ"
+  },
+  {
+    "fn": "analyze_sentiment",
+    "input": "ይህ በጣም ጥሩ እና መልካም ዜና ነው።",
+    "expected_label": "positive",
+    "note": "Positive sentence"
+  },
+  {
+    "fn": "analyze_sentiment",
+    "input": "ይህ ጥሩ አይደለም።",
+    "expected_label": "negative",
+    "note": "SOV trailing negator"
+  },
+  {
+    "fn": "analyze_sentiment",
+    "input": "ዛሬ ወደ ትምህርት ቤት ሄደ።",
+    "expected_label": "neutral",
+    "note": "Neutral factual sentence"
+  }
+]

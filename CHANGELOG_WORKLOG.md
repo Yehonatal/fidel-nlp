@@ -1,0 +1,24 @@
+# Fidel Tools NLP Correctness Pass — Worklog
+
+Tracking before/after metrics, unit test counts, and conformance pass/fail counts across Phases 0–10.
+
+---
+
+## Phase 0: Safety Net & Baseline
+
+- **Unit tests (baseline)**:
+  - Rust (`cargo test`): 11 passed, 0 failed
+  - TypeScript (`@fidel-tools/core`): 44 passed, 0 failed (12 suites)
+  - `@fidel-tools/lang-am`: 4 passed, 0 failed
+  - `@fidel-tools/validate-pack`: 8 passed, 0 failed
+  - Python (`pytest`): 15 passed, 1 skipped (`spacy` not installed)
+- **Conformance baseline (67 cases per runtime path, 268 total checks across TS / WASM / PY-PURE / PY-NATIVE)**:
+  - `normalize`: 3/14 passed (11 failed)
+  - `transliterate`: 2/8 passed (6 failed)
+  - `stem`: 2/19 passed (17 failed)
+  - `lex_analyze`: 2/5 passed (3 failed)
+  - `stopwords`: 0/5 passed (5 failed)
+  - `tokenize`: 2/6 passed (4 failed)
+  - `numbers`: 2/4 passed (2 failed)
+  - `sentiment`: 3/6 passed (3 failed)
+  - **Total per runtime**: 16 passed, 51 failed (TS: 16/67, WASM: 16/67, PY-PURE: 16/67, PY-NATIVE: 16/67; combined: 64 passed, 204 failed)

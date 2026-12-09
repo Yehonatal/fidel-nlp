@@ -1,0 +1,32 @@
+[
+  {
+    "fn": "lex_analyze",
+    "input": "ዓምና ዝናብ ዘነበ።",
+    "expected": "ዓምና ዝናብ ዘነበ",
+    "note": "Must not expand ዓም inside ዓምና"
+  },
+  {
+    "fn": "lex_analyze",
+    "input": "የዓምደ ጽዮን ታሪክ።",
+    "expected": "የዓምደ ጽዮን ታሪክ",
+    "note": "Must not alter የዓምደ"
+  },
+  {
+    "fn": "lex_analyze",
+    "input": "ት/ቤት እና መስሪያ ቤት",
+    "expected": "ትምህርት ቤት እና መስሪያ ቤት",
+    "note": "Token-boundary abbreviation expansion"
+  },
+  {
+    "fn": "lex_analyze",
+    "input": "ለም/ቤቱ፣ ሰላም፡ ፼ 2026!",
+    "expected": "ለምክር ቤቱ ሰላም",
+    "note": "Punctuation and numeral stripping with abbreviation expansion"
+  },
+  {
+    "fn": "lex_analyze",
+    "input": "«ሰላም» ምን ሆነ፧ አንድ፨",
+    "expected": "ሰላም ምን ሆነ አንድ",
+    "note": "Strip guillemets and Ethiopic question/section marks"
+  }
+]

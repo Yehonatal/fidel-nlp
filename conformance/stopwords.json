@@ -1,0 +1,37 @@
+[
+  {
+    "fn": "remove_stopwords_tokens",
+    "input": "የተጨማሪ እሴት",
+    "must_keep": ["የተጨማሪ", "እሴት"],
+    "must_drop": ["የ"],
+    "note": "Must not leave orphaned የ prefix"
+  },
+  {
+    "fn": "remove_stopwords_tokens",
+    "input": "ለተማሪዎች",
+    "must_keep": ["ለተማሪዎች"],
+    "must_drop": ["ለ"],
+    "note": "Content word ተማሪዎች must not be removed and must not leave orphaned ለ"
+  },
+  {
+    "fn": "remove_stopwords_tokens",
+    "input": "የመንግስት ስራ",
+    "must_keep": ["የመንግስት", "ስራ"],
+    "must_drop": ["የ"],
+    "note": "Content words መንግስት and ስራ must not be removed"
+  },
+  {
+    "fn": "remove_stopwords_tokens",
+    "input": "ሀገር ህዝብ ልጅ ሰው ስራ መንግስት ከተማ ዜና ችግር ጥሩ መልካም ተማሪዎች ዶክተር",
+    "must_keep": ["ሀገር", "ህዝብ", "ልጅ", "ሰው", "ስራ", "መንግስት", "ከተማ", "ዜና", "ችግር", "ጥሩ", "መልካም", "ተማሪዎች", "ዶክተር"],
+    "must_drop": [],
+    "note": "Content words must not be in stopwords"
+  },
+  {
+    "fn": "remove_stopwords_tokens",
+    "input": "ይህ ሞባይል እና ኮምፒዩተር ወደ ቤት ከእነዚህ ጋር",
+    "must_keep": ["ሞባይል", "ኮምፒዩተር", "ቤት"],
+    "must_drop": ["ይህ", "እና", "ወደ", "ከእነዚህ", "ከ", "ጋር"],
+    "note": "Function words and prefixed stopwords removed cleanly without orphaned affixes"
+  }
+]

@@ -1,0 +1,26 @@
+[
+  {
+    "fn": "ethiopic_to_arabic",
+    "input": "፩፼፼",
+    "expected": 100000000,
+    "note": "Stacked ፼ (10000 * 10000)"
+  },
+  {
+    "fn": "ethiopic_to_arabic",
+    "input": "፲፱፻፹፯",
+    "expected": 1987,
+    "note": "Compound Ethiopic year"
+  },
+  {
+    "fn": "ethiopic_to_arabic",
+    "input": "፪፼",
+    "expected": 20000,
+    "note": "2 * 10000"
+  },
+  {
+    "fn": "convert_numbers",
+    "input": "በ፲፱፻፹፯ ዓ.ም. ፩፼፼ ብር።",
+    "expected": "በ1987 ዓ.ም. 100000000 ብር።",
+    "note": "Inline conversion with stacked ፼"
+  }
+]

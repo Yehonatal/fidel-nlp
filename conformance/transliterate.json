@@ -1,0 +1,63 @@
+[
+  {
+    "fn": "transliterate_roundtrip",
+    "scheme": "felig",
+    "input": "ሃኪም",
+    "expected_latin": "hakim",
+    "expected_roundtrip": "ሃኪም",
+    "note": "ሃ must map to ha, not he"
+  },
+  {
+    "fn": "transliterate_roundtrip",
+    "scheme": "felig",
+    "input": "ሃገር",
+    "expected_latin": "hager",
+    "expected_roundtrip": "ሃገር",
+    "note": "ሃ must map to ha, not he"
+  },
+  {
+    "fn": "transliterate_roundtrip",
+    "scheme": "felig",
+    "input": "ዓለም",
+    "expected_latin": "alem",
+    "expected_roundtrip": "አለም",
+    "note": "ዓ must map to a (not e/ኧ)"
+  },
+  {
+    "fn": "transliterate_roundtrip",
+    "scheme": "felig",
+    "input": "ዕድሜ",
+    "expected_latin": "IdmE",
+    "expected_roundtrip": "እድሜ",
+    "note": "ዕ must map to I (not e/ኧ)"
+  },
+  {
+    "fn": "transliterate_roundtrip",
+    "scheme": "felig",
+    "input": "ዓመት",
+    "expected_latin": "amet",
+    "expected_roundtrip": "አመት",
+    "note": "ዓ must map to a (not e/ኧ)"
+  },
+  {
+    "fn": "transliterate_to_latin",
+    "scheme": "felig",
+    "input": "ሰላም hello-world «2016» ፳፫",
+    "expected": "selam hello-world «2016» ፳፫",
+    "note": "Unmapped Latin, quotes, hyphens, and Ethiopic numerals pass through unchanged"
+  },
+  {
+    "fn": "transliterate_to_latin",
+    "scheme": "felig",
+    "input": "ወንበር። 12",
+    "expected": "wenber። 12",
+    "note": "Basic Ethiopic to Latin with punctuation and digits"
+  },
+  {
+    "fn": "transliterate_from_latin",
+    "scheme": "felig",
+    "input": "wenber። 12",
+    "expected": "ወንበር። 12",
+    "note": "Basic Latin to Ethiopic"
+  }
+]
