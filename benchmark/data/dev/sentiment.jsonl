@@ -1,0 +1,12 @@
+{"input":"ይህ በጣም ጥሩ እና መልካም ዜና ነው።","expected":"positive"}
+{"input":"ድንቅ ስራ ነው፣ በጣም አመሰግናለሁ!","expected":"positive"}
+{"input":"ብሩህ ተስፋ እና ፍትህ ይሰፍናል።","expected":"positive"}
+{"input":"አሪፍ እና ጠቃሚ መጽሃፍ ነው።","expected":"positive"}
+{"input":"ይህ አሳዛኝ ችግር እና መጥፎ ውጤት ነው።","expected":"negative"}
+{"input":"አልወደደም እና በጣም ተበላሸ።","expected":"negative"}
+{"input":"መልካም ዜና የለም።","expected":"negative"}
+{"input":"ፍርሃት እና ጭንቀት በዛ።","expected":"negative"}
+{"input":"ዛሬ ወደ ትምህርት ቤት ሄደ።","expected":"neutral"}
+{"input":"በ2016 ዓ.ም. ስብሰባው ተካሄደ።","expected":"neutral"}
+{"input":"ሰዎች በገበያው ውስጥ ይገኛሉ።","expected":"neutral"}
+{"input":"ልጁ በመኪና ወደ ስራ ሄደ።","expected":"neutral"}

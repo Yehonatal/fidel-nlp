@@ -1,0 +1,20 @@
+{"input":"ሐኪም ኀይሉ ወደ ሆስፒታል ሄደ።","expected":"ሀኪም ሀይሉ ወደ ሆስፒታል ሄደ።","category":"homophones"}
+{"input":"ኣዲስ ኣበባ የኢትዮጵያ ዋና ከተማ ናት።","expected":"አዲስ አበባ የኢትዮጵያ ዋና ከተማ ናት።","category":"homophones"}
+{"input":"ዐይኑን ገልጦ ዓመቱን ሙሉ ሠራ።","expected":"አይኑን ገልጦ አመቱን ሙሉ ሰራ።","category":"homophones"}
+{"input":"ጻድቁ ሰው ጸሎት አደረጉ።","expected":"ጻድቁ ሰው ጸሎት አደረጉ።","category":"homophones"}
+{"input":"ሐሙስ ዕለት ጉባኤው ተጀመረ።","expected":"ሀሙስ እለት ጉባኤው ተጀመረ።","category":"homophones"}
+{"input":"ፀጥታ በከተማው ሰፈነ።","expected":"ጸጥታ በከተማው ሰፈነ።","category":"homophones"}
+{"input":"ሓላፊው መግለጫ ሰጡ።","expected":"ሀላፊው መግለጫ ሰጡ።","category":"homophones"}
+{"input":"ሥርዓቱ በሰላም ተጠናቀቀ።","expected":"ስርአቱ በሰላም ተጠናቀቀ።","category":"homophones"}
+{"input":"ሰላምምምም ለሁላችሁ ይሁን!","expected":"ሰላም ለሁላችሁ ይሁን!","category":"gemination"}
+{"input":"እባክህህህህ ቶሎ ና።","expected":"እባክህ ቶሎ ና።","category":"gemination"}
+{"input":"ኧረረረረ ምን ተፈጠረ?","expected":"ኧረ ምን ተፈጠረ?","category":"gemination"}
+{"input":"እውነትትትት ነው ወይ?","expected":"እውነት ነው ወይ?","category":"gemination"}
+{"input":"ቋንቋችንን እንጠብቅ።","expected":"ቋንቋችንን እንጠብቅ።","category":"labialization"}
+{"input":"ሟች ቤተሰብ ተጽናና።","expected":"ሟች ቤተሰብ ተጽናና።","category":"labialization"}
+{"input":"ጔደኞቼ ወደ ጔሮ ሄዱ።","expected":"ጔደኞቼ ወደ ጔሮ ሄዱ።","category":"labialization"}
+{"input":"ቈንጆ ጧፍ አበራች።","expected":"ቈንጆ ጧፍ አበራች።","category":"labialization"}
+{"input":"አዲስ አበባ ትልቅ ከተማ ናት።","expected":"አዲስ አበባ ትልቅ ከተማ ናት።","category":"clean"}
+{"input":"ኸረ እንዴት ነህ ወዳጄ?","expected":"ኸረ እንዴት ነህ ወዳጄ?","category":"clean"}
+{"input":"ቡና እና ዳቦ ቀረበ።","expected":"ቡና እና ዳቦ ቀረበ።","category":"clean"}
+{"input":"ተማሪዎች መጽሀፍ ያነባሉ።","expected":"ተማሪዎች መጽሀፍ ያነባሉ።","category":"clean"}

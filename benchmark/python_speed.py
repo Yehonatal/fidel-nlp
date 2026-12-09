@@ -1,4 +1,5 @@
 import os
+import platform
 import sys
 import time
 import json
@@ -62,7 +63,14 @@ def main():
         json.dump({
             "short": short_res,
             "medium": medium_res,
-            "large": large_res
+            "large": large_res,
+            "metadata": {
+                "os": f"{platform.system()} {platform.release()} ({platform.machine()})",
+                "pythonVersion": platform.python_version(),
+                "nativeEnabled": pipeline.is_native_enabled,
+                "warmupIterations": 500,
+                "runCounts": {"short": 10000, "medium": 5000, "large": 1000},
+            },
         }, f, indent=2)
 
 if __name__ == '__main__':

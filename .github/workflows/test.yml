@@ -31,17 +31,13 @@ jobs:
       run: pnpm build
 
     - name: Validate language pack
-      run: node packages/validate-pack/dist/bin.js packages/lang-am/am.json
+      run: node packages/validate-pack/dist/bin.js --strict packages/lang-am/am.json
 
     - name: Run Rust unit tests
       run: cargo test --manifest-path packages/core-native/Cargo.toml
 
-    - name: Run tests
+    - name: Run JS/TS unit tests
       run: pnpm test
-
-    - name: Run Accuracy & Speed Benchmarks (Regression Check)
-      run: node benchmark/run-all.js
-
 
     - name: Set up Python
       uses: actions/setup-python@v5
@@ -56,4 +52,13 @@ jobs:
         VIRTUAL_ENV=.venv .venv/bin/maturin develop --release
         .venv/bin/pytest
       working-directory: packages/py-fidel-tools
+
+    - name: Run Conformance Suite (TS, WASM, Python)
+      run: |
+        node conformance/run_ts.mjs
+        node conformance/run_wasm.mjs
+        packages/py-fidel-tools/.venv/bin/python conformance/run_py.py
+
+    - name: Run Accuracy, Search Recall & Speed Benchmarks (Regression Gate)
+      run: node benchmark/run-all.js
 

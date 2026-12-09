@@ -1,0 +1,30 @@
+{"input":"መጽሐፍ እና መፅሐፍ ተመሳሳይ ናቸው።","expected":"መጽሀፍ እና መጽሀፍ ተመሳሳይ ናቸው።","category":"homophones"}
+{"input":"ፀሐይ ስትወጣ ዓለም በብርሃን ትሞላለች።","expected":"ጸሀይ ስትወጣ አለም በብርሀን ትሞላለች።","category":"homophones"}
+{"input":"ሠራተኞች በሥራ ቦታቸው ተገኙ።","expected":"ሰራተኞች በስራ ቦታቸው ተገኙ።","category":"homophones"}
+{"input":"ኀይለኛ ዝናብ በሓምሌ ወር ዘነበ።","expected":"ሀይለኛ ዝናብ በሀምሌ ወር ዘነበ።","category":"homophones"}
+{"input":"ሤራው በግልጽ ተጋለጠ።","expected":"ሴራው በግልጽ ተጋለጠ።","category":"homophones"}
+{"input":"ዕድሜው ሃምሳ ዓመት ሆኗል።","expected":"እድሜው ሀምሳ አመት ሆኗል።","category":"homophones"}
+{"input":"ንጉሡ አዋጁን አወጁ።","expected":"ንጉሱ አዋጁን አወጁ።","category":"homophones"}
+{"input":"ኅብረተሰቡ በአንድነት ቆመ።","expected":"ህብረተሰቡ በአንድነት ቆመ።","category":"homophones"}
+{"input":"ኣምና የተገነባው ድልድይ ተመረቀ።","expected":"አምና የተገነባው ድልድይ ተመረቀ።","category":"homophones"}
+{"input":"ዐረፍተ ነገሩ በትክክል ተጻፈ።","expected":"አረፍተ ነገሩ በትክክል ተጻፈ።","category":"homophones"}
+{"input":"ኆኅቱ በጧት ተከፈተ።","expected":"ሆህቱ በጧት ተከፈተ።","category":"homophones"}
+{"input":"ፃዕዳ ቀለም ተቀባ።","expected":"ጻእዳ ቀለም ተቀባ።","category":"homophones"}
+{"input":"በጣምምምም አመሰግናለሁህህህ።","expected":"በጣም አመሰግናለሁ።","category":"gemination"}
+{"input":"ጎሽሽሽሽ ጥሩ ሰራህ።","expected":"ጎሽ ጥሩ ሰራህ።","category":"gemination"}
+{"input":"አቤትትትት እንዴት ያምራል!","expected":"አቤት እንዴት ያምራል!","category":"gemination"}
+{"input":"ዋውውውው ድንቅ ስራ ነው።","expected":"ዋው ድንቅ ስራ ነው።","category":"gemination"}
+{"input":"ይቅርታታታታ አድርግልኝ።","expected":"ይቅርታ አድርግልኝ።","category":"gemination"}
+{"input":"ደስስስስ ይላል!","expected":"ደስ ይላል!","category":"gemination"}
+{"input":"ጓደኛዬ ኳስ ይጫወታል።","expected":"ጓደኛዬ ኳስ ይጫወታል።","category":"labialization"}
+{"input":"ኋላ ቀርነትን እናስወግድ።","expected":"ኋላ ቀርነትን እናስወግድ።","category":"labialization"}
+{"input":"ኗሪዎች ስብሰባ ተቀመጡ።","expected":"ኗሪዎች ስብሰባ ተቀመጡ።","category":"labialization"}
+{"input":"ሯጩ ውድድሩን አሸነፈ።","expected":"ሯጩ ውድድሩን አሸነፈ።","category":"labialization"}
+{"input":"ኰረብታው ላይ ቆመ።","expected":"ኰረብታው ላይ ቆመ።","category":"labialization"}
+{"input":"ጐበዝ ተማሪ ተሸለመ።","expected":"ጐበዝ ተማሪ ተሸለመ።","category":"labialization"}
+{"input":"ዛሬ ወደ ትምህርት ቤት ሄደ።","expected":"ዛሬ ወደ ትምህርት ቤት ሄደ።","category":"clean"}
+{"input":"ልጆች በመናፈሻው ውስጥ ይጫወታሉ።","expected":"ልጆች በመናፈሻው ውስጥ ይጫወታሉ።","category":"clean"}
+{"input":"መልካም ዜና ለሁሉም ሰው።","expected":"መልካም ዜና ለሁሉም ሰው።","category":"clean"}
+{"input":"ኢትዮጵያ የታሪክ ሀገር ናት።","expected":"ኢትዮጵያ የታሪክ ሀገር ናት።","category":"clean"}
+{"input":"ነገ ጠዋት ስብሰባ አለ።","expected":"ነገ ጠዋት ስብሰባ አለ።","category":"clean"}
+{"input":"ፍቅር እና ሰላም ይብዛ።","expected":"ፍቅር እና ሰላም ይብዛ።","category":"clean"}

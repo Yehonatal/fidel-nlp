@@ -1,14 +1,25 @@
 {
   "short": {
-    "throughput": 569260.2757953171,
-    "avg": 1.756665698485449
+    "throughput": 1067064.696671771,
+    "avg": 0.9371502994326875
   },
   "medium": {
-    "throughput": 59397.34198590798,
-    "avg": 16.835770197212696
+    "throughput": 105888.47503841801,
+    "avg": 9.44389840005897
   },
   "large": {
-    "throughput": 6371.186416232229,
-    "avg": 156.95663800579496
+    "throughput": 10333.677227457041,
+    "avg": 96.77097300300375
+  },
+  "metadata": {
+    "os": "Linux 7.0.0-44-generic (x86_64)",
+    "pythonVersion": "3.14.4",
+    "nativeEnabled": true,
+    "warmupIterations": 500,
+    "runCounts": {
+      "short": 10000,
+      "medium": 5000,
+      "large": 1000
+    }
   }
 }

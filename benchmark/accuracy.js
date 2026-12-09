@@ -20,7 +20,9 @@ const amPack = JSON.parse(fs.readFileSync(amPackPath, "utf8"));
 
 const pipeline = new Pipeline(amPack);
 
-// Helper to read JSONL
+const testDir = path.resolve(__dirname, "data/test");
+const devDir = path.resolve(__dirname, "data/dev");
+
 function readJsonl(filePath) {
   const fileContent = fs.readFileSync(filePath, "utf8");
   return fileContent
@@ -30,15 +32,13 @@ function readJsonl(filePath) {
 }
 
 function evaluateNormalization() {
-  console.log("Evaluating Normalization Accuracy...");
-  const corpusPath = path.resolve(__dirname, "corpus/normalization.jsonl");
-  const dataset = readJsonl(corpusPath);
+  console.log("Evaluating Normalization Accuracy (held-out test/)...");
+  const dataset = readJsonl(path.join(testDir, "normalization.jsonl"));
 
   let jsMatches = 0;
   let wasmMatches = 0;
+  let baselineNoOpMatches = 0;
   const total = dataset.length;
-
-  // Track categories
   const categories = {};
 
   for (const { input, expected, category } of dataset) {
@@ -47,6 +47,7 @@ function evaluateNormalization() {
 
     const jsIsMatch = jsResult === expected;
     const wasmIsMatch = wasmResult === expected;
+    if (input === expected) baselineNoOpMatches++;
 
     if (jsIsMatch) jsMatches++;
     if (wasmIsMatch) wasmMatches++;
@@ -61,9 +62,11 @@ function evaluateNormalization() {
 
   const jsAcc = (jsMatches / total) * 100;
   const wasmAcc = (wasmMatches / total) * 100;
+  const noOpBaselineAcc = (baselineNoOpMatches / total) * 100;
 
   console.log(`  JS Normalizer Accuracy  : ${jsAcc.toFixed(2)}% (${jsMatches}/${total})`);
   console.log(`  WASM Normalizer Accuracy: ${wasmAcc.toFixed(2)}% (${wasmMatches}/${total})`);
+  console.log(`  No-Op Baseline Accuracy : ${noOpBaselineAcc.toFixed(2)}% (${baselineNoOpMatches}/${total})`);
 
   console.log("  Category Breakdown:");
   for (const [cat, stats] of Object.entries(categories)) {
@@ -74,26 +77,27 @@ function evaluateNormalization() {
     );
   }
 
-  return { jsAcc, wasmAcc, categories };
+  return { jsAcc, wasmAcc, noOpBaselineAcc, total, categories };
 }
 
 function evaluateStemming() {
-  console.log("Evaluating Stemming Accuracy...");
-  const corpusPath = path.resolve(__dirname, "corpus/stemming.jsonl");
-  const dataset = readJsonl(corpusPath);
+  console.log("Evaluating Stemming Accuracy (held-out test/ from gold_stems.json)...");
+  const dataset = readJsonl(path.join(testDir, "stemming.jsonl"));
 
   let jsMatches = 0;
   let wasmMatches = 0;
+  let identityBaselineMatches = 0;
   const total = dataset.length;
-
-  // Track categories
   const categories = {};
+  const posBreakdown = {};
 
-  for (const { input, expected, category } of dataset) {
+  for (const { input, expected, category, pos } of dataset) {
     const jsResult = stem(input, amPack);
     const wasmResult = pipeline.stem(input);
     const isJsMatch = jsResult === expected;
     const isWasmMatch = wasmResult === expected;
+    if (input === expected) identityBaselineMatches++;
+
     if (isJsMatch) jsMatches++;
     if (isWasmMatch) wasmMatches++;
 
@@ -103,12 +107,24 @@ function evaluateStemming() {
     categories[category].total++;
     if (isJsMatch) categories[category].matches++;
     if (isWasmMatch) categories[category].wasmMatches++;
+
+    if (pos) {
+      if (!posBreakdown[pos]) {
+        posBreakdown[pos] = { total: 0, matches: 0, wasmMatches: 0 };
+      }
+      posBreakdown[pos].total++;
+      if (isJsMatch) posBreakdown[pos].matches++;
+      if (isWasmMatch) posBreakdown[pos].wasmMatches++;
+    }
   }
 
   const acc = (jsMatches / total) * 100;
   const wasmAcc = (wasmMatches / total) * 100;
+  const identityBaselineAcc = (identityBaselineMatches / total) * 100;
+
   console.log(`  JS Stemmer Accuracy     : ${acc.toFixed(2)}% (${jsMatches}/${total})`);
   console.log(`  WASM Stemmer Accuracy   : ${wasmAcc.toFixed(2)}% (${wasmMatches}/${total})`);
+  console.log(`  Identity Baseline Acc   : ${identityBaselineAcc.toFixed(2)}% (${identityBaselineMatches}/${total})`);
 
   console.log("  Category Breakdown:");
   for (const [cat, stats] of Object.entries(categories)) {
@@ -116,13 +132,12 @@ function evaluateStemming() {
     console.log(`    - ${cat}: ${catAcc.toFixed(2)}% (${stats.matches}/${stats.total})`);
   }
 
-  return { acc, wasmAcc, categories };
+  return { acc, wasmAcc, identityBaselineAcc, total, categories, posBreakdown };
 }
 
 function evaluateTokenization() {
-  console.log("Evaluating Tokenization Accuracy...");
-  const corpusPath = path.resolve(__dirname, "corpus/tokenization.jsonl");
-  const dataset = readJsonl(corpusPath);
+  console.log("Evaluating Sentence Tokenization Accuracy (held-out test/)...");
+  const dataset = readJsonl(path.join(testDir, "tokenization.jsonl"));
 
   let exactMatches = 0;
   let wasmExactMatches = 0;
@@ -133,30 +148,22 @@ function evaluateTokenization() {
   let wasmGeneratedTokens = 0;
 
   const total = dataset.length;
-
-  // Track categories
   const categories = {};
 
   for (const { input, expected, category } of dataset) {
     const result = sentenceTokenize(input, amPack);
     const wasmResult = pipeline.sentenceTokenize(input);
 
-    // Check exact array match
     const isExact =
       expected.length === result.length && expected.every((val, index) => val === result[index]);
-    if (isExact) {
-      exactMatches++;
-    }
+    if (isExact) exactMatches++;
+
     const isWasmExact =
       expected.length === wasmResult.length &&
       expected.every((val, index) => val === wasmResult[index]);
-    if (isWasmExact) {
-      wasmExactMatches++;
-    }
+    if (isWasmExact) wasmExactMatches++;
 
-    // Boundary metrics calculation (token overlapping for Precision, Recall, F1)
     const expectedSet = new Set(expected);
-
     totalTokenPairs += expected.length;
     generatedTokens += result.length;
     wasmGeneratedTokens += wasmResult.length;
@@ -193,7 +200,6 @@ function evaluateTokenization() {
   const exactAcc = (exactMatches / total) * 100;
   const wasmExactAcc = (wasmExactMatches / total) * 100;
 
-  // NLP Precision, Recall, F1
   const precision = correctTokenPairs / (generatedTokens || 1);
   const recall = correctTokenPairs / (totalTokenPairs || 1);
   const f1 = ((2 * precision * recall) / (precision + recall || 1)) * 100;
@@ -208,50 +214,30 @@ function evaluateTokenization() {
     `  Tokenizer F1 Score      : ${f1.toFixed(2)}% (WASM: ${wasmF1.toFixed(2)}%, P: ${(precision * 100).toFixed(2)}%, R: ${(recall * 100).toFixed(2)}%)`,
   );
 
-  console.log("  Category Breakdown:");
-  for (const [cat, stats] of Object.entries(categories)) {
-    const catExactAcc = (stats.exactMatches / stats.total) * 100;
-    const catPrec = stats.correctTokens / (stats.generatedTokens || 1);
-    const catRec = stats.correctTokens / (stats.expectedTokens || 1);
-    const catF1 = ((2 * catPrec * catRec) / (catPrec + catRec || 1)) * 100;
-    console.log(
-      `    - ${cat}: Exact Match: ${catExactAcc.toFixed(2)}% | F1 Score: ${catF1.toFixed(2)}%`,
-    );
-  }
-
-  return { exactAcc, wasmExactAcc, f1, wasmF1, categories };
+  return { exactAcc, wasmExactAcc, f1, wasmF1, total, categories };
 }
 
 function evaluateTransliteration() {
-  console.log("Evaluating Transliteration Round-Trip Accuracy...");
-  const corpusPath = path.resolve(__dirname, "corpus/normalization.jsonl");
-  const dataset = readJsonl(corpusPath);
-  // Evaluate on unique normalized expected sentences
-  const sentences = Array.from(new Set(dataset.map((d) => d.expected)));
+  console.log("Evaluating Transliteration Round-Trip Accuracy (held-out test/)...");
+  const dataset = readJsonl(path.join(testDir, "transliteration.jsonl"));
 
   let matches = 0;
-  for (const s of sentences) {
-    const normalized = pipeline.normalize(s);
-    const latin = felig_transliterate(normalized, "am", amPack);
+  for (const row of dataset) {
+    const latin = felig_transliterate(row.input, "am", amPack);
     const roundTrip = felig_transliterate(latin, "en", amPack);
-    if (roundTrip === normalized) {
+    if (latin === row.expectedLatin && roundTrip === row.input) {
       matches++;
     }
   }
 
-  const acc = (matches / (sentences.length || 1)) * 100;
-  console.log(`  Transliterator Round-Trip: ${acc.toFixed(2)}% (${matches}/${sentences.length})`);
-  return { acc, matches, total: sentences.length };
+  const acc = (matches / (dataset.length || 1)) * 100;
+  console.log(`  Transliterator Round-Trip: ${acc.toFixed(2)}% (${matches}/${dataset.length})`);
+  return { acc, matches, total: dataset.length };
 }
 
 function evaluateStopwords() {
-  console.log("Evaluating Stopword Removal Precision...");
-  const cases = [
-    { input: "ይህ ሞባይል እና ኮምፒዩተር", mustKeep: ["ሞባይል", "ኮምፒዩተር"], mustDrop: ["ይህ", "እና"] },
-    { input: "ያወጣውን የተጨማሪ እሴት", mustKeep: ["ያወጣውን", "እሴት"], mustDrop: ["ተጨማሪ"] },
-    { input: "ትምህርት ቤት እና መስሪያ ቤት", mustKeep: ["ትምህርት", "ቤት", "መስሪያ"], mustDrop: ["እና"] },
-    { input: "እነዚህ ልጆች ወደ ቤት ሄዱ", mustKeep: ["ልጆች", "ቤት", "ሄዱ"], mustDrop: ["እነዚህ", "ወደ"] },
-  ];
+  console.log("Evaluating Stopword Removal Precision (held-out test/)...");
+  const cases = readJsonl(path.join(testDir, "stopwords.jsonl"));
 
   let checks = 0;
   let passed = 0;
@@ -274,29 +260,8 @@ function evaluateStopwords() {
 }
 
 function evaluateWordTokenization() {
-  console.log("Evaluating Word Tokenization F1...");
-  const cases = [
-    {
-      input: "ሰላም፡ ዓለም፣ እንዴት ነህ?",
-      expected: ["ሰላም", "ዓለም", "እንዴት", "ነህ"],
-    },
-    {
-      input: "በ2016 ዓ.ም. ት/ቤት እና ወ/ሮ አበበች 3.14 ነጥብ አመጡ።",
-      expected: ["በ2016", "ዓ.ም.", "ት/ቤት", "እና", "ወ/ሮ", "አበበች", "3.14", "ነጥብ", "አመጡ"],
-    },
-    {
-      input: "አ.አ. በኢትዮጵያ ትልቅ ከተማ ናት።",
-      expected: ["አ.አ.", "በኢትዮጵያ", "ትልቅ", "ከተማ", "ናት"],
-    },
-    {
-      input: "ሐኪም፡ ኀይሉ፡ መጽሐፍ፡ ገዙ።",
-      expected: ["ሐኪም", "ኀይሉ", "መጽሐፍ", "ገዙ"],
-    },
-    {
-      input: "የገንዘብ፤ሚኒስቴር፤ም/ቤት፤አዋጅ(ቫት)፤ጸደቀ!",
-      expected: ["የገንዘብ", "ሚኒስቴር", "ም/ቤት", "አዋጅ", "ቫት", "ጸደቀ"],
-    },
-  ];
+  console.log("Evaluating Word Tokenization F1 (held-out test/)...");
+  const cases = readJsonl(path.join(testDir, "word_tokenization.jsonl"));
 
   let exactMatches = 0;
   let totalExpected = 0;
@@ -325,42 +290,8 @@ function evaluateWordTokenization() {
 }
 
 function evaluateSentiment() {
-  console.log("Evaluating Sentiment Macro F1...");
-  const cases = [
-    // Positive
-    { input: "ይህ በጣም ጥሩ እና መልካም ዜና ነው።", expected: "positive" },
-    { input: "ስኬታማ ልማት እና ሰላም ለሃገራችን።", expected: "positive" },
-    { input: "ድንቅ ስራ ነው፣ በጣም አመሰግናለሁ!", expected: "positive" },
-    { input: "ይህ ውብ እና አስደሳች ቀን ነው።", expected: "positive" },
-    { input: "እጅግ ምርጥ ውጤት አመጡ።", expected: "positive" },
-    { input: "ብሩህ ተስፋ እና ፍትህ ይሰፍናል።", expected: "positive" },
-    { input: "ጎበዝ ተማሪ ስኬት አገኘ።", expected: "positive" },
-    { input: "አሪፍ እና ጠቃሚ መጽሃፍ ነው።", expected: "positive" },
-    { input: "በፍቅር እና በክብር ተቀበሉን።", expected: "positive" },
-    { input: "ተደሰተ እና ድል አሸነፈ።", expected: "positive" },
-    // Negative
-    { input: "ይህ አሳዛኝ ችግር እና መጥፎ ውጤት ነው።", expected: "negative" },
-    { input: "ይህ ጥሩ አይደለም።", expected: "negative" },
-    { input: "አልወደደም እና በጣም ተበላሸ።", expected: "negative" },
-    { input: "ከባድ ኪሳራ እና ውድቀት ደረሰ።", expected: "negative" },
-    { input: "ሙስና እና ድህነት ትልቅ አደጋ ናቸው።", expected: "negative" },
-    { input: "መልካም ዜና የለም።", expected: "negative" },
-    { input: "ክፉ ስህተት እና ጉዳት አመጣ።", expected: "negative" },
-    { input: "ፍርሃት እና ጭንቀት በዛ።", expected: "negative" },
-    { input: "አሰልቺ እና ደካማ ዝግጅት ነው።", expected: "negative" },
-    { input: "ውሸት እና አሳፋሪ ድርጊት ነው።", expected: "negative" },
-    // Neutral
-    { input: "ዛሬ ወደ ትምህርት ቤት ሄደ።", expected: "neutral" },
-    { input: "መጽሃፉ ጠረጴዛ ላይ ተቀምጧል።", expected: "neutral" },
-    { input: "በ2016 ዓ.ም. ስብሰባው ተካሄደ።", expected: "neutral" },
-    { input: "አዲስ አበባ የኢትዮጵያ ዋና ከተማ ናት።", expected: "neutral" },
-    { input: "ልጆቹ በጓሮ ውስጥ እየተጫወቱ ነው።", expected: "neutral" },
-    { input: "ፕሮግራሙ ከሰዓት በኋላ ይጀምራል።", expected: "neutral" },
-    { input: "ተማሪዎች ወደ ቤተ መጻህፍት ገቡ።", expected: "neutral" },
-    { input: "ባቡሩ በሰዓቱ ደረሰ።", expected: "neutral" },
-    { input: "አውቶቡሱ ወደ ባህር ዳር ሄደ።", expected: "neutral" },
-    { input: "ጽሁፉ በአማርኛ ተዘጋጅቷል።", expected: "neutral" },
-  ];
+  console.log("Evaluating Sentiment Macro F1 (Experimental, held-out test/)...");
+  const cases = readJsonl(path.join(testDir, "sentiment.jsonl"));
 
   const labels = ["positive", "negative", "neutral"];
   const stats = Object.fromEntries(labels.map((l) => [l, { tp: 0, fp: 0, fn: 0 }]));
@@ -402,7 +333,14 @@ const stopwordResults = evaluateStopwords();
 const wordTokenResults = evaluateWordTokenization();
 const sentimentResults = evaluateSentiment();
 
-// Write results to JSON file for report consolidation
+const goldStems = JSON.parse(fs.readFileSync(path.join(__dirname, "data/gold_stems.json"), "utf8"));
+const devCounts = Object.fromEntries(
+  fs.readdirSync(devDir).map((f) => [f.replace(".jsonl", ""), readJsonl(path.join(devDir, f)).length]),
+);
+const testCounts = Object.fromEntries(
+  fs.readdirSync(testDir).map((f) => [f.replace(".jsonl", ""), readJsonl(path.join(testDir, f)).length]),
+);
+
 const resultsFile = path.resolve(__dirname, "accuracy_results.json");
 fs.writeFileSync(
   resultsFile,
@@ -415,8 +353,20 @@ fs.writeFileSync(
       stopwords: stopwordResults,
       wordTokenization: wordTokenResults,
       sentiment: sentimentResults,
+      baselines: {
+        normalizationNoOpAcc: normResults.noOpBaselineAcc,
+        stemmingIdentityAcc: stemResults.identityBaselineAcc,
+      },
+      metadata: {
+        split: "test",
+        goldStemsCount: goldStems.length,
+        goldStemsVerified: goldStems.filter((g) => g.verified).length,
+        devCounts,
+        testCounts,
+        generatedAt: new Date().toISOString(),
+      },
     },
     null,
     2,
-  ),
+  ) + "\n",
 );

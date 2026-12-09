@@ -121,6 +121,29 @@ Tracking before/after metrics, unit test counts, and conformance pass/fail count
   - **All 8 conformance suites**: **67/67 passed (0 failed)** per runtime (**268/268** combined across TS, WASM, PY-PURE, PY-NATIVE; up from 16/67 = 64/268 at baseline).
 - **Unit tests**: Rust 12 passed, `@fidel-tools/core` 55 passed, `@fidel-tools/lang-am` 4 passed, `@fidel-tools/validate-pack` 9 passed, Python 15 passed (1 skipped).
 
+---
+
+## Phase 8: Rebuild Benchmarks
+
+- **Public Corpus / License Check**:
+  - Checked `UniversalDependencies/UD_Amharic-ATT` (`am_att-ud-test.conllu`, reachable HTTP 200). Its license is **CC BY-SA 4.0** (ShareAlike), whereas `fidel-tools` is MIT. Skipped copying UD_Amharic-ATT directly to keep the repository MIT-clean, and authored an original MIT-compatible benchmark suite instead.
+- **Changes**:
+  - Replaced synthetic concatenation in `benchmark/generate-corpus.js` with `benchmark/data/gold_stems.json` (340 real inflected Amharic words, each marked `"verified": false` for owner review) and natural Amharic sentence datasets, deterministically split into `benchmark/data/dev/` (~40%) and held-out `benchmark/data/test/` (~60%).
+  - Added `benchmark/data/search_recall.json` (10 documents, 10 queries with Ethiopic homophone & morphological variants) and `benchmark/search_recall.js`.
+  - Updated `benchmark/accuracy.js` to evaluate strictly on `benchmark/data/test/` and compute no-op / identity baselines + full metadata.
+  - Updated `benchmark/speed.js` and `benchmark/python_speed.py` to record hardware, OS, runtime versions, warm-up iterations (`500`), and run counts (`10000 / 5000 / 1000`).
+  - Updated `benchmark/run-all.js` so the headline table reports **overall** accuracy (fixing the previous `run-all.js:126` slice promotion), places slice breakdowns and baselines below, and enforces CI regression thresholds; updated `.github/workflows/test.yml` to run full unit tests, conformance on all runtimes, and `node benchmark/run-all.js`.
+- **Held-Out Test Results (`benchmark/data/test/`)**:
+  - **Normalizer**: **96.67%** (vs 40.00% no-op baseline; 29/30)
+  - **Sentence Tokenizer**: **90.91% F1** (91.67% exact; 11/12)
+  - **Light Stemmer**: **66.67%** on 201 held-out real inflected words (vs 23.38% identity baseline; Regular: 61.54%, Irregular: 33.33%, Ambiguous: 88.10%)
+  - **Stopword Remover**: **100.00%** (25/25)
+  - **Transliterator (Felig)**: **88.89%** injective round-trip (8/9)
+  - **Word Tokenizer**: **100.00% F1** (4/4)
+  - **Sentiment *(Experimental)***: **100.00% Macro F1** (18/18)
+  - **Search Recall**: **10.00%** without Fidel Tools → **90.00%** with Fidel Tools (**+80.00%**)
+
+
 
 
 

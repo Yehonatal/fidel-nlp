@@ -1,4 +1,5 @@
 import fs from "fs";
+import os from "os";
 import path from "path";
 import { fileURLToPath } from "url";
 import { Pipeline, normalize as jsNormalize } from "../packages/core/dist/index.js";
@@ -118,8 +119,18 @@ fs.writeFileSync(
       short: shortResults,
       medium: mediumResults,
       large: largeResults,
+      metadata: {
+        os: `${os.type()} ${os.release()} (${os.arch()})`,
+        cpu: os.cpus()[0]?.model ?? "unknown",
+        cores: os.cpus().length,
+        nodeVersion: process.version,
+        wasmEnabled: pipeline.isNativeEnabled,
+        warmupIterations: 500,
+        runCounts: { short: 10000, medium: 5000, large: 1000 },
+        generatedAt: new Date().toISOString(),
+      },
     },
     null,
     2,
-  ),
+  ) + "\n",
 );
