@@ -1,7 +1,7 @@
 # @fidel-tools/db
 
 <p align="center">
-  The database schema and connection client for Fidel Tools platform services.
+  The database schema and connection client for Fidel NLP platform services (by Fidel Tools).
 </p>
 
 <p align="center">
@@ -13,7 +13,7 @@
 
 ## Overview
 
-`@fidel-tools/db` is a private, internal package that houses the database schema configurations and client interfaces for Fidel Tools. It uses Drizzle ORM to define relational tables and connects to PostgreSQL databases via Neon's serverless client driver. It also integrates schema representations for Better Auth.
+`@fidel-tools/db` is a private, internal package that houses the database schema configurations and client interfaces for Fidel NLP (by Fidel Tools). It uses Drizzle ORM to define relational tables and connects to PostgreSQL databases via Neon's serverless client driver. It also integrates schema representations for Better Auth.
 
 ---
 
@@ -70,4 +70,4 @@ pnpm run studio
 
 ## License
 
-Private and proprietary. Part of the [Fidel Tools](https://github.com/Yehonatal/fidel-tools) platform. All rights reserved.
+Private and proprietary. Part of [Fidel NLP](https://fidel-nlp.vercel.app/) by Fidel Tools ([GitHub](https://github.com/Yehonatal/fidel-nlp)). All rights reserved.

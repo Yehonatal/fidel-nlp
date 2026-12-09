@@ -1,7 +1,7 @@
 {
   "name": "@fidel-tools/lang-am",
-  "version": "0.3.0",
-  "description": "Amharic language pack for Fidel Tools",
+  "version": "0.3.1",
+  "description": "Amharic language pack for Fidel NLP (by Fidel Tools)",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -23,7 +23,12 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Yehonatal/fidel-tools.git"
+    "url": "https://github.com/Yehonatal/fidel-nlp.git",
+    "directory": "packages/lang-am"
+  },
+  "homepage": "https://fidel-nlp.vercel.app/",
+  "bugs": {
+    "url": "https://github.com/Yehonatal/fidel-nlp/issues"
   },
   "scripts": {
     "build": "tsc",

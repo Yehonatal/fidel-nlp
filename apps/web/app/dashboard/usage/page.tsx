@@ -1,22 +1,10 @@
 import { getRequiredSession } from "@/lib/session";
 import { db, usageLogs } from "@fidel-tools/db";
 import { eq, desc, count, gte, and, sum } from "drizzle-orm";
-import {
-  Activity,
-  BarChart3,
-  Clock,
-  Globe,
-  CheckCircle2,
-  AlertTriangle,
-  Cpu,
-  ArrowUpRight,
-  TrendingUp,
-} from "lucide-react";
 
 export default async function UsagePage() {
   const session = await getRequiredSession();
 
-  // Current month stats
   const now = new Date();
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
 
@@ -63,7 +51,6 @@ export default async function UsagePage() {
     console.error("Failed to query usage metrics:", err);
   }
 
-  // Calculate success rate and average latency from recent logs
   let successCount = 0;
   let totalLatency = 0;
   let latencyCount = 0;
@@ -83,10 +70,10 @@ export default async function UsagePage() {
   const averageLatency = latencyCount > 0 ? Math.round(totalLatency / latencyCount) : 0;
 
   const endpointStats = Object.entries(endpointCounts)
-    .map(([endpoint, count]) => ({
+    .map(([endpoint, total]) => ({
       endpoint,
-      count,
-      percentage: recentLogsLength > 0 ? (count / recentLogsLength) * 100 : 0,
+      count: total,
+      percentage: recentLogsLength > 0 ? (total / recentLogsLength) * 100 : 0,
     }))
     .sort((a, b) => b.count - a.count);
 
@@ -94,268 +81,201 @@ export default async function UsagePage() {
   const usagePercent = Math.min((monthlyRequests / quota) * 100, 100);
 
   return (
-    <div className="max-w-7xl mx-auto py-8 px-8 animate-fade-in font-sans space-y-8">
-      {/* Breadcrumbs */}
-      <div className="flex items-center gap-2 text-[11px] text-zinc-400 dark:text-zinc-500 font-mono">
-        <span>Yehonatal&apos;s Org</span>
-        <span>/</span>
-        <span className="text-zinc-500 dark:text-zinc-400 font-semibold">fidel-tools</span>
-        <span>/</span>
-        <span className="bg-zinc-100/50 dark:bg-zinc-900/50 border border-zinc-200/40 dark:border-zinc-900/40 px-1.5 py-0.5 rounded text-[10px] text-zinc-500 dark:text-zinc-400 uppercase tracking-wider font-semibold">
-          main
+    <div className="max-w-5xl mx-auto py-10 px-6 sm:px-10 animate-fade-in font-sans space-y-10">
+      <div className="text-[11px] text-[#9a9a94] dark:text-[#52525b] font-mono uppercase tracking-[0.08em]">
+        Console / Usage
+      </div>
+
+      <div className="border-b border-black/[0.09] dark:border-white/[0.09] pb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-medium tracking-[-0.025em] text-[#111110] dark:text-[#f4f4f5]">
+            Usage &amp; Analytics
+          </h1>
+          <p className="text-sm text-[#666661] dark:text-[#8e8e93] mt-1">
+            Request metrics, latency telemetry, and monthly quota usage.
+          </p>
+        </div>
+        <span className="text-[11px] font-mono text-[#666661] dark:text-[#8e8e93]">
+          status: operational
         </span>
       </div>
 
-      {/* Header */}
-      <div className="border-b border-zinc-200/50 dark:border-zinc-900 pb-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white flex items-center gap-2">
-              Usage & Analytics
-            </h1>
-            <p className="text-xs font-semibold text-zinc-500 dark:text-zinc-500 mt-1">
-              Real-time request metrics, latency telemetry, and monthly usage limits.
-            </p>
-          </div>
-          <div className="flex items-center gap-2 self-start sm:self-center">
-            <span className="flex h-2 w-2 relative">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500/30 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-            </span>
-            <span className="text-xs font-mono font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">
-              API STATUS: OPERATIONAL
-            </span>
-          </div>
+      {/* 4-column hairline stat strip */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border-y border-black/[0.09] dark:border-white/[0.09] divide-y sm:divide-y-0 sm:divide-x divide-black/[0.09] dark:divide-white/[0.09]">
+        <div className="py-5 sm:pr-5 space-y-1.5">
+          <span className="text-[10px] font-mono text-[#9a9a94] dark:text-[#52525b] uppercase tracking-[0.08em] block">
+            Monthly Queries
+          </span>
+          <p className="text-2xl font-medium font-mono text-[#111110] dark:text-[#f4f4f5]">
+            {monthlyRequests.toLocaleString()}
+          </p>
+          <p className="text-[11px] font-mono text-[#666661] dark:text-[#8e8e93]">
+            {usagePercent.toFixed(1)}% of {quota.toLocaleString()}
+          </p>
+        </div>
+
+        <div className="py-5 sm:px-5 space-y-1.5">
+          <span className="text-[10px] font-mono text-[#9a9a94] dark:text-[#52525b] uppercase tracking-[0.08em] block">
+            Average Latency
+          </span>
+          <p className="text-2xl font-medium font-mono text-[#111110] dark:text-[#f4f4f5]">
+            {averageLatency ? `${averageLatency} ms` : "—"}
+          </p>
+          <p className="text-[11px] font-mono text-[#666661] dark:text-[#8e8e93]">
+            Last 50 executions
+          </p>
+        </div>
+
+        <div className="py-5 sm:px-5 space-y-1.5">
+          <span className="text-[10px] font-mono text-[#9a9a94] dark:text-[#52525b] uppercase tracking-[0.08em] block">
+            Success Rate
+          </span>
+          <p className="text-2xl font-medium font-mono text-[#111110] dark:text-[#f4f4f5]">
+            {successRate.toFixed(1)}%
+          </p>
+          <p className="text-[11px] font-mono text-[#666661] dark:text-[#8e8e93]">
+            HTTP status &lt; 300
+          </p>
+        </div>
+
+        <div className="py-5 sm:pl-5 space-y-1.5">
+          <span className="text-[10px] font-mono text-[#9a9a94] dark:text-[#52525b] uppercase tracking-[0.08em] block">
+            Tokens Processed
+          </span>
+          <p className="text-2xl font-medium font-mono text-[#111110] dark:text-[#f4f4f5]">
+            {monthlyTokens.toLocaleString()}
+          </p>
+          <p className="text-[11px] font-mono text-[#666661] dark:text-[#8e8e93]">
+            Ethiopic glyph segments
+          </p>
         </div>
       </div>
 
-      {/* ── Stats Grid (4 Cards) ─────────────────────────────────── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Card 1: Monthly Requests */}
-        <div className="bg-white/50 dark:bg-zinc-950/20 rounded-md border border-slate-200/50 dark:border-zinc-900 p-4 space-y-2.5">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider font-mono">
-              Monthly Queries
-            </span>
-            <Activity className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-          </div>
-          <div>
-            <h3 className="text-xl font-bold text-slate-900 dark:text-white font-mono">
-              {monthlyRequests.toLocaleString()}
-            </h3>
-            <p className="text-[10px] text-slate-500 dark:text-zinc-500 mt-1 font-mono font-semibold">
-              {usagePercent.toFixed(1)}% of {quota.toLocaleString()} Limit
-            </p>
-          </div>
-        </div>
-
-        {/* Card 2: Average Latency */}
-        <div className="bg-white/50 dark:bg-zinc-950/20 rounded-md border border-slate-200/50 dark:border-zinc-900 p-4 space-y-2.5">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider font-mono">
-              Average Latency
-            </span>
-            <Clock className="w-4 h-4 text-amber-500" />
-          </div>
-          <div>
-            <h3 className="text-xl font-bold text-slate-900 dark:text-white font-mono">
-              {averageLatency ? `${averageLatency} ms` : "—"}
-            </h3>
-            <p className="text-[10px] text-slate-500 dark:text-zinc-500 mt-1 font-mono font-semibold">
-              Recent 50 executions
-            </p>
-          </div>
-        </div>
-
-        {/* Card 3: Success Rate */}
-        <div className="bg-white/50 dark:bg-zinc-950/20 rounded-md border border-slate-200/50 dark:border-zinc-900 p-4 space-y-2.5">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider font-mono">
-              Success Rate
-            </span>
-            <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-          </div>
-          <div>
-            <h3 className="text-xl font-bold text-slate-900 dark:text-white font-mono">
-              {successRate.toFixed(1)}%
-            </h3>
-            <p className="text-[10px] text-slate-500 dark:text-zinc-500 mt-1 font-mono font-semibold">
-              HTTP status &lt; 300
-            </p>
-          </div>
-        </div>
-
-        {/* Card 4: Tokens Processed */}
-        <div className="bg-white/50 dark:bg-zinc-950/20 rounded-md border border-slate-200/50 dark:border-zinc-900 p-4 space-y-2.5">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider font-mono">
-              Tokens Processed
-            </span>
-            <Cpu className="w-4 h-4 text-purple-500" />
-          </div>
-          <div>
-            <h3 className="text-xl font-bold text-slate-900 dark:text-white font-mono">
-              {monthlyTokens.toLocaleString()}
-            </h3>
-            <p className="text-[10px] text-slate-500 dark:text-zinc-500 mt-1 font-mono font-semibold">
-              Amharic glyph segments
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* ── Main Layout Split ────────────────────────────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
-        {/* Left Column (2/3 width) - Quota Bar & Logs Table */}
-        <div className="lg:col-span-2 space-y-6">
-          {/* Usage Bar Card */}
-          <div className="bg-white/50 dark:bg-zinc-950/20 rounded-md p-5 border border-slate-200/50 dark:border-zinc-900 space-y-3.5">
-            <div className="flex items-center justify-between">
-              <h2 className="text-xs font-bold text-slate-800 dark:text-zinc-400 uppercase tracking-wider font-mono flex items-center gap-1.5">
-                <BarChart3 className="w-4 h-4 text-slate-500" />
-                Monthly Quota Allocation
+      {/* Main Layout */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-12 items-start">
+        <div className="lg:col-span-2 space-y-10">
+          {/* Quota Bar */}
+          <div className="space-y-3 border-b border-black/[0.09] dark:border-white/[0.09] pb-6">
+            <div className="flex items-baseline justify-between">
+              <h2 className="text-[11px] font-mono text-[#9a9a94] dark:text-[#52525b] uppercase tracking-[0.08em]">
+                Monthly Quota
               </h2>
-              <span className="text-xs font-mono font-bold text-slate-800 dark:text-zinc-300">
-                {monthlyRequests.toLocaleString()} / {quota.toLocaleString()} queries
+              <span className="text-xs font-mono text-[#111110] dark:text-[#f4f4f5]">
+                {monthlyRequests.toLocaleString()} / {quota.toLocaleString()}
               </span>
             </div>
 
-            <div className="w-full h-2 rounded-full bg-slate-100 dark:bg-zinc-900 overflow-hidden border border-slate-200/10 dark:border-zinc-800 relative">
+            <div className="w-full h-[2px] bg-black/[0.08] dark:bg-white/[0.08]">
               <div
-                className="h-full rounded-full transition-all duration-700 ease-out"
+                className="h-full transition-all duration-500"
                 style={{
                   width: `${usagePercent}%`,
                   background:
-                    usagePercent > 90 ? "#ef4444" : usagePercent > 70 ? "#f59e0b" : "#3b82f6",
+                    usagePercent > 90
+                      ? "#ef4444"
+                      : usagePercent > 70
+                        ? "#f59e0b"
+                        : "currentColor",
                 }}
               />
             </div>
 
-            <div className="flex items-center justify-between text-[10px] font-bold font-mono text-slate-400 dark:text-zinc-500 uppercase tracking-wider pt-1">
+            <div className="flex items-center justify-between text-[11px] font-mono text-[#9a9a94] dark:text-[#52525b]">
               <span>
                 {usagePercent < 100
-                  ? `${(100 - usagePercent).toFixed(1)}% limit remaining`
-                  : "Quota depleted. System auto-throttling active."}
+                  ? `${(100 - usagePercent).toFixed(1)}% remaining`
+                  : "Quota depleted — throttling active"}
               </span>
-              {usagePercent >= 80 && (
-                <span className="text-amber-500 flex items-center gap-1">
-                  <AlertTriangle className="w-3.5 h-3.5" /> High Usage Warning
-                </span>
-              )}
+              {usagePercent >= 80 && <span className="text-amber-500">High usage</span>}
             </div>
           </div>
 
-          {/* Recent Requests Table Card */}
-          <div className="bg-white/50 dark:bg-zinc-950/10 rounded-md overflow-hidden border border-slate-200/50 dark:border-zinc-900">
-            <div className="px-6 py-4 border-b border-slate-200/30 dark:border-zinc-900/50 bg-slate-50/20 dark:bg-zinc-900/10 flex justify-between items-center">
-              <h2 className="text-xs font-bold text-slate-800 dark:text-zinc-400 uppercase tracking-wider font-mono flex items-center gap-1.5">
-                <Clock className="w-4 h-4 text-slate-500" />
-                Requests Activity Log
+          {/* Activity Log */}
+          <div className="space-y-4">
+            <div className="flex items-baseline justify-between">
+              <h2 className="text-[11px] font-mono text-[#9a9a94] dark:text-[#52525b] uppercase tracking-[0.08em]">
+                Activity Log
               </h2>
-              <span className="text-[10px] font-mono font-bold text-slate-400 dark:text-zinc-500 uppercase">
-                Last 50 Events
+              <span className="text-[11px] font-mono text-[#9a9a94] dark:text-[#52525b]">
+                Last 50 events
               </span>
             </div>
 
             {recentLogs.length > 0 ? (
-              <div className="overflow-x-auto">
-                <table className="w-full">
+              <div className="border-y border-black/[0.09] dark:border-white/[0.09] overflow-x-auto">
+                <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="border-b border-slate-200/30 dark:border-zinc-900/50 bg-slate-50/20 dark:bg-zinc-905/10">
-                      <th className="text-left text-[10px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider px-6 py-3 font-mono">
-                        Route Endpoint
+                    <tr className="border-b border-black/[0.09] dark:border-white/[0.09]">
+                      <th className="py-3 pr-4 font-mono font-medium text-[#9a9a94] dark:text-[#52525b] uppercase">
+                        Route
                       </th>
-                      <th className="text-left text-[10px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider px-6 py-3 font-mono">
+                      <th className="py-3 px-3 font-mono font-medium text-[#9a9a94] dark:text-[#52525b] uppercase">
                         Method
                       </th>
-                      <th className="text-left text-[10px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider px-6 py-3 font-mono">
+                      <th className="py-3 px-3 font-mono font-medium text-[#9a9a94] dark:text-[#52525b] uppercase">
                         Status
                       </th>
-                      <th className="text-left text-[10px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider px-6 py-3 font-mono">
+                      <th className="py-3 px-3 font-mono font-medium text-[#9a9a94] dark:text-[#52525b] uppercase">
                         Latency
                       </th>
-                      <th className="text-left text-[10px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider px-6 py-3 font-mono">
+                      <th className="py-3 px-3 font-mono font-medium text-[#9a9a94] dark:text-[#52525b] uppercase">
                         Tokens
                       </th>
-                      <th className="text-right text-[10px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider px-6 py-3 font-mono">
-                        Timestamp
+                      <th className="py-3 pl-3 text-right font-mono font-medium text-[#9a9a94] dark:text-[#52525b] uppercase">
+                        Time
                       </th>
                     </tr>
                   </thead>
-                  <tbody>
-                    {recentLogs.map((log) => {
-                      const isError = log.statusCode >= 400;
-                      return (
-                        <tr
-                          key={log.id}
-                          className="border-b border-slate-200/30 dark:border-zinc-900/50 last:border-b-0 hover:bg-slate-50/30 dark:hover:bg-zinc-900/5 transition-colors"
+                  <tbody className="divide-y divide-black/[0.08] dark:divide-white/[0.08]">
+                    {recentLogs.map((log) => (
+                      <tr key={log.id}>
+                        <td className="py-3 pr-4 font-mono text-[#111110] dark:text-[#f4f4f5]">
+                          {log.endpoint}
+                        </td>
+                        <td className="py-3 px-3 font-mono text-[#666661] dark:text-[#8e8e93]">
+                          {log.method}
+                        </td>
+                        <td
+                          className={`py-3 px-3 font-mono ${
+                            log.statusCode < 300
+                              ? "text-emerald-600 dark:text-emerald-400"
+                              : log.statusCode < 500
+                                ? "text-amber-600 dark:text-amber-400"
+                                : "text-red-500"
+                          }`}
                         >
-                          <td className="px-6 py-3">
-                            <code className="text-xs font-mono font-semibold text-slate-700 dark:text-zinc-300 bg-slate-100 dark:bg-black/40 px-2 py-0.5 rounded border border-slate-200/30 dark:border-zinc-800/40">
-                              {log.endpoint}
-                            </code>
-                          </td>
-                          <td className="px-6 py-3">
-                            <span className="text-[9px] font-bold font-mono uppercase px-2 py-0.5 rounded border border-slate-200/30 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 text-slate-800 dark:text-zinc-300">
-                              {log.method}
-                            </span>
-                          </td>
-                          <td className="px-6 py-3">
-                            <span
-                              className={`text-[9px] font-mono font-bold px-2 py-0.5 rounded border ${
-                                log.statusCode < 300
-                                  ? "bg-emerald-500/5 text-emerald-600 dark:text-emerald-400 border-emerald-500/10"
-                                  : log.statusCode < 500
-                                    ? "bg-amber-500/5 text-amber-600 dark:text-amber-400 border-amber-500/10"
-                                    : "bg-red-500/5 text-red-600 dark:text-red-400 border-red-500/10"
-                              }`}
-                            >
-                              {log.statusCode}
-                            </span>
-                          </td>
-                          <td
-                            className={`px-6 py-3 text-xs font-mono font-semibold ${isError ? "text-slate-400" : "text-slate-700 dark:text-zinc-400"}`}
-                          >
-                            {log.latencyMs ? `${log.latencyMs}ms` : "—"}
-                          </td>
-                          <td className="px-6 py-3 text-xs font-mono text-slate-500 dark:text-zinc-500">
-                            {log.tokensProcessed ?? "—"}
-                          </td>
-                          <td className="px-6 py-3 text-right text-[10px] font-mono text-slate-400 dark:text-zinc-500">
-                            {new Date(log.createdAt).toLocaleTimeString()}
-                          </td>
-                        </tr>
-                      );
-                    })}
+                          {log.statusCode}
+                        </td>
+                        <td className="py-3 px-3 font-mono text-[#666661] dark:text-[#8e8e93]">
+                          {log.latencyMs ? `${log.latencyMs}ms` : "—"}
+                        </td>
+                        <td className="py-3 px-3 font-mono text-[#666661] dark:text-[#8e8e93]">
+                          {log.tokensProcessed ?? "—"}
+                        </td>
+                        <td className="py-3 pl-3 text-right font-mono text-[#9a9a94] dark:text-[#52525b]">
+                          {new Date(log.createdAt).toLocaleTimeString()}
+                        </td>
+                      </tr>
+                    ))}
                   </tbody>
                 </table>
               </div>
             ) : (
-              <div className="p-12 text-center border-t border-slate-200/30 dark:border-zinc-900/50">
-                <div className="w-12 h-12 rounded bg-slate-50 dark:bg-zinc-950/40 flex items-center justify-center mx-auto mb-4 border border-slate-200/50 dark:border-zinc-800">
-                  <Globe className="w-5 h-5 text-slate-400 dark:text-zinc-500" />
-                </div>
-                <p className="text-xs font-semibold text-slate-500 dark:text-zinc-500 leading-relaxed max-w-xs mx-auto">
-                  No query logs detected. Initiate requests using your generated API credentials to
-                  fill this log ledger.
-                </p>
-              </div>
+              <p className="border-y border-black/[0.09] dark:border-white/[0.09] py-10 text-xs text-[#666661] dark:text-[#8e8e93]">
+                No query logs yet. Initiate requests using your API keys to populate this ledger.
+              </p>
             )}
           </div>
         </div>
 
-        {/* Right Column (1/3 width) - Endpoint Breakdown & Performance info */}
-        <div className="space-y-6">
-          {/* Endpoint Distribution Breakdown */}
-          <div className="bg-white/50 dark:bg-zinc-950/20 rounded-md border border-slate-200/50 dark:border-zinc-900 p-5 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-200/30 dark:border-zinc-900/50 pb-2">
-              <div className="flex items-center gap-2">
-                <TrendingUp className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                <h3 className="text-xs font-bold text-slate-800 dark:text-zinc-300 uppercase tracking-widest font-mono">
-                  Routes Share
-                </h3>
-              </div>
-              <span className="text-[9px] font-mono font-bold text-slate-400 dark:text-zinc-500 uppercase">
+        {/* Right Column */}
+        <div className="space-y-10">
+          <div className="border-t border-black/[0.09] dark:border-white/[0.09] pt-5 space-y-4">
+            <div className="flex items-baseline justify-between">
+              <h3 className="text-[11px] font-mono text-[#9a9a94] dark:text-[#52525b] uppercase tracking-[0.08em]">
+                Routes Share
+              </h3>
+              <span className="text-[10px] font-mono text-[#9a9a94] dark:text-[#52525b]">
                 Distribution
               </span>
             </div>
@@ -364,17 +284,15 @@ export default async function UsagePage() {
               <div className="space-y-4">
                 {endpointStats.map((stat, idx) => (
                   <div key={idx} className="space-y-1.5">
-                    <div className="flex items-center justify-between text-xs">
-                      <code className="font-mono text-[10px] text-slate-800 dark:text-zinc-300 bg-slate-100/65 dark:bg-black/35 px-1.5 py-0.5 rounded">
-                        {stat.endpoint}
-                      </code>
-                      <span className="font-mono font-bold text-slate-500 dark:text-zinc-500 text-[10px]">
-                        {stat.count} queries ({stat.percentage.toFixed(0)}%)
+                    <div className="flex items-baseline justify-between text-xs font-mono">
+                      <span className="text-[#111110] dark:text-[#f4f4f5]">{stat.endpoint}</span>
+                      <span className="text-[#9a9a94] dark:text-[#52525b]">
+                        {stat.count} ({stat.percentage.toFixed(0)}%)
                       </span>
                     </div>
-                    <div className="w-full h-1 bg-slate-100 dark:bg-zinc-900 rounded-full overflow-hidden">
+                    <div className="w-full h-[2px] bg-black/[0.08] dark:bg-white/[0.08]">
                       <div
-                        className="h-full bg-blue-600 dark:bg-blue-450 rounded-full"
+                        className="h-full bg-[#111110] dark:bg-[#f4f4f5]"
                         style={{ width: `${stat.percentage}%` }}
                       />
                     </div>
@@ -382,42 +300,34 @@ export default async function UsagePage() {
                 ))}
               </div>
             ) : (
-              <p className="text-xs font-semibold text-slate-500 dark:text-zinc-500 leading-relaxed">
-                Distribution breakdown will display here once the API processing pipeline begins
-                receiving requests.
+              <p className="text-xs text-[#666661] dark:text-[#8e8e93] leading-relaxed">
+                Distribution breakdown will appear once requests arrive.
               </p>
             )}
           </div>
 
-          {/* Optimization Alerts */}
-          <div className="bg-white/50 dark:bg-zinc-950/20 rounded-md border border-slate-200/50 dark:border-zinc-900 p-5 space-y-3.5">
-            <div className="flex items-center gap-2">
-              <ArrowUpRight className="w-4 h-4 text-purple-500 dark:text-purple-400" />
-              <h3 className="text-xs font-bold text-slate-800 dark:text-zinc-300 uppercase tracking-widest font-mono">
-                Optimization guide
-              </h3>
-            </div>
-
-            <ul className="space-y-3">
-              <li className="flex items-start gap-2 text-xs text-slate-500 dark:text-zinc-500 font-semibold leading-relaxed">
-                <div className="w-1.5 h-1.5 rounded-full bg-purple-500 shrink-0 mt-1.5" />
-                <p>
-                  <span className="text-slate-800 dark:text-zinc-300 font-bold">
-                    Geographic proximity
-                  </span>
-                  : API servers are hosted in AWS us-east-1. Locate calling clients nearby to
-                  minimize round-trip connection overhead.
-                </p>
+          <div className="border-t border-black/[0.09] dark:border-white/[0.09] pt-5 space-y-3">
+            <h3 className="text-[11px] font-mono text-[#9a9a94] dark:text-[#52525b] uppercase tracking-[0.08em]">
+              Optimization
+            </h3>
+            <ul className="space-y-2.5 text-xs text-[#666661] dark:text-[#8e8e93] leading-relaxed">
+              <li className="flex items-baseline gap-2">
+                <span className="text-[#9a9a94] dark:text-[#52525b] shrink-0">&mdash;</span>
+                <span>
+                  <strong className="font-medium text-[#111110] dark:text-[#f4f4f5]">
+                    Proximity:
+                  </strong>{" "}
+                  API servers run in AWS us-east-1; co-locate callers to minimize RTT.
+                </span>
               </li>
-              <li className="flex items-start gap-2 text-xs text-slate-500 dark:text-zinc-500 font-semibold leading-relaxed">
-                <div className="w-1.5 h-1.5 rounded-full bg-purple-500 shrink-0 mt-1.5" />
-                <p>
-                  <span className="text-slate-800 dark:text-zinc-300 font-bold">
-                    Pipeline optimization
-                  </span>
-                  : Use the batch <code className="font-mono text-[10px]">/pipeline</code> endpoint
-                  rather than sequential single-tool calls to achieve up to 3x lower latency.
-                </p>
+              <li className="flex items-baseline gap-2">
+                <span className="text-[#9a9a94] dark:text-[#52525b] shrink-0">&mdash;</span>
+                <span>
+                  <strong className="font-medium text-[#111110] dark:text-[#f4f4f5]">
+                    Batching:
+                  </strong>{" "}
+                  Prefer <code className="font-mono">/pipeline</code> over sequential single calls.
+                </span>
               </li>
             </ul>
           </div>

@@ -203,7 +203,7 @@ export function AuthGateProvider({ children }: { children: React.ReactNode }) {
               rel="noopener noreferrer"
               className="text-[10px] font-mono text-zinc-500 hover:text-blue-400 transition-colors underline decoration-dotted"
             >
-              Get API Key from Fidel Tools Console
+              Get API Key from Fidel NLP Console
             </a>
           </div>
 

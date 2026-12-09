@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import OnboardingWizard from "@/components/onboarding-wizard";
 import QuickStartClient from "@/components/quick-start-client";
-import { Key, Cpu, ChevronRight, Code2, Layers, Activity, Award } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 
 interface ApiKey {
   id: string;
@@ -31,7 +31,6 @@ export default function DashboardClient({ user, keys, stats, displayKey }: Dashb
   const [showOnboarding, setShowOnboarding] = useState(true);
 
   useEffect(() => {
-    // If they already have active API keys, skip onboarding by default
     const activeKeys = keys.filter((k) => k.status === "active");
     const completed = localStorage.getItem("fidel-onboarding-completed") === "true";
     if (activeKeys.length > 0 || completed) {
@@ -45,37 +44,36 @@ export default function DashboardClient({ user, keys, stats, displayKey }: Dashb
   };
 
   return (
-    <div className="space-y-6">
-      {/* Tab Selectors to switch between Onboarding Guide and Live Telemetry Console */}
-      <div className="flex items-center justify-between border-b border-slate-200/60 dark:border-zinc-900 pb-4 mb-4">
-        <div className="flex items-center gap-2 bg-slate-100 dark:bg-zinc-950 p-0.5 rounded-md border border-slate-200/50 dark:border-zinc-900">
+    <div className="space-y-8">
+      <div className="flex items-center justify-between border-b border-black/[0.08] dark:border-white/[0.08] pb-4">
+        <div className="flex items-center gap-6 text-[13px]">
           <button
+            type="button"
             onClick={() => setShowOnboarding(false)}
-            className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all cursor-pointer ${
+            className={`cursor-pointer transition-colors ${
               !showOnboarding
-                ? "bg-white dark:bg-zinc-900 text-slate-900 dark:text-white shadow-sm border border-slate-200/60 dark:border-zinc-800"
-                : "text-slate-500 dark:text-zinc-500 hover:text-slate-800 dark:hover:text-zinc-300"
+                ? "text-[#111110] dark:text-[#f4f4f5] font-medium"
+                : "text-[#9a9a94] dark:text-[#52525b] hover:text-[#111110] dark:hover:text-[#f4f4f5]"
             }`}
           >
             Telemetry Console
           </button>
           <button
+            type="button"
             onClick={() => setShowOnboarding(true)}
-            className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all cursor-pointer ${
+            className={`cursor-pointer transition-colors ${
               showOnboarding
-                ? "bg-white dark:bg-zinc-900 text-slate-900 dark:text-white shadow-sm border border-slate-200/60 dark:border-zinc-800"
-                : "text-slate-500 dark:text-zinc-500 hover:text-slate-800 dark:hover:text-zinc-300"
+                ? "text-[#111110] dark:text-[#f4f4f5] font-medium"
+                : "text-[#9a9a94] dark:text-[#52525b] hover:text-[#111110] dark:hover:text-[#f4f4f5]"
             }`}
           >
-            Interactive Setup Guide
+            Setup Guide
           </button>
         </div>
 
-        {/* Status link */}
-        <div className="hidden sm:inline-flex items-center gap-2 px-3 py-1 rounded border border-slate-200 dark:border-zinc-900 bg-slate-50/50 dark:bg-zinc-900/30 text-[10px] font-bold font-mono text-slate-500 dark:text-zinc-400">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse-soft"></span>
-          fidel-api-prod: active
-        </div>
+        <span className="hidden sm:inline text-[11px] font-mono text-[#9a9a94] dark:text-[#52525b]">
+          api: active &middot; {user.name}
+        </span>
       </div>
 
       {showOnboarding ? (
@@ -83,77 +81,61 @@ export default function DashboardClient({ user, keys, stats, displayKey }: Dashb
           <OnboardingWizard apiKey={displayKey} onComplete={handleCompleteOnboarding} />
         </div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 animate-fade-in">
-          {/* Main stats + quickstart */}
-          <div className="lg:col-span-2 space-y-6">
-            {/* Stats Connected Grid Card */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-950/20 rounded-md overflow-hidden divide-y sm:divide-y-0 sm:divide-x divide-slate-200 dark:divide-zinc-800">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-10 animate-fade-in">
+          <div className="lg:col-span-2 space-y-10">
+            {/* Hairline-divided stats strip */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border-y border-black/[0.09] dark:border-white/[0.09] divide-y sm:divide-y-0 sm:divide-x divide-black/[0.09] dark:divide-white/[0.09]">
               {stats.map((stat, i) => (
-                <div
-                  key={i}
-                  className="p-5 flex flex-col justify-between hover:bg-slate-50/40 dark:hover:bg-zinc-900/10 transition-colors"
-                >
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="text-[10px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider font-mono">
-                      {stat.label}
-                    </span>
-                    <span className="text-[10px] font-bold text-slate-350 dark:text-zinc-700 font-mono">
-                      0{i + 1}
-                    </span>
-                  </div>
-                  <p className="text-2xl font-bold font-mono text-slate-900 dark:text-zinc-100 tracking-tight">
+                <div key={i} className="py-5 sm:px-5 first:pl-0 last:pr-0 space-y-2">
+                  <span className="block text-[10px] font-mono text-[#9a9a94] dark:text-[#52525b] uppercase tracking-[0.08em]">
+                    {stat.label}
+                  </span>
+                  <p className="text-2xl font-medium font-mono text-[#111110] dark:text-[#f4f4f5] tracking-tight">
                     {stat.value}
                   </p>
                 </div>
               ))}
             </div>
 
-            {/* Quick Integration / Console Section */}
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <h2 className="text-xs font-bold text-slate-800 dark:text-zinc-400 uppercase tracking-wider font-mono flex items-center gap-1.5">
-                  <Cpu className="w-4 h-4 text-slate-400" />
+                <h2 className="text-[11px] font-mono text-[#9a9a94] dark:text-[#52525b] uppercase tracking-[0.08em]">
                   Quick Integration
                 </h2>
                 <Link
                   href="/dashboard/api-keys"
-                  className="text-xs font-bold text-blue-600 dark:text-sky-400 hover:underline inline-flex items-center"
+                  className="text-xs font-medium text-[#666661] dark:text-[#8e8e93] hover:text-[#111110] dark:hover:text-[#f4f4f5] inline-flex items-center gap-0.5 transition-colors"
                 >
-                  Manage Keys <ChevronRight className="w-3 h-3" />
+                  <span>Manage keys</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
                 </Link>
               </div>
               <QuickStartClient apiKey={displayKey} />
             </div>
           </div>
 
-          {/* Sidebar panels */}
-          <div className="space-y-6">
-            {/* Recent Keys */}
-            <div className="glass-card rounded-md p-5 border border-slate-200 dark:border-zinc-800/80">
-              <h2 className="text-xs font-bold text-slate-800 dark:text-zinc-400 uppercase tracking-wider font-mono mb-4 flex items-center gap-1.5">
-                <Key className="w-3.5 h-3.5 text-slate-500" />
+          <div className="space-y-10">
+            <div className="border-t border-black/[0.09] dark:border-white/[0.09] pt-5 space-y-4">
+              <h2 className="text-[11px] font-mono text-[#9a9a94] dark:text-[#52525b] uppercase tracking-[0.08em]">
                 API Key Context
               </h2>
               {keys.length > 0 ? (
-                <div className="space-y-2">
+                <div className="divide-y divide-black/[0.08] dark:divide-white/[0.08]">
                   {keys.slice(0, 3).map((key) => (
-                    <div
-                      key={key.id}
-                      className="flex items-center justify-between p-2.5 rounded border border-slate-200/50 dark:border-zinc-800 bg-slate-50/30 dark:bg-zinc-950/20"
-                    >
-                      <div className="flex flex-col gap-0.5">
-                        <span className="text-xs font-semibold text-slate-800 dark:text-zinc-200 truncate max-w-[120px]">
+                    <div key={key.id} className="flex items-center justify-between py-2.5">
+                      <div className="flex flex-col gap-0.5 min-w-0">
+                        <span className="text-[13px] font-medium text-[#111110] dark:text-[#f4f4f5] truncate">
                           {key.name}
                         </span>
-                        <span className="font-mono text-[10px] text-slate-400 dark:text-zinc-500">
-                          {key.keyPrefix}••••
+                        <span className="font-mono text-[11px] text-[#9a9a94] dark:text-[#52525b]">
+                          {key.keyPrefix}&bull;&bull;&bull;&bull;
                         </span>
                       </div>
                       <span
-                        className={`text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border ${
+                        className={`text-[10px] font-mono uppercase tracking-wider ${
                           key.status === "active"
-                            ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
-                            : "bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/20"
+                            ? "text-[#111110] dark:text-[#f4f4f5]"
+                            : "text-[#9a9a94] dark:text-[#52525b]"
                         }`}
                       >
                         {key.status}
@@ -162,13 +144,13 @@ export default function DashboardClient({ user, keys, stats, displayKey }: Dashb
                   ))}
                 </div>
               ) : (
-                <div className="h-24 flex flex-col items-center justify-center border border-dashed border-slate-200 dark:border-zinc-800 rounded">
-                  <span className="text-[11px] font-semibold text-slate-500 dark:text-zinc-500">
+                <div className="py-4 space-y-1.5">
+                  <p className="text-xs text-[#666661] dark:text-[#8e8e93]">
                     No API keys created yet.
-                  </span>
+                  </p>
                   <Link
                     href="/dashboard/api-keys"
-                    className="text-[10px] font-bold text-blue-600 dark:text-sky-400 hover:underline mt-1"
+                    className="text-xs font-medium text-[#111110] dark:text-[#f4f4f5] underline underline-offset-4"
                   >
                     Create one now
                   </Link>
@@ -176,27 +158,23 @@ export default function DashboardClient({ user, keys, stats, displayKey }: Dashb
               )}
             </div>
 
-            {/* Quick API Docs Overview */}
-            <div className="glass-card rounded-md p-5 border border-slate-200 dark:border-zinc-800/80">
-              <h2 className="text-xs font-bold text-slate-800 dark:text-zinc-400 uppercase tracking-wider font-mono mb-2 flex items-center gap-1.5">
-                <Code2 className="w-3.5 h-3.5 text-slate-500" />
+            <div className="border-t border-black/[0.09] dark:border-white/[0.09] pt-5 space-y-4">
+              <h2 className="text-[11px] font-mono text-[#9a9a94] dark:text-[#52525b] uppercase tracking-[0.08em]">
                 API Reference
               </h2>
-              <p className="text-xs font-semibold text-slate-500 dark:text-zinc-500 mb-4">
-                Explore query parameters for transliteration, normalization, and stemming.
+              <p className="text-xs text-[#666661] dark:text-[#8e8e93] leading-relaxed">
+                Explore parameters for transliteration, normalization, and stemming.
               </p>
-              <div className="bg-slate-950 dark:bg-black p-3 rounded border border-slate-200/30 dark:border-zinc-800 font-mono text-[10px] text-zinc-400 mb-4 leading-relaxed">
-                <span className="text-emerald-400 font-bold">POST</span> /api/v1/normalize
-                <br />
-                <span className="text-blue-400 font-bold">POST</span> /api/v1/stem
-                <br />
-                <span className="text-amber-400 font-bold">POST</span> /api/v1/transliterate
+              <div className="font-mono text-[11px] text-[#666661] dark:text-[#8e8e93] space-y-1 border-y border-black/[0.08] dark:border-white/[0.08] py-3">
+                <div>POST /api/v1/normalize</div>
+                <div>POST /api/v1/stem</div>
+                <div>POST /api/v1/transliterate</div>
               </div>
               <a
-                href="https://fidel-tools.vercel.app"
+                href="https://fidel-nlp.vercel.app"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center w-full bg-slate-900 hover:bg-black dark:bg-zinc-900 dark:hover:bg-zinc-800 border border-slate-950 dark:border-zinc-800 text-white dark:text-zinc-300 font-bold text-xs py-2 rounded transition-colors text-center cursor-pointer"
+                className="inline-block text-xs font-medium text-[#111110] dark:text-[#f4f4f5] hover:opacity-75 transition-opacity underline underline-offset-4"
               >
                 Open Documentation
               </a>

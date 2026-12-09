@@ -1,26 +1,8 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
-import Link from "next/link";
-import { useSession } from "@/lib/auth-client";
 import apiDocs from "@/lib/api-docs.json";
-import {
-  Search,
-  BookOpen,
-  Play,
-  Copy,
-  Check,
-  Lock,
-  Unlock,
-  Terminal,
-  Activity,
-  AlertCircle,
-  HelpCircle,
-  ChevronRight,
-  Send,
-  Loader2,
-  RefreshCw
-} from "lucide-react";
+import { Search, Copy, Check, Send, Loader2, AlertCircle } from "lucide-react";
 
 type LanguageTab = "curl" | "javascript" | "python";
 type TabType = "documentation" | "try-it";
@@ -45,7 +27,6 @@ interface Endpoint {
 }
 
 export default function DocsPage() {
-  const { data: session } = useSession();
   const [selectedEndpointId, setSelectedEndpointId] = useState<string>("overview");
   const [activeTab, setActiveTab] = useState<TabType>("documentation");
   const [activeLang, setActiveLang] = useState<LanguageTab>("curl");
@@ -53,44 +34,35 @@ export default function DocsPage() {
   const [copiedText, setCopiedText] = useState(false);
   const [apiKey, setApiKey] = useState<string>("fidel_dev_key_2026");
 
-  // Interactive tester states
   const [requestJson, setRequestJson] = useState<string>("");
   const [isValidJson, setIsValidJson] = useState(true);
   const [responseStatus, setResponseStatus] = useState<number | null>(null);
-  const [responseHeaders, setResponseHeaders] = useState<Record<string, string>>({});
   const [responseBody, setResponseBody] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [executionTime, setExecutionTime] = useState<number | null>(null);
 
   const apiBaseUrl = "http://localhost:3001";
-
-  // Cast imports to types safely
-  const docInfo = apiDocs.info;
   const endpoints = apiDocs.endpoints as unknown as Endpoint[];
 
   const selectedEndpoint = useMemo(() => {
     if (selectedEndpointId === "overview") return null;
     return endpoints.find((e) => e.id === selectedEndpointId) || endpoints[0];
-  }, [endpoints, selectedEndpointId]) as Endpoint;
+  }, [endpoints, selectedEndpointId]) as Endpoint | null;
 
-  // Initialize request JSON when endpoint changes
   useEffect(() => {
     if (selectedEndpoint) {
-      // Build a clean default JSON object based on requestBody examples
       const defaultBody: Record<string, any> = {};
       Object.entries(selectedEndpoint.requestBody).forEach(([key, param]) => {
         defaultBody[key] = param.example;
       });
       setRequestJson(JSON.stringify(defaultBody, null, 2));
       setIsValidJson(true);
-      // Reset tester responses
       setResponseBody(null);
       setResponseStatus(null);
       setExecutionTime(null);
     }
   }, [selectedEndpoint]);
 
-  // Handle JSON input modifications
   const handleJsonChange = (val: string) => {
     setRequestJson(val);
     try {
@@ -101,7 +73,6 @@ export default function DocsPage() {
     }
   };
 
-  // Group endpoints by category
   const filteredEndpoints = useMemo(() => {
     return endpoints.filter((e) => {
       const q = searchQuery.toLowerCase();
@@ -125,7 +96,6 @@ export default function DocsPage() {
     return cats;
   }, [filteredEndpoints]);
 
-  // Dynamic code snippet generator
   const codeSnippets = useMemo(() => {
     if (!selectedEndpoint) return { curl: "", javascript: "", python: "" };
 
@@ -143,8 +113,12 @@ export default function DocsPage() {
   headers: {
     "Content-Type": "application/json",
     ${selectedEndpoint.auth ? `"x-api-key": "${apiKey || "YOUR_API_KEY"}"` : ""}
-  }${selectedEndpoint.method !== "GET" ? `,
-  body: JSON.stringify(${cleanJsonString})` : ""}
+  }${
+    selectedEndpoint.method !== "GET"
+      ? `,
+  body: JSON.stringify(${cleanJsonString})`
+      : ""
+  }
 });
 
 const data = await response.json();
@@ -176,7 +150,6 @@ print(response.json())`;
     setTimeout(() => setCopiedText(false), 2000);
   };
 
-  // Perform real API call in interactive tester
   const runTestRequest = async () => {
     if (!isValidJson || isLoading || !selectedEndpoint) return;
     setIsLoading(true);
@@ -225,56 +198,47 @@ print(response.json())`;
   };
 
   return (
-    <div className="flex-grow w-full max-w-7xl mx-auto px-4 md:px-6 py-6 md:py-10 grid grid-cols-1 lg:grid-cols-4 gap-8 relative z-10">
-      
-      {/* ── Left Sidebar Navigation ──────────────────────────────────── */}
-      <aside className="lg:col-span-1 space-y-6">
+    <div className="flex-grow w-full max-w-6xl mx-auto px-6 sm:px-10 py-12 md:py-16 grid grid-cols-1 lg:grid-cols-4 gap-10 lg:gap-12">
+      {/* Left Sidebar Navigation */}
+      <aside className="lg:col-span-1 space-y-8">
         <div className="relative">
-          <Search className="absolute left-3 top-2.5 w-4 h-4 text-zinc-500 dark:text-zinc-400" />
+          <Search className="absolute left-3 top-2.5 w-3.5 h-3.5 text-[#9a9a94] dark:text-[#52525b] pointer-events-none" />
           <input
             type="text"
-            placeholder="Search API endpoints..."
+            placeholder="Filter endpoints..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 border border-slate-200 dark:border-zinc-900 bg-white dark:bg-[#070709] rounded-lg text-xs font-semibold placeholder-zinc-400 dark:placeholder-zinc-500 text-zinc-900 dark:text-zinc-200 focus:outline-none focus:border-blue-500 transition-colors"
+            className="w-full pl-8 pr-3 py-2 rounded-md border border-black/[0.12] dark:border-white/[0.12] hover:border-black/[0.24] dark:hover:border-white/[0.24] focus:border-[#111110] dark:focus:border-[#f4f4f5] bg-transparent text-xs text-[#111110] dark:text-[#f4f4f5] placeholder-[#9a9a94] dark:placeholder-[#52525b] outline-none transition-colors"
           />
         </div>
 
-        <div className="space-y-6 max-h-[calc(100vh-160px)] overflow-y-auto pr-2 custom-scrollbar">
-          
-          {/* Welcome / Overview section */}
+        <div className="space-y-6 max-h-[calc(100vh-160px)] overflow-y-auto">
           <div className="space-y-2">
-            <h3 className="text-[10px] font-bold font-mono tracking-widest text-zinc-555 dark:text-zinc-500 uppercase">
-              Welcome
+            <h3 className="text-[10px] font-mono tracking-[0.08em] text-[#9a9a94] dark:text-[#52525b] uppercase">
+              Reference
             </h3>
-            <div className="space-y-1">
-              <button
-                onClick={() => {
-                  setSelectedEndpointId("overview");
-                  setActiveTab("documentation");
-                }}
-                className={`w-full flex items-center justify-between p-2 rounded-md transition-all text-left text-xs font-bold ${
-                  selectedEndpointId === "overview"
-                    ? "bg-slate-100 dark:bg-zinc-900 text-blue-600 dark:text-blue-400"
-                    : "text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white"
-                }`}
-              >
-                <div className="flex items-center gap-2.5 truncate">
-                  <BookOpen className="w-3.5 h-3.5" />
-                  <span className="truncate">Overview</span>
-                </div>
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedEndpointId("overview");
+                setActiveTab("documentation");
+              }}
+              className={`w-full text-left py-1.5 text-[13px] transition-colors cursor-pointer ${
+                selectedEndpointId === "overview"
+                  ? "text-[#111110] dark:text-[#f4f4f5] font-medium"
+                  : "text-[#666661] dark:text-[#8e8e93] hover:text-[#111110] dark:hover:text-[#f4f4f5]"
+              }`}
+            >
+              {selectedEndpointId === "overview" ? "— Overview" : "Overview"}
+            </button>
           </div>
 
           {Object.entries(categories).length === 0 ? (
-            <p className="text-xs font-semibold text-zinc-500 dark:text-zinc-500 py-4 text-center">
-              No matching endpoints
-            </p>
+            <p className="text-xs text-[#9a9a94] dark:text-[#52525b] py-4">No matching endpoints</p>
           ) : (
             Object.entries(categories).map(([cat, list]) => (
               <div key={cat} className="space-y-2">
-                <h3 className="text-[10px] font-bold font-mono tracking-widest text-zinc-500 dark:text-zinc-400 uppercase">
+                <h3 className="text-[10px] font-mono tracking-[0.08em] text-[#9a9a94] dark:text-[#52525b] uppercase">
                   {cat}
                 </h3>
                 <div className="space-y-1">
@@ -283,30 +247,18 @@ print(response.json())`;
                     return (
                       <button
                         key={e.id}
+                        type="button"
                         onClick={() => setSelectedEndpointId(e.id)}
-                        className={`w-full flex items-center justify-between p-2 rounded-md transition-all text-left text-xs font-bold ${
+                        className={`w-full flex items-baseline justify-between gap-2 py-1.5 text-left text-[13px] transition-colors cursor-pointer ${
                           active
-                            ? "bg-slate-100 dark:bg-zinc-900 text-blue-600 dark:text-blue-400"
-                            : "text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white"
+                            ? "text-[#111110] dark:text-[#f4f4f5] font-medium"
+                            : "text-[#666661] dark:text-[#8e8e93] hover:text-[#111110] dark:hover:text-[#f4f4f5]"
                         }`}
                       >
-                        <div className="flex items-center gap-2.5 truncate">
-                          <span
-                            className={`px-1.5 py-0.5 rounded text-[8px] font-extrabold uppercase font-mono ${
-                              e.method === "POST"
-                                ? "bg-blue-500/10 text-blue-500 border border-blue-500/15"
-                                : "bg-emerald-500/10 text-emerald-500 border border-emerald-500/15"
-                            }`}
-                          >
-                            {e.method}
-                          </span>
-                          <span className="truncate">{e.name}</span>
-                        </div>
-                        <ChevronRight
-                          className={`w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity ${
-                            active ? "opacity-100 text-blue-600 dark:text-blue-400" : ""
-                          }`}
-                        />
+                        <span className="truncate">{active ? `— ${e.name}` : e.name}</span>
+                        <span className="text-[10px] font-mono text-[#9a9a94] dark:text-[#52525b] shrink-0">
+                          {e.method}
+                        </span>
                       </button>
                     );
                   })}
@@ -317,61 +269,53 @@ print(response.json())`;
         </div>
       </aside>
 
-      {/* ── Main Details Column & Code panel ─────────────────────────── */}
-      <main className="lg:col-span-3 grid grid-cols-1 xl:grid-cols-5 gap-8">
-        
-        {selectedEndpointId === "overview" ? (
-          /* General API Overview Page */
-          <section className="xl:col-span-5 space-y-6 animate-fade-in">
-            {/* Overview Header */}
-            <div className="space-y-3 pb-5 border-b border-slate-200/50 dark:border-zinc-900">
-              <h1 className="text-3xl font-light text-zinc-900 dark:text-white tracking-tight flex items-center gap-2">
-                <span className="font-sans font-bold text-2xl text-zinc-900 dark:text-white">
-                  ፊደል (Fidel) Tools API Reference
-                </span>
+      {/* Main Details & Code */}
+      <main className="lg:col-span-3 grid grid-cols-1 xl:grid-cols-5 gap-10">
+        {selectedEndpointId === "overview" || !selectedEndpoint ? (
+          <section className="xl:col-span-5 space-y-12 animate-fade-in">
+            <div className="space-y-3 pb-8 border-b border-black/[0.09] dark:border-white/[0.09]">
+              <span className="text-[11px] font-mono uppercase tracking-[0.08em] text-[#9a9a94] dark:text-[#52525b] block">
+                API Reference
+              </span>
+              <h1 className="text-3xl font-medium text-[#111110] dark:text-[#f4f4f5] tracking-[-0.03em]">
+                Fidel NLP API Reference
               </h1>
-              <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed max-w-3xl font-medium font-sans">
-                ፊደል (Fidel) Tools is a developer-first suite of high-performance natural language processing APIs built specifically for Ethiopic languages. This reference provides interactive documentation for our production-grade NLP preprocessing endpoints.
+              <p className="text-sm text-[#666661] dark:text-[#8e8e93] leading-relaxed max-w-2xl">
+                Interactive REST documentation for Amharic and Ethiopic text preprocessing endpoints,
+                built by Fidel Tools.
               </p>
             </div>
 
-            {/* Quick Start Details Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
-              
-              {/* Base URLs */}
-              <div className="p-5 rounded-xl border border-zinc-200 dark:border-zinc-900 bg-white dark:bg-[#070709] space-y-3">
-                <div className="inline-flex p-2 rounded bg-blue-500/10 text-blue-500 border border-blue-500/15">
-                  <Terminal className="w-4 h-4" />
-                </div>
-                <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-200">
-                  Base API Endpoints
-                </h3>
-                <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed font-semibold">
-                  All requests must target our active endpoints. Build and test locally using the development server.
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+              {/* Base Endpoints */}
+              <div className="border-t border-black/[0.09] dark:border-white/[0.09] pt-6 space-y-4">
+                <h2 className="text-[11px] font-mono uppercase tracking-[0.08em] text-[#9a9a94] dark:text-[#52525b]">
+                  Base Endpoints
+                </h2>
+                <p className="text-[13px] text-[#666661] dark:text-[#8e8e93] leading-relaxed">
+                  Target the local development server while managed cloud clusters are being
+                  provisioned.
                 </p>
-                <div className="space-y-3 pt-1">
-                  {/* Production Endpoint (Blurred / Construction Overlay) */}
-                  <div className="relative group border border-slate-200/60 dark:border-zinc-900/60 rounded-lg overflow-hidden bg-slate-50/50 dark:bg-zinc-950/40 p-2.5">
-                    <span className="text-[9px] font-bold font-mono text-zinc-400 dark:text-zinc-500 uppercase tracking-wide">
-                      Production Base URL
+                <div className="divide-y divide-black/[0.08] dark:divide-white/[0.08] border-y border-black/[0.08] dark:border-white/[0.08]">
+                  <div className="relative group py-3">
+                    <span className="text-[10px] font-mono text-[#9a9a94] dark:text-[#52525b] uppercase block">
+                      Production
                     </span>
-                    <div className="mt-1 font-mono text-xs font-bold text-zinc-850 dark:text-zinc-200 select-none blur-sm group-hover:blur-[1px] transition-all duration-200">
+                    <div className="mt-1 font-mono text-xs text-[#111110] dark:text-[#f4f4f5] select-none blur-sm group-hover:blur-[1px] transition-all">
                       https://api.fidel.tools
                     </div>
-                    {/* Hover Overlay */}
-                    <div className="absolute inset-0 bg-black/60 dark:bg-black/80 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200 cursor-not-allowed">
-                      <span className="text-[9px] font-bold text-amber-500 uppercase tracking-wider font-mono px-2 text-center">
-                        Prod not ready yet. Infra under construction.
+                    <div className="absolute inset-0 bg-[#fafaf9]/90 dark:bg-[#080809]/90 flex items-center opacity-0 group-hover:opacity-100 transition-opacity cursor-not-allowed">
+                      <span className="text-[11px] font-mono text-amber-600 dark:text-amber-400">
+                        Provisioning — infrastructure under construction
                       </span>
                     </div>
                   </div>
 
-                  {/* Local Development Endpoint */}
-                  <div className="border border-slate-200/60 dark:border-zinc-900/60 rounded-lg bg-slate-50/50 dark:bg-zinc-950/40 p-2.5">
-                    <span className="text-[9px] font-bold font-mono text-zinc-400 dark:text-zinc-500 uppercase tracking-wide">
-                      Local Development Base URL
+                  <div className="py-3">
+                    <span className="text-[10px] font-mono text-[#9a9a94] dark:text-[#52525b] uppercase block">
+                      Local Development
                     </span>
-                    <pre className="mt-1 text-xs font-mono font-bold text-zinc-800 dark:text-zinc-200 overflow-x-auto select-all bg-transparent border-0 p-0 rounded-none shadow-none">
+                    <pre className="mt-1 text-xs font-mono text-[#111110] dark:text-[#f4f4f5] overflow-x-auto select-all">
                       http://localhost:3001
                     </pre>
                   </div>
@@ -379,112 +323,99 @@ print(response.json())`;
               </div>
 
               {/* Authentication */}
-              <div className="p-5 rounded-xl border border-zinc-200 dark:border-zinc-900 bg-white dark:bg-[#070709] space-y-3">
-                <div className="inline-flex p-2 rounded bg-amber-500/10 text-amber-500 border border-amber-500/15">
-                  <Lock className="w-4 h-4" />
-                </div>
-                <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-200">
-                  API Key Authentication
-                </h3>
-                <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed font-semibold">
-                  API keys are required for all protected endpoints. Pass your API key in either of these headers:
+              <div className="border-t border-black/[0.09] dark:border-white/[0.09] pt-6 space-y-4">
+                <h2 className="text-[11px] font-mono uppercase tracking-[0.08em] text-[#9a9a94] dark:text-[#52525b]">
+                  Authentication
+                </h2>
+                <p className="text-[13px] text-[#666661] dark:text-[#8e8e93] leading-relaxed">
+                  Pass your API key on protected endpoints using either of these request headers:
                 </p>
-                <div className="space-y-2 pt-1">
-                  <div>
-                    <span className="text-[9px] font-bold font-mono text-zinc-400 dark:text-zinc-500 uppercase tracking-wide">
+                <div className="divide-y divide-black/[0.08] dark:divide-white/[0.08] border-y border-black/[0.08] dark:border-white/[0.08]">
+                  <div className="py-3">
+                    <span className="text-[10px] font-mono text-[#9a9a94] dark:text-[#52525b] uppercase block">
                       Custom Header (Preferred)
                     </span>
-                    <pre className="mt-1 p-2 bg-slate-50 dark:bg-zinc-950 text-xs font-mono font-bold text-zinc-800 dark:text-zinc-200 rounded border border-slate-100 dark:border-zinc-900/60 overflow-x-auto select-all">
+                    <pre className="mt-1 text-xs font-mono text-[#111110] dark:text-[#f4f4f5] overflow-x-auto select-all">
                       x-api-key: fidel_dev_key_...
                     </pre>
                   </div>
-                  <div>
-                    <span className="text-[9px] font-bold font-mono text-zinc-400 dark:text-zinc-500 uppercase tracking-wide">
+                  <div className="py-3">
+                    <span className="text-[10px] font-mono text-[#9a9a94] dark:text-[#52525b] uppercase block">
                       Authorization Header
                     </span>
-                    <pre className="mt-1 p-2 bg-slate-50 dark:bg-zinc-950 text-xs font-mono font-bold text-zinc-800 dark:text-zinc-200 rounded border border-slate-100 dark:border-zinc-900/60 overflow-x-auto select-all">
+                    <pre className="mt-1 text-xs font-mono text-[#111110] dark:text-[#f4f4f5] overflow-x-auto select-all">
                       Authorization: Bearer fidel_dev_key_...
                     </pre>
                   </div>
                 </div>
               </div>
-
             </div>
 
-            {/* HTTP Status codes */}
-            <div className="space-y-3 pt-4">
-              <h3 className="text-xs font-bold font-mono tracking-widest text-zinc-500 dark:text-zinc-400 uppercase">
-                Standard HTTP Response Codes
-              </h3>
-              <div className="border border-slate-200 dark:border-zinc-900 rounded-xl overflow-hidden">
-                <table className="w-full text-left border-collapse">
+            {/* HTTP Status Codes */}
+            <div className="space-y-4">
+              <h2 className="text-[11px] font-mono tracking-[0.08em] text-[#9a9a94] dark:text-[#52525b] uppercase">
+                HTTP Status Codes
+              </h2>
+              <div className="border-y border-black/[0.09] dark:border-white/[0.09] overflow-x-auto">
+                <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="bg-slate-50 dark:bg-zinc-950 border-b border-slate-200 dark:border-zinc-900">
-                      <th className="p-3 text-[10px] font-bold uppercase font-mono text-zinc-500 dark:text-zinc-400 w-24">
+                    <tr className="border-b border-black/[0.09] dark:border-white/[0.09]">
+                      <th className="py-3 pr-6 font-mono font-medium uppercase text-[#9a9a94] dark:text-[#52525b] w-20">
                         Code
                       </th>
-                      <th className="p-3 text-[10px] font-bold uppercase font-mono text-zinc-500 dark:text-zinc-400 w-44">
+                      <th className="py-3 pr-6 font-mono font-medium uppercase text-[#9a9a94] dark:text-[#52525b] w-44">
                         Status
                       </th>
-                      <th className="p-3 text-[10px] font-bold uppercase font-mono text-zinc-500 dark:text-zinc-400">
+                      <th className="py-3 font-mono font-medium uppercase text-[#9a9a94] dark:text-[#52525b]">
                         Description
                       </th>
                     </tr>
                   </thead>
-                  <tbody>
-                    <tr className="border-b border-slate-100 dark:border-zinc-900/50 hover:bg-slate-50/50 dark:hover:bg-zinc-950/20">
-                      <td className="p-3 font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                  <tbody className="divide-y divide-black/[0.08] dark:divide-white/[0.08]">
+                    <tr>
+                      <td className="py-3 pr-6 font-mono text-emerald-600 dark:text-emerald-400">
                         200
                       </td>
-                      <td className="p-3 font-mono text-xs font-bold text-zinc-900 dark:text-zinc-300">
-                        OK
-                      </td>
-                      <td className="p-3 text-xs text-zinc-500 dark:text-zinc-400 font-semibold leading-relaxed">
+                      <td className="py-3 pr-6 font-mono text-[#111110] dark:text-[#f4f4f5]">OK</td>
+                      <td className="py-3 text-[#666661] dark:text-[#8e8e93]">
                         Request completed successfully and returned requested payload data.
                       </td>
                     </tr>
-                    <tr className="border-b border-slate-100 dark:border-zinc-900/50 hover:bg-slate-50/50 dark:hover:bg-zinc-950/20">
-                      <td className="p-3 font-mono text-xs font-bold text-red-500">
-                        400
-                      </td>
-                      <td className="p-3 font-mono text-xs font-bold text-zinc-900 dark:text-zinc-300">
+                    <tr>
+                      <td className="py-3 pr-6 font-mono text-red-500">400</td>
+                      <td className="py-3 pr-6 font-mono text-[#111110] dark:text-[#f4f4f5]">
                         Bad Request
                       </td>
-                      <td className="p-3 text-xs text-zinc-500 dark:text-zinc-400 font-semibold leading-relaxed">
+                      <td className="py-3 text-[#666661] dark:text-[#8e8e93]">
                         Validation failed or request JSON body does not match endpoint schemas.
                       </td>
                     </tr>
-                    <tr className="border-b border-slate-100 dark:border-zinc-900/50 hover:bg-slate-50/50 dark:hover:bg-zinc-950/20">
-                      <td className="p-3 font-mono text-xs font-bold text-red-500">
-                        401
-                      </td>
-                      <td className="p-3 font-mono text-xs font-bold text-zinc-900 dark:text-zinc-300">
+                    <tr>
+                      <td className="py-3 pr-6 font-mono text-red-500">401</td>
+                      <td className="py-3 pr-6 font-mono text-[#111110] dark:text-[#f4f4f5]">
                         Unauthorized
                       </td>
-                      <td className="p-3 text-xs text-zinc-500 dark:text-zinc-400 font-semibold leading-relaxed">
+                      <td className="py-3 text-[#666661] dark:text-[#8e8e93]">
                         Missing, invalid, or inactive API key passed in headers.
                       </td>
                     </tr>
-                    <tr className="border-b border-slate-100 dark:border-zinc-900/50 hover:bg-slate-50/50 dark:hover:bg-zinc-950/20">
-                      <td className="p-3 font-mono text-xs font-bold text-red-500">
-                        429
-                      </td>
-                      <td className="p-3 font-mono text-xs font-bold text-zinc-900 dark:text-zinc-300">
+                    <tr>
+                      <td className="py-3 pr-6 font-mono text-red-500">429</td>
+                      <td className="py-3 pr-6 font-mono text-[#111110] dark:text-[#f4f4f5]">
                         Too Many Requests
                       </td>
-                      <td className="p-3 text-xs text-zinc-500 dark:text-zinc-400 font-semibold leading-relaxed">
-                        Rate limit exceeded for developer key or IP address (public rate limiting).
+                      <td className="py-3 text-[#666661] dark:text-[#8e8e93]">
+                        Rate limit exceeded for developer key or IP address.
                       </td>
                     </tr>
-                    <tr className="border-b border-slate-100 dark:border-zinc-900/50 hover:bg-slate-50/50 dark:hover:bg-zinc-950/20">
-                      <td className="p-3 font-mono text-xs font-bold text-red-500">
-                        500
-                      </td>
-                      <td className="p-3 font-mono text-xs font-bold text-zinc-900 dark:text-zinc-300">
+                    <tr>
+                      <td className="py-3 pr-6 font-mono text-red-500">500</td>
+                      <td className="py-3 pr-6 font-mono text-[#111110] dark:text-[#f4f4f5]">
                         Internal Server Error
                       </td>
-                      <td className="p-3 text-xs text-zinc-500 dark:text-zinc-400 font-semibold leading-relaxed">
-                        An unhandled exception or database connection error occurred on the API server.
+                      <td className="py-3 text-[#666661] dark:text-[#8e8e93]">
+                        An unhandled exception or database connection error occurred on the API
+                        server.
                       </td>
                     </tr>
                   </tbody>
@@ -494,136 +425,117 @@ print(response.json())`;
           </section>
         ) : (
           <>
-            {/* Detail Center column */}
-            <section className="xl:col-span-3 space-y-6">
-              
-              {/* Header info */}
-              <div className="space-y-3 pb-5 border-b border-slate-200/50 dark:border-zinc-900">
-                <div className="flex items-center gap-3">
-                  <span
-                    className={`px-2 py-0.5 rounded text-[10px] font-extrabold uppercase font-mono ${
-                      selectedEndpoint.method === "POST"
-                        ? "bg-blue-500/10 text-blue-500 border border-blue-500/15"
-                        : "bg-emerald-500/10 text-emerald-500 border border-emerald-500/15"
-                    }`}
-                  >
+            <section className="xl:col-span-3 space-y-8">
+              <div className="space-y-3 pb-6 border-b border-black/[0.09] dark:border-white/[0.09]">
+                <div className="flex items-center gap-3 font-mono text-xs">
+                  <span className="text-[#111110] dark:text-[#f4f4f5] font-medium">
                     {selectedEndpoint.method}
                   </span>
-                  <span className="text-xs font-mono font-bold text-zinc-500 dark:text-zinc-400">
+                  <span className="text-[#666661] dark:text-[#8e8e93]">
                     {selectedEndpoint.path}
                   </span>
                 </div>
-                
-                <h1 className="text-2xl font-extrabold text-zinc-900 dark:text-white tracking-tight">
+
+                <h1 className="text-2xl font-medium text-[#111110] dark:text-[#f4f4f5] tracking-[-0.02em]">
                   {selectedEndpoint.name}
                 </h1>
-                
-                <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
+
+                <p className="text-[13px] text-[#666661] dark:text-[#8e8e93] leading-relaxed">
                   {selectedEndpoint.description}
                 </p>
               </div>
 
-              {/* Toggle Tab Bar */}
-              <div className="flex border-b border-slate-200 dark:border-zinc-900">
+              {/* Tabs */}
+              <div className="flex gap-6 border-b border-black/[0.09] dark:border-white/[0.09] text-[13px]">
                 <button
+                  type="button"
                   onClick={() => setActiveTab("documentation")}
-                  className={`pb-2.5 px-4 text-xs font-bold border-b-2 transition-all cursor-pointer ${
+                  className={`pb-2.5 border-b-2 -mb-px transition-colors cursor-pointer ${
                     activeTab === "documentation"
-                      ? "border-blue-500 text-blue-600 dark:text-blue-400"
-                      : "border-transparent text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-white"
+                      ? "border-[#111110] dark:border-[#f4f4f5] text-[#111110] dark:text-[#f4f4f5] font-medium"
+                      : "border-transparent text-[#9a9a94] dark:text-[#52525b] hover:text-[#111110] dark:hover:text-[#f4f4f5]"
                   }`}
                 >
                   Documentation
                 </button>
                 <button
+                  type="button"
                   onClick={() => setActiveTab("try-it")}
-                  className={`pb-2.5 px-4 text-xs font-bold border-b-2 transition-all cursor-pointer flex items-center gap-1.5 ${
+                  className={`pb-2.5 border-b-2 -mb-px transition-colors cursor-pointer ${
                     activeTab === "try-it"
-                      ? "border-blue-500 text-blue-600 dark:text-blue-400"
-                      : "border-transparent text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-white"
+                      ? "border-[#111110] dark:border-[#f4f4f5] text-[#111110] dark:text-[#f4f4f5] font-medium"
+                      : "border-transparent text-[#9a9a94] dark:text-[#52525b] hover:text-[#111110] dark:hover:text-[#f4f4f5]"
                   }`}
                 >
-                  <Play className="w-3.5 h-3.5" />
-                  Try It Out
+                  Try it out
                 </button>
               </div>
 
               {activeTab === "documentation" ? (
-                <div className="space-y-6">
-                  
-                  {/* Security info */}
+                <div className="space-y-8">
                   {selectedEndpoint.auth && (
-                    <div className="p-4 rounded-xl border border-zinc-200 dark:border-zinc-900 bg-white dark:bg-[#070709] flex gap-3.5 items-start">
-                      <div className="p-2 rounded bg-amber-500/10 text-amber-500 border border-amber-500/15">
-                        <Lock className="w-4 h-4" />
-                      </div>
-                      <div>
-                        <h4 className="text-xs font-bold text-zinc-900 dark:text-zinc-200">
-                          Authentication Required
-                        </h4>
-                        <p className="text-[11px] text-zinc-600 dark:text-zinc-400 mt-1 leading-relaxed">
-                          This endpoint is protected. Provide your API key in the{" "}
-                          <code className="font-mono text-zinc-800 dark:text-zinc-200 bg-slate-100 dark:bg-zinc-800/80 px-1 py-0.5 rounded">
-                            x-api-key
-                          </code>{" "}
-                          header or as a Bearer token in the{" "}
-                          <code className="font-mono text-zinc-800 dark:text-zinc-200 bg-slate-100 dark:bg-zinc-800/80 px-1 py-0.5 rounded">
-                            Authorization
-                          </code>{" "}
-                          header.
-                        </p>
-                      </div>
+                    <div className="border-l-2 border-black/[0.2] dark:border-white/[0.2] pl-4 py-0.5 space-y-1">
+                      <h4 className="text-xs font-medium text-[#111110] dark:text-[#f4f4f5]">
+                        Authentication Required
+                      </h4>
+                      <p className="text-xs text-[#666661] dark:text-[#8e8e93] leading-relaxed">
+                        Provide your API key in the{" "}
+                        <code className="font-mono text-[#111110] dark:text-[#f4f4f5]">
+                          x-api-key
+                        </code>{" "}
+                        header or as a Bearer token in{" "}
+                        <code className="font-mono text-[#111110] dark:text-[#f4f4f5]">
+                          Authorization
+                        </code>
+                        .
+                      </p>
                     </div>
                   )}
 
-                  {/* Request Parameters section */}
                   {Object.keys(selectedEndpoint.requestBody).length > 0 && (
                     <div className="space-y-3">
-                      <h3 className="text-xs font-bold font-mono tracking-widest text-zinc-500 dark:text-zinc-400 uppercase">
-                        Request Parameters (JSON Body)
+                      <h3 className="text-[11px] font-mono tracking-[0.08em] text-[#9a9a94] dark:text-[#52525b] uppercase">
+                        Request Parameters
                       </h3>
-                      <div className="border border-slate-200 dark:border-zinc-900 rounded-xl overflow-hidden">
-                        <table className="w-full text-left border-collapse">
+                      <div className="border-y border-black/[0.09] dark:border-white/[0.09] overflow-x-auto">
+                        <table className="w-full text-left border-collapse text-xs">
                           <thead>
-                            <tr className="bg-slate-50 dark:bg-zinc-950 border-b border-slate-200 dark:border-zinc-900">
-                              <th className="p-3 text-[10px] font-bold uppercase font-mono text-zinc-500 dark:text-zinc-400">
+                            <tr className="border-b border-black/[0.09] dark:border-white/[0.09]">
+                              <th className="py-2.5 pr-4 font-mono font-medium uppercase text-[#9a9a94] dark:text-[#52525b]">
                                 Parameter
                               </th>
-                              <th className="p-3 text-[10px] font-bold uppercase font-mono text-zinc-500 dark:text-zinc-400">
+                              <th className="py-2.5 pr-4 font-mono font-medium uppercase text-[#9a9a94] dark:text-[#52525b]">
                                 Type
                               </th>
-                              <th className="p-3 text-[10px] font-bold uppercase font-mono text-zinc-500 dark:text-zinc-400">
+                              <th className="py-2.5 font-mono font-medium uppercase text-[#9a9a94] dark:text-[#52525b]">
                                 Required
                               </th>
                             </tr>
                           </thead>
-                          <tbody>
+                          <tbody className="divide-y divide-black/[0.08] dark:divide-white/[0.08]">
                             {Object.entries(selectedEndpoint.requestBody).map(([name, schema]) => (
-                              <tr
-                                key={name}
-                                className="border-b border-slate-100 dark:border-zinc-900/50 hover:bg-slate-50/50 dark:hover:bg-zinc-950/20"
-                              >
-                                <td className="p-3">
-                                  <span className="font-mono text-xs font-bold text-zinc-900 dark:text-zinc-200">
+                              <tr key={name}>
+                                <td className="py-3 pr-4">
+                                  <span className="font-mono font-medium text-[#111110] dark:text-[#f4f4f5]">
                                     {name}
                                   </span>
-                                  <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1 leading-relaxed font-semibold">
+                                  <p className="text-xs text-[#666661] dark:text-[#8e8e93] mt-0.5 leading-relaxed">
                                     {schema.description}
                                   </p>
                                 </td>
-                                <td className="p-3 text-[11px] font-mono text-zinc-500 dark:text-zinc-400">
+                                <td className="py-3 pr-4 font-mono text-[#666661] dark:text-[#8e8e93]">
                                   {schema.type}
                                 </td>
-                                <td className="p-3">
-                                  {schema.required ? (
-                                    <span className="text-[9px] font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wide">
-                                      Required
-                                    </span>
-                                  ) : (
-                                    <span className="text-[9px] font-bold text-zinc-400 dark:text-zinc-500 uppercase tracking-wide">
-                                      Optional
-                                    </span>
-                                  )}
+                                <td className="py-3 font-mono text-[11px]">
+                                  <span
+                                    className={
+                                      schema.required
+                                        ? "text-[#111110] dark:text-[#f4f4f5]"
+                                        : "text-[#9a9a94] dark:text-[#52525b]"
+                                    }
+                                  >
+                                    {schema.required ? "required" : "optional"}
+                                  </span>
                                 </td>
                               </tr>
                             ))}
@@ -633,61 +545,61 @@ print(response.json())`;
                     </div>
                   )}
 
-                  {/* Response fields section */}
                   <div className="space-y-3">
-                    <h3 className="text-xs font-bold font-mono tracking-widest text-zinc-500 dark:text-zinc-400 uppercase">
-                      Response (200 Success JSON)
-                    </h3>
-                    <div className="relative">
-                      <pre className="bg-zinc-950 text-zinc-300 p-4 rounded-xl font-mono text-[11px] border border-zinc-900 overflow-x-auto select-text leading-relaxed">
-                        {JSON.stringify(selectedEndpoint.responses["200"].example, null, 2)}
-                      </pre>
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-[11px] font-mono tracking-[0.08em] text-[#9a9a94] dark:text-[#52525b] uppercase">
+                        Response (200 OK)
+                      </h3>
                       <button
+                        type="button"
                         onClick={() =>
                           copyToClipboard(
-                            JSON.stringify(selectedEndpoint.responses["200"].example, null, 2)
+                            JSON.stringify(selectedEndpoint.responses["200"].example, null, 2),
                           )
                         }
-                        className="absolute top-3 right-3 p-1.5 rounded-lg border border-zinc-800 bg-zinc-900 hover:bg-zinc-850 hover:border-zinc-700 text-zinc-400 hover:text-white transition-all cursor-pointer"
+                        className="text-[#9a9a94] dark:text-[#52525b] hover:text-[#111110] dark:hover:text-[#f4f4f5] transition-colors cursor-pointer"
+                        aria-label="Copy response JSON"
                       >
-                        {copiedText ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                        {copiedText ? (
+                          <Check className="w-3.5 h-3.5 text-emerald-500" />
+                        ) : (
+                          <Copy className="w-3.5 h-3.5" />
+                        )}
                       </button>
                     </div>
+                    <pre className="border-y border-black/[0.09] dark:border-white/[0.09] py-4 font-mono text-xs text-[#111110] dark:text-[#d4d4d8] overflow-x-auto select-text leading-relaxed">
+                      {JSON.stringify(selectedEndpoint.responses["200"].example, null, 2)}
+                    </pre>
                   </div>
-
                 </div>
               ) : (
-                /* Try it out Interactive Panel */
                 <div className="space-y-6">
-                  
-                  {/* API Key inputs */}
                   {selectedEndpoint.auth && (
-                    <div className="space-y-2">
-                      <label className="text-[10px] font-bold font-mono tracking-wider text-zinc-500 dark:text-zinc-450 uppercase flex items-center gap-1">
-                        <Lock className="w-3 h-3" /> API KEY Header
+                    <div className="space-y-1.5">
+                      <label className="text-[11px] font-mono tracking-[0.08em] text-[#9a9a94] dark:text-[#52525b] uppercase block">
+                        API Key (x-api-key)
                       </label>
                       <input
                         type="password"
                         placeholder="Enter x-api-key..."
                         value={apiKey}
                         onChange={(e) => setApiKey(e.target.value)}
-                        className="w-full p-2 border border-slate-200 dark:border-zinc-900 bg-white dark:bg-[#070709] rounded-lg text-xs font-mono placeholder-zinc-500 text-zinc-900 dark:text-zinc-200 focus:outline-none focus:border-blue-500 transition-colors"
+                        className="w-full px-3.5 py-2 rounded-md border border-black/[0.12] dark:border-white/[0.12] hover:border-black/[0.24] dark:hover:border-white/[0.24] focus:border-[#111110] dark:focus:border-[#f4f4f5] bg-transparent text-xs font-mono text-[#111110] dark:text-[#f4f4f5] placeholder-[#9a9a94] dark:placeholder-[#52525b] outline-none transition-colors"
                       />
-                      <p className="text-[9px] text-zinc-500 dark:text-zinc-400 font-semibold leading-relaxed">
-                        Prefilled with <code className="font-mono bg-slate-100 dark:bg-zinc-800 px-1 py-0.5 rounded">fidel_dev_key_2026</code> (default testing key).
+                      <p className="text-[11px] text-[#9a9a94] dark:text-[#52525b]">
+                        Default test key: <code className="font-mono">fidel_dev_key_2026</code>
                       </p>
                     </div>
                   )}
 
-                  {/* JSON Body editor */}
                   {Object.keys(selectedEndpoint.requestBody).length > 0 && (
                     <div className="space-y-2">
                       <div className="flex justify-between items-center">
-                        <label className="text-[10px] font-bold font-mono tracking-wider text-zinc-555 dark:text-zinc-455 uppercase">
-                          Request JSON Payload
+                        <label className="text-[11px] font-mono tracking-[0.08em] text-[#9a9a94] dark:text-[#52525b] uppercase">
+                          Request JSON Body
                         </label>
                         {!isValidJson && (
-                          <span className="text-[10px] text-red-500 font-bold flex items-center gap-1">
+                          <span className="text-[11px] text-red-500 font-mono flex items-center gap-1">
                             <AlertCircle className="w-3 h-3" /> Invalid JSON
                           </span>
                         )}
@@ -696,114 +608,111 @@ print(response.json())`;
                         rows={8}
                         value={requestJson}
                         onChange={(e) => handleJsonChange(e.target.value)}
-                        className={`w-full p-3 border rounded-xl font-mono text-xs text-zinc-900 dark:text-zinc-200 focus:outline-none focus:ring-1 transition-all ${
+                        className={`w-full p-3.5 rounded-md bg-transparent border font-mono text-xs text-[#111110] dark:text-[#f4f4f5] outline-none transition-colors ${
                           isValidJson
-                            ? "border-slate-200 dark:border-zinc-900 bg-white dark:bg-[#070709] focus:border-blue-500 focus:ring-blue-500"
-                            : "border-red-500 bg-red-500/[0.02] focus:border-red-500 focus:ring-red-500"
+                            ? "border-black/[0.12] dark:border-white/[0.12] hover:border-black/[0.24] dark:hover:border-white/[0.24] focus:border-[#111110] dark:focus:border-[#f4f4f5]"
+                            : "border-red-500"
                         }`}
                       />
                     </div>
                   )}
 
-                  {/* Action trigger button */}
                   <button
+                    type="button"
                     onClick={runTestRequest}
                     disabled={!isValidJson || isLoading}
-                    className="w-full flex items-center justify-center gap-2 py-2.5 px-4 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded-lg text-xs font-bold transition-all shadow-md shadow-blue-500/10 cursor-pointer"
+                    className="inline-flex items-center justify-center gap-2 py-2 px-4 rounded bg-[#111110] text-[#fafaf9] dark:bg-[#f4f4f5] dark:text-[#080809] hover:opacity-90 disabled:opacity-50 text-[13px] font-medium transition-opacity cursor-pointer"
                   >
                     {isLoading ? (
                       <>
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        Sending Request...
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        <span>Sending...</span>
                       </>
                     ) : (
                       <>
-                        <Send className="w-4 h-4" />
-                        Send Request to API
+                        <Send className="w-3.5 h-3.5" />
+                        <span>Send request</span>
                       </>
                     )}
                   </button>
 
-                  {/* Tester Response panel */}
                   {(responseStatus !== null || responseBody !== null) && (
-                    <div className="space-y-3 pt-5 border-t border-slate-200 dark:border-zinc-900">
-                      <div className="flex items-center justify-between">
-                        <h3 className="text-xs font-bold font-mono tracking-widest text-zinc-500 dark:text-zinc-450 uppercase">
-                          Response Output
-                        </h3>
-                        <div className="flex items-center gap-3">
+                    <div className="space-y-3 pt-6 border-t border-black/[0.09] dark:border-white/[0.09]">
+                      <div className="flex items-center justify-between text-xs font-mono">
+                        <span className="text-[11px] tracking-[0.08em] text-[#9a9a94] dark:text-[#52525b] uppercase">
+                          Response
+                        </span>
+                        <div className="flex items-center gap-4">
                           {executionTime !== null && (
-                            <span className="text-[10px] font-mono text-zinc-500 dark:text-zinc-400 font-semibold flex items-center gap-1">
-                              <Activity className="w-3 h-3" /> {executionTime}ms
+                            <span className="text-[#666661] dark:text-[#8e8e93]">
+                              {executionTime}ms
                             </span>
                           )}
                           {responseStatus !== null && (
                             <span
-                              className={`px-2 py-0.5 rounded text-[10px] font-extrabold font-mono ${
+                              className={
                                 responseStatus >= 200 && responseStatus < 300
-                                  ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/15"
-                                  : "bg-red-500/10 text-red-650 dark:text-red-400 border border-red-500/15"
-                              }`}
+                                  ? "text-emerald-600 dark:text-emerald-400"
+                                  : "text-red-500"
+                              }
                             >
-                              Status {responseStatus}
+                              {responseStatus}
                             </span>
                           )}
                         </div>
                       </div>
 
-                      <div className="relative">
-                        <pre className="bg-zinc-950 text-zinc-200 p-4 rounded-xl font-mono text-[11px] border border-zinc-900 overflow-x-auto select-text leading-relaxed max-h-96">
-                          {JSON.stringify(responseBody, null, 2)}
-                        </pre>
-                      </div>
+                      <pre className="border-y border-black/[0.09] dark:border-white/[0.09] py-4 font-mono text-xs text-[#111110] dark:text-[#d4d4d8] overflow-x-auto select-text leading-relaxed max-h-96">
+                        {JSON.stringify(responseBody, null, 2)}
+                      </pre>
                     </div>
                   )}
-
                 </div>
               )}
-
             </section>
 
-            {/* Code Snippet Switcher column */}
-            <section className="xl:col-span-2 space-y-4">
-              <div className="bg-[#09090b] border border-zinc-200 dark:border-zinc-900 rounded-xl overflow-hidden flex flex-col h-fit sticky top-20">
-                
-                {/* Header / Tabs */}
-                <div className="border-b border-zinc-200 dark:border-zinc-900 bg-zinc-50 dark:bg-black/40 p-2.5 flex items-center justify-between">
-                  <div className="flex gap-1.5">
+            {/* Code Snippet Column */}
+            <section className="xl:col-span-2">
+              <div className="border-y border-black/[0.09] dark:border-white/[0.09] sticky top-20">
+                <div className="border-b border-black/[0.08] dark:border-white/[0.08] flex items-center justify-between">
+                  <div className="flex gap-4 text-xs font-mono">
                     {(["curl", "javascript", "python"] as LanguageTab[]).map((lang) => (
                       <button
                         key={lang}
+                        type="button"
                         onClick={() => setActiveLang(lang)}
-                        className={`px-2 py-1 rounded text-[10px] font-bold font-mono uppercase transition-all cursor-pointer ${
+                        className={`py-2.5 border-b-2 -mb-px transition-colors cursor-pointer ${
                           activeLang === lang
-                            ? "bg-zinc-800 dark:bg-zinc-850 text-white"
-                            : "text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200"
+                            ? "border-[#111110] dark:border-[#f4f4f5] text-[#111110] dark:text-[#f4f4f5]"
+                            : "border-transparent text-[#9a9a94] dark:text-[#52525b] hover:text-[#111110] dark:hover:text-[#f4f4f5]"
                         }`}
                       >
-                        {lang === "javascript" ? "JS (fetch)" : lang === "python" ? "Python" : "cURL"}
+                        {lang === "javascript" ? "JS" : lang === "python" ? "Python" : "cURL"}
                       </button>
                     ))}
                   </div>
                   <button
+                    type="button"
                     onClick={() => copyToClipboard(codeSnippets[activeLang])}
-                    className="p-1 rounded text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-zinc-900 transition-all cursor-pointer"
+                    className="p-1.5 text-[#9a9a94] dark:text-[#52525b] hover:text-[#111110] dark:hover:text-[#f4f4f5] transition-colors cursor-pointer"
                     title="Copy Code"
+                    aria-label="Copy snippet"
                   >
-                    {copiedText ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copiedText ? (
+                      <Check className="w-3.5 h-3.5 text-emerald-500" />
+                    ) : (
+                      <Copy className="w-3.5 h-3.5" />
+                    )}
                   </button>
                 </div>
 
-                {/* Snippet Code block */}
-                <div className="p-4 bg-zinc-950 font-mono text-[10.5px] text-zinc-300 select-text overflow-x-auto leading-relaxed whitespace-pre min-h-60 max-h-[500px]">
+                <pre className="py-4 font-mono text-[11px] text-[#666661] dark:text-[#d4d4d8] select-text overflow-x-auto leading-relaxed whitespace-pre min-h-60 max-h-[500px]">
                   {codeSnippets[activeLang]}
-                </div>
-
+                </pre>
               </div>
             </section>
           </>
         )}
-
       </main>
     </div>
   );

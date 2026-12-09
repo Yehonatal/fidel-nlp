@@ -3,11 +3,10 @@
 import { useState, useEffect } from "react";
 import { Sun, Moon } from "lucide-react";
 
-export default function ThemeToggle() {
+export function useTheme() {
   const [theme, setTheme] = useState<"light" | "dark">("dark");
 
   useEffect(() => {
-    // Determine initial theme on mount
     const updateLocalState = () => {
       const saved = localStorage.getItem("fidel-theme") as "light" | "dark" | null;
       if (saved) {
@@ -19,8 +18,6 @@ export default function ThemeToggle() {
     };
 
     updateLocalState();
-
-    // Listen for custom theme change events to sync multiple toggle instances
     window.addEventListener("fidel-theme-changed", updateLocalState);
     return () => {
       window.removeEventListener("fidel-theme-changed", updateLocalState);
@@ -37,34 +34,38 @@ export default function ThemeToggle() {
     if (nextTheme === "dark") {
       root.classList.add("dark");
       document.body.classList.add("dark");
-      document.body.style.backgroundColor = "#030303";
-      document.body.style.color = "#ffffff";
+      document.body.style.backgroundColor = "#080809";
+      document.body.style.color = "#f4f4f5";
     } else {
       root.classList.remove("dark");
       document.body.classList.remove("dark");
-      document.body.style.backgroundColor = "#fafafa";
-      document.body.style.color = "#09090b";
+      document.body.style.backgroundColor = "#fafaf9";
+      document.body.style.color = "#111110";
     }
 
-    // Force reflow to flush styles, then remove the no-transitions class
-    // in the next paint cycle to avoid transition lag.
     window.requestAnimationFrame(() => {
       setTimeout(() => {
         root.classList.remove("no-transitions");
       }, 20);
     });
 
-    // Dispatch custom event to notify all other toggles
     window.dispatchEvent(new Event("fidel-theme-changed"));
   };
 
+  return { theme, toggleTheme };
+}
+
+export default function ThemeToggle() {
+  const { theme, toggleTheme } = useTheme();
+
   return (
     <button
+      type="button"
       onClick={toggleTheme}
-      className="p-1.5 rounded-lg border border-slate-200/50 dark:border-zinc-800/50 hover:bg-slate-100 dark:hover:bg-zinc-800/40 text-slate-500 dark:text-zinc-400 hover:text-slate-950 dark:hover:text-zinc-100 cursor-pointer transition-all duration-200"
+      className="p-1 text-[#666661] dark:text-[#8e8e93] hover:text-[#111110] dark:hover:text-[#f4f4f5] cursor-pointer transition-colors duration-200"
       aria-label="Toggle light/dark theme"
     >
-      {theme === "light" ? <Moon size={16} /> : <Sun size={16} />}
+      {theme === "light" ? <Moon size={15} /> : <Sun size={15} />}
     </button>
   );
 }

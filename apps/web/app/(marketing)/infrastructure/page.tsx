@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Check, Command, ArrowRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import UnderConstructionOverlay from "@/components/under-construction-overlay";
 
 export default function InfrastructurePage() {
@@ -81,44 +81,43 @@ export default function InfrastructurePage() {
   ];
 
   return (
-    <main className="relative w-full max-w-7xl mx-auto px-6 py-12 md:py-20 flex-grow space-y-16 transition-colors duration-300">
+    <main className="relative w-full max-w-5xl mx-auto px-6 sm:px-10 py-16 md:py-24 flex-grow space-y-20">
       <UnderConstructionOverlay
         title="Managed API Infrastructure"
         description="We are currently provisioning our high-performance clusters and global edge caches. This feature will be live soon."
         badge="PROVISIONING INFRASTRUCTURE"
       />
-      {/* ── Top Pricing Hero & Selector Flow ──────────────────────── */}
+
       <div className="flex flex-col lg:flex-row gap-12 lg:gap-16">
-        {/* Left Column Description */}
-        <div className="lg:w-[35%] flex flex-col justify-between py-1 space-y-6 lg:space-y-0">
+        <div className="lg:w-[35%] flex flex-col justify-between space-y-8 lg:space-y-0">
           <div className="space-y-4">
-            <span className="text-[10px] font-bold font-mono text-zinc-500 uppercase tracking-widest block">
-              03 / MANAGED INFRASTRUCTURE
+            <span className="text-[11px] font-mono text-[#9a9a94] dark:text-[#52525b] uppercase tracking-[0.08em] block">
+              Infrastructure
             </span>
-            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-zinc-900 dark:text-white leading-none font-sans">
+            <h1 className="text-3xl font-medium tracking-[-0.03em] text-[#111110] dark:text-[#f4f4f5] leading-tight">
               Managed API Infrastructure
             </h1>
-            <p className="text-xs sm:text-sm font-semibold text-slate-600 dark:text-zinc-400 leading-relaxed max-w-sm">
+            <p className="text-sm text-[#666661] dark:text-[#8e8e93] leading-relaxed">
               Connect to our globally distributed, low-latency API cloud to power your applications
               with rule stemmers and lexical normalization without hosting complexity.
             </p>
           </div>
 
-          {/* Interactive Tier Switcher */}
-          <div className="space-y-2 max-w-xs pt-4 lg:pt-0">
+          <div className="border-y border-black/[0.09] dark:border-white/[0.09] divide-y divide-black/[0.09] dark:divide-white/[0.09] max-w-xs">
             {(["starter", "pro", "enterprise"] as const).map((p) => {
               const active = activePlan === p;
               return (
                 <button
                   key={p}
+                  type="button"
                   onClick={() => setActivePlan(p)}
-                  className={`w-full flex items-center justify-between p-3.5 rounded border text-left transition-all duration-150 cursor-pointer ${
+                  className={`w-full flex items-center justify-between py-3 text-left transition-colors cursor-pointer ${
                     active
-                      ? "bg-slate-100 dark:bg-zinc-900 text-zinc-900 dark:text-white border-slate-200 dark:border-zinc-800 font-bold"
-                      : "border-transparent text-slate-550 hover:text-slate-800 dark:text-zinc-500 dark:hover:text-zinc-300 font-medium"
+                      ? "text-[#111110] dark:text-[#f4f4f5] font-medium"
+                      : "text-[#9a9a94] dark:text-[#52525b] hover:text-[#111110] dark:hover:text-[#f4f4f5]"
                   }`}
                 >
-                  <span className="text-[9px] tracking-widest font-mono uppercase">{p}</span>
+                  <span className="text-xs font-mono uppercase tracking-wider">{p}</span>
                   <span className="text-xs font-mono">{plans[p].price}</span>
                 </button>
               );
@@ -126,105 +125,91 @@ export default function InfrastructurePage() {
           </div>
         </div>
 
-        {/* Right Pricing Plan Card Detail */}
-        <div className="lg:w-[65%]">
-          <div className="border border-slate-200 dark:border-zinc-900 bg-white dark:bg-[#070709] rounded-lg p-8 shadow-sm dark:shadow-xl min-h-[380px] flex flex-col justify-between relative overflow-hidden transition-colors duration-300">
-            <div>
-              <div className="flex items-baseline gap-2 justify-between mb-2">
-                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500 dark:text-zinc-500 font-mono">
-                  {activePlan} plan features
+        <div className="lg:w-[65%] border-y border-black/[0.09] dark:border-white/[0.09] py-8 flex flex-col justify-between space-y-8">
+          <div className="space-y-6">
+            <div className="flex items-baseline justify-between border-b border-black/[0.08] dark:border-white/[0.08] pb-5">
+              <div>
+                <span className="text-[11px] font-mono uppercase tracking-[0.08em] text-[#9a9a94] dark:text-[#52525b] block">
+                  {activePlan} plan
                 </span>
-                <div className="flex items-baseline gap-1">
-                  <span className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white font-mono">
-                    {plans[activePlan].price}
-                  </span>
-                  {activePlan !== "enterprise" && (
-                    <span className="text-[10px] font-semibold text-slate-500 dark:text-zinc-500 font-mono">
-                      / mo
-                    </span>
-                  )}
-                </div>
+                <p className="text-sm text-[#666661] dark:text-[#8e8e93] mt-1">
+                  {plans[activePlan].desc}
+                </p>
               </div>
-              <p className="text-xs font-semibold text-slate-600 dark:text-zinc-400 mb-6">
-                {plans[activePlan].desc}
-              </p>
-
-              <div className="border-t border-slate-200 dark:border-zinc-900 my-4" />
-
-              <ul className="space-y-4">
-                {plans[activePlan].features.map((feat, i) => (
-                  <li
-                    key={i}
-                    className="flex items-start gap-2.5 text-xs font-semibold text-slate-700 dark:text-zinc-300 leading-relaxed"
-                  >
-                    <Check className="w-4 h-4 text-blue-500 shrink-0 mt-0.5" />
-                    <span>{feat}</span>
-                  </li>
-                ))}
-              </ul>
+              <div className="flex items-baseline gap-1 shrink-0">
+                <span className="text-3xl font-medium tracking-tight text-[#111110] dark:text-[#f4f4f5] font-mono">
+                  {plans[activePlan].price}
+                </span>
+                {activePlan !== "enterprise" && (
+                  <span className="text-xs text-[#9a9a94] dark:text-[#52525b] font-mono">/ mo</span>
+                )}
+              </div>
             </div>
 
-            <div className="mt-8">
-              <Link
-                href={plans[activePlan].href}
-                className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 rounded-md text-xs font-bold text-center transition-all cursor-pointer border border-transparent bg-slate-900 hover:bg-black dark:bg-white dark:hover:bg-zinc-100 text-white dark:text-black shadow-sm"
-              >
-                <span>{plans[activePlan].buttonText}</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-            </div>
+            <ul className="space-y-3">
+              {plans[activePlan].features.map((feat, i) => (
+                <li
+                  key={i}
+                  className="flex items-baseline gap-2.5 text-[13px] text-[#666661] dark:text-[#8e8e93]"
+                >
+                  <span className="text-[#9a9a94] dark:text-[#52525b] shrink-0">&mdash;</span>
+                  <span>{feat}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div>
+            <Link
+              href={plans[activePlan].href}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded text-[13px] font-medium bg-[#111110] text-[#fafaf9] dark:bg-[#f4f4f5] dark:text-[#080809] hover:opacity-90 transition-opacity"
+            >
+              <span>{plans[activePlan].buttonText}</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
           </div>
         </div>
       </div>
 
-      {/* ── Comparison Matrix Table ────────────────────────────────── */}
-      <div className="space-y-6 pt-10 border-t border-slate-200 dark:border-zinc-900">
-        <h3 className="text-xs font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-widest font-mono flex items-center gap-2">
-          <Command className="w-4 h-4 text-slate-500" />
-          Comparison Matrix Table
-        </h3>
-        <div className="border border-slate-200 dark:border-zinc-900 bg-white dark:bg-[#070709] rounded-lg overflow-hidden shadow-sm dark:shadow-xl transition-colors duration-300">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left font-sans text-xs">
-              <thead>
-                <tr className="border-b border-slate-200 dark:border-zinc-900 bg-slate-50/80 dark:bg-black/20 transition-colors">
-                  <th className="px-6 py-4 font-mono font-bold text-slate-500 dark:text-zinc-500 uppercase tracking-wider">
-                    Features Details
-                  </th>
-                  <th className="px-6 py-4 font-mono font-bold text-slate-500 dark:text-zinc-500 uppercase tracking-wider">
-                    Starter
-                  </th>
-                  <th className="px-6 py-4 font-mono font-bold text-slate-500 dark:text-zinc-500 uppercase tracking-wider">
-                    Pro
-                  </th>
-                  <th className="px-6 py-4 font-mono font-bold text-slate-500 dark:text-zinc-500 uppercase tracking-wider">
-                    Enterprise
-                  </th>
+      <div className="space-y-6">
+        <h2 className="text-[11px] font-mono text-[#9a9a94] dark:text-[#52525b] uppercase tracking-[0.08em]">
+          Comparison
+        </h2>
+        <div className="border-y border-black/[0.09] dark:border-white/[0.09] overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead>
+              <tr className="border-b border-black/[0.09] dark:border-white/[0.09]">
+                <th className="py-3.5 pr-6 font-mono font-medium text-[#9a9a94] dark:text-[#52525b] uppercase tracking-wider">
+                  Feature
+                </th>
+                <th className="py-3.5 px-4 font-mono font-medium text-[#9a9a94] dark:text-[#52525b] uppercase tracking-wider">
+                  Starter
+                </th>
+                <th className="py-3.5 px-4 font-mono font-medium text-[#111110] dark:text-[#f4f4f5] uppercase tracking-wider">
+                  Pro
+                </th>
+                <th className="py-3.5 pl-4 font-mono font-medium text-[#9a9a94] dark:text-[#52525b] uppercase tracking-wider">
+                  Enterprise
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-black/[0.08] dark:divide-white/[0.08]">
+              {comparisonRows.map((row, index) => (
+                <tr key={index}>
+                  <td className="py-3.5 pr-6 font-medium text-[#111110] dark:text-[#f4f4f5]">
+                    {row.name}
+                  </td>
+                  <td className="py-3.5 px-4 text-[#666661] dark:text-[#8e8e93]">{row.starter}</td>
+                  <td className="py-3.5 px-4 text-[#111110] dark:text-[#f4f4f5] font-medium">
+                    {row.pro}
+                  </td>
+                  <td className="py-3.5 pl-4 text-[#666661] dark:text-[#8e8e93]">
+                    {row.enterprise}
+                  </td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200 dark:divide-zinc-900">
-                {comparisonRows.map((row, index) => (
-                  <tr
-                    key={index}
-                    className="hover:bg-slate-50/40 dark:hover:bg-zinc-900/10 transition-colors"
-                  >
-                    <td className="px-6 py-3.5 font-bold text-slate-805 dark:text-zinc-300">
-                      {row.name}
-                    </td>
-                    <td className="px-6 py-3.5 text-slate-500 dark:text-zinc-500 font-semibold">
-                      {row.starter}
-                    </td>
-                    <td className="px-6 py-3.5 text-slate-900 dark:text-zinc-200 font-bold">
-                      {row.pro}
-                    </td>
-                    <td className="px-6 py-3.5 text-slate-605 dark:text-zinc-400 font-semibold">
-                      {row.enterprise}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+              ))}
+            </tbody>
+          </table>
         </div>
       </div>
     </main>

@@ -29,7 +29,7 @@ function escapeHtml(value: string): string {
 }
 
 function getAppUrl(): string {
-  return process.env.NEXT_PUBLIC_APP_URL || "https://fidel-tools.vercel.app";
+  return process.env.NEXT_PUBLIC_APP_URL || "https://fidel-nlp.vercel.app";
 }
 
 // ─── Base send helper ─────────────────────────────────────────────────────────
@@ -163,8 +163,8 @@ export async function sendWelcomeEmail(to: string, name: string) {
   const safeAppUrl = escapeHtml(getAppUrl());
   await sendMail({
     to,
-    subject: "Welcome to Fidel Tools 🇪🇹",
-    text: `Hi ${name}, welcome to Fidel Tools — the NLP toolkit for Amharic. Create your first API key at ${getAppUrl()}/dashboard/api-keys`,
+    subject: "Welcome to Fidel NLP 🇪🇹",
+    text: `Hi ${name}, welcome to Fidel NLP by Fidel Tools — the NLP toolkit for Amharic. Create your first API key at ${getAppUrl()}/dashboard/api-keys`,
     html: `
 <!DOCTYPE html>
 <html>
@@ -172,7 +172,7 @@ export async function sendWelcomeEmail(to: string, name: string) {
   <div style="max-width:480px;margin:0 auto;background:#fff;border-radius:12px;padding:40px;border:1px solid #e5e5e5">
     <h1 style="font-size:22px;margin:0 0 8px">Welcome, ${safeName}!</h1>
     <p style="color:#555;margin:0 0 16px">
-      Your Fidel Tools account is active. You now have access to the most comprehensive
+      Your Fidel Tools account is active. You now have access to Fidel NLP — the most comprehensive
       NLP pre-processing framework for Amharic — normalization, tokenization, stemming,
       stopword removal, and transliteration.
     </p>

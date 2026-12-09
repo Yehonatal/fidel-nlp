@@ -1,14 +1,18 @@
 <p align="center">
-  <img height="150" src="./Fidel.png" alt="Fidel Tools logo" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./Fidel-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="./Fidel.png" />
+    <img height="140" src="./Fidel.png" alt="Fidel NLP logo" />
+  </picture>
 </p>
 
 
 <p align="center">
-  The most comprehensive, schema-driven NLP pre-processing framework for Amharic.
+  The most comprehensive, schema-driven NLP pre-processing framework for Amharic — built by Fidel Tools.
 </p>
 
 <p align="center">
-  <a href="https://fidel-tools.vercel.app/">Website</a> · 
+  <a href="https://fidel-nlp.vercel.app/">Website</a> · 
   <a href="https://github.com/Yehonatal/fidel-tools/issues">Issues</a> · 
   <a href="https://github.com/Yehonatal/fidel-tools/blob/main/CONTRIBUTING.md">Contributing</a>
 </p>
@@ -17,30 +21,30 @@
   <a href="https://github.com/Yehonatal/fidel-tools/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License" /></a>
   <a href="https://www.npmjs.com/package/@fidel-tools/core"><img src="https://img.shields.io/npm/v/@fidel-tools/core.svg" alt="NPM Version" /></a>
   <a href="https://pypi.org/project/fidel-tools/"><img src="https://img.shields.io/pypi/v/fidel-tools" alt="PyPI Version" /></a>
-  <a href="https://fidel-tools.vercel.app/"><img src="https://img.shields.io/badge/demo-live-brightgreen.svg" alt="Live Demo" /></a>
+  <a href="https://fidel-nlp.vercel.app/"><img src="https://img.shields.io/badge/demo-live-brightgreen.svg" alt="Live Demo" /></a>
   <a href="https://pnpm.io/"><img src="https://img.shields.io/badge/maintained%20with-pnpm-ff69b4.svg" alt="pnpm" /></a>
 </p>
 
 ---
 
-## What is Fidel Tools?
+## What is Fidel NLP?
 
-Fidel Tools is a modular, schema-driven pre-processing and Natural Language Processing (NLP) toolkit designed specifically for Amharic and other Ethiopic script text. It provides high-performance components out of the box including character normalization, sentence boundary tokenization, prefix-aware stopword removal, light stemming, and bidirectional transliteration.
+Fidel NLP (by Fidel Tools) is a modular, schema-driven pre-processing and Natural Language Processing (NLP) toolkit designed specifically for Amharic and other Ethiopic script text. It provides high-performance components out of the box including character normalization, sentence boundary tokenization, prefix-aware stopword removal, light stemming, and bidirectional transliteration.
 
-Natural Language Processing in the Ethiopic ecosystem is a half-solved problem. Most implementations require hardcoded, unconfigurable logic and suffer from low accuracy. We believe developers deserve a production-grade, highly customizable solution hence, **Fidel Tools**.
+Natural Language Processing in the Ethiopic ecosystem is a half-solved problem. Most implementations require hardcoded, unconfigurable logic and suffer from low accuracy. We believe developers deserve a production-grade, highly customizable solution hence, **Fidel NLP**.
 
 ---
 
 ## Packages
 
-Fidel Tools is managed as a monorepo workspace. Check the individual package directories and their respective changelogs:
+Fidel NLP is managed as a monorepo workspace. Check the individual package directories and their respective changelogs:
 
 | Package | Description | Version | Changelog |
 | :--- | :--- | :--- | :--- |
-| [`@fidel-tools/core`](./packages/core) | Core processing pipeline and NLP engine | `0.3.0` | [Changelog](./packages/core/CHANGELOG.md) |
-| [`@fidel-tools/lang-am`](./packages/lang-am) | Amharic language pack & schema configurations | `0.3.0` | [Changelog](./packages/lang-am/CHANGELOG.md) |
-| [`@fidel-tools/validate-pack`](./packages/validate-pack) | CLI tool to validate & fix language packs | `0.3.0` | [Changelog](./packages/validate-pack/CHANGELOG.md) |
-| [`fidel-tools` (Python)](./packages/py-fidel-tools) | Python bindings for the core native Rust engine | `0.3.0` | [README](./packages/py-fidel-tools/README.md) |
+| [`@fidel-tools/core`](./packages/core) | Core processing pipeline and NLP engine | `0.3.1` | [Changelog](./packages/core/CHANGELOG.md) |
+| [`@fidel-tools/lang-am`](./packages/lang-am) | Amharic language pack & schema configurations | `0.3.1` | [Changelog](./packages/lang-am/CHANGELOG.md) |
+| [`@fidel-tools/validate-pack`](./packages/validate-pack) | CLI tool to validate & fix language packs | `0.3.1` | [Changelog](./packages/validate-pack/CHANGELOG.md) |
+| [`fidel-tools` (Python)](./packages/py-fidel-tools) | Python bindings for the core native Rust engine | `0.3.1` | [README](./packages/py-fidel-tools/README.md) |
 
 ---
 
@@ -110,7 +114,7 @@ print(stem)  # "ልጅ"
 > [!NOTE]
 > **Experimental Modules**: `analyzeSentiment` / `analyze_sentiment` is currently **experimental** (lexicon-based, not yet benchmarked on a large annotated corpus). See [docs/limitations.md](./docs/limitations.md) for details.
 
-Fidel Tools prioritizes execution speed and scalability. We measure throughput and latencies across three different target environments: pure JavaScript, compiled WebAssembly (Rust), and native Python bindings (via PyO3).
+Fidel NLP prioritizes execution speed and scalability. We measure throughput and latencies across three different target environments: pure JavaScript, compiled WebAssembly (Rust), and native Python bindings (via PyO3).
 
 ### Processing Throughput (ops/sec)
 
@@ -135,7 +139,7 @@ The built-in rate limiter (`apps/api/src/middleware/rateLimiter.ts`) stores requ
 
 ## Contribution
 
-Fidel Tools is free and open-source software licensed under the [MIT License](LICENSE). You can support the project by:
+Fidel NLP is free and open-source software licensed under the [MIT License](LICENSE). You can support the project by:
 
 - Contributing features, fixes, or new language packs. Read our [Contributing Guide](CONTRIBUTING.md).
 - Opening [issues](https://github.com/Yehonatal/fidel-tools/issues) or submitting feature requests.

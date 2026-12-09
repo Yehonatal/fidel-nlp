@@ -1,11 +1,12 @@
 # @fidel-tools/validate-pack
 
 <p align="center">
-  The automated CLI validation and linting tool for verifying schema correctness, duplicate rules, and cyclic maps in Fidel Tools language packs.
+  The automated CLI validation and linting tool for verifying schema correctness, duplicate rules, and cyclic maps in <strong>Fidel NLP</strong> (by Fidel Tools) language packs.
 </p>
 
 <p align="center">
-  <a href="https://github.com/Yehonatal/fidel-tools/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License" /></a>
+  <a href="https://fidel-nlp.vercel.app/"><img src="https://img.shields.io/badge/docs-fidel--nlp-black.svg" alt="Docs" /></a>
+  <a href="https://github.com/Yehonatal/fidel-nlp/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License" /></a>
   <a href="https://www.npmjs.com/package/@fidel-tools/validate-pack"><img src="https://img.shields.io/npm/v/@fidel-tools/validate-pack.svg" alt="NPM Version" /></a>
   <a href="https://pnpm.io/"><img src="https://img.shields.io/badge/maintained%20with-pnpm-ff69b4.svg" alt="pnpm" /></a>
 </p>
@@ -14,7 +15,7 @@
 
 ## Overview
 
-`@fidel-tools/validate-pack` is a validation utility and CLI tool for Fidel Tools language packs. It performs static schema and semantic checks to catch missing required blocks, empty strings/keys, circular references, self-mappings, multi-hop normalization chains, overlaps, and duplicate definitions.
+`@fidel-tools/validate-pack` is a validation utility and CLI tool for Fidel NLP (by Fidel Tools) language packs. It performs static schema and semantic checks to catch missing required blocks, empty strings/keys, circular references, self-mappings, multi-hop normalization chains, overlaps, and duplicate definitions.
 
 ---
 
@@ -91,4 +92,4 @@ Clones `pack` via `structuredClone`, applies safe automatic fixes, and returns `
 
 ## License
 
-Part of the [Fidel Tools](https://github.com/Yehonatal/fidel-tools) project. Licensed under the [MIT License](https://github.com/Yehonatal/fidel-tools/blob/main/LICENSE).
+Part of [Fidel NLP](https://fidel-nlp.vercel.app/) by Fidel Tools ([GitHub](https://github.com/Yehonatal/fidel-nlp)). Licensed under the [MIT License](https://github.com/Yehonatal/fidel-nlp/blob/main/LICENSE).

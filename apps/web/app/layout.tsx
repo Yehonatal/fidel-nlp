@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
-import { AOSProvider } from "@/components/aos-provider";
-import PageLoader from "@/components/PageLoader";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Fidel Tools — Developer Dashboard",
+  title: "Fidel NLP — Ethiopic NLP Toolkit & Console",
   description:
-    "API key telemetry, usage logs, and developer infrastructure for the premier Amharic NLP toolkit.",
+    "Schema-driven Amharic & Ethiopic NLP engine, API keys, and developer console by Fidel Tools.",
   icons: {
     icon: "/favicon.ico",
   },
@@ -23,7 +21,7 @@ export default function RootLayout({
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
-          href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
           rel="stylesheet"
         />
         <script
@@ -32,17 +30,17 @@ export default function RootLayout({
           (function() {
             try {
               const saved = localStorage.getItem("fidel-theme");
-              const theme = saved || "dark";
+              const theme = saved === "light" ? "light" : "dark";
               if (theme === "dark") {
                 document.documentElement.classList.add("dark");
                 document.body.classList.add("dark");
-                document.body.style.backgroundColor = "#030303";
-                document.body.style.color = "#ffffff";
+                document.body.style.backgroundColor = "#080809";
+                document.body.style.color = "#f4f4f5";
               } else {
                 document.documentElement.classList.remove("dark");
                 document.body.classList.remove("dark");
-                document.body.style.backgroundColor = "#fafafa";
-                document.body.style.color = "#09090b";
+                document.body.style.backgroundColor = "#fafaf9";
+                document.body.style.color = "#111110";
               }
             } catch (e) {}
           })();
@@ -52,20 +50,9 @@ export default function RootLayout({
       </head>
       <body
         suppressHydrationWarning
-        className="min-h-screen antialiased relative text-slate-900 dark:text-zinc-300 transition-colors duration-300"
+        className="min-h-screen antialiased relative bg-[#fafaf9] dark:bg-[#080809] text-[#111110] dark:text-[#f4f4f5] transition-colors duration-200"
       >
-        <PageLoader />
-
-        {/* Background elements wrapped to prevent scrolling */}
-        <div className="fixed inset-0 overflow-hidden pointer-events-none z-0">
-          <div className="bg-grid absolute inset-0 text-slate-900/[0.025] dark:text-white/[0.012] transition-colors duration-300"></div>
-          {/* Faint industrial ambient lighting */}
-          <div className="absolute -top-[10%] -left-[10%] w-[60vw] h-[60vw] bg-[radial-gradient(circle,rgba(59,130,246,0.06)_0%,transparent_70%)] dark:bg-[radial-gradient(circle,rgba(59,130,246,0.035)_0%,transparent_70%)] blur-[100px] animate-drift-1 transition-all duration-300"></div>
-          <div className="absolute -bottom-[10%] -right-[10%] w-[60vw] h-[60vw] bg-[radial-gradient(circle,rgba(99,102,241,0.06)_0%,transparent_70%)] dark:bg-[radial-gradient(circle,rgba(99,102,241,0.025)_0%,transparent_70%)] blur-[120px] animate-drift-2 transition-all duration-300"></div>
-        </div>
-        <div className="relative z-10 w-full min-h-screen flex flex-col">
-          <AOSProvider>{children}</AOSProvider>
-        </div>
+        <div className="w-full min-h-screen flex flex-col">{children}</div>
       </body>
     </html>
   );

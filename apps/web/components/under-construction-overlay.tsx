@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { Wrench, ArrowRight, ArrowLeft } from "lucide-react";
+import { ArrowRight, ArrowLeft } from "lucide-react";
 
 interface UnderConstructionOverlayProps {
   title: string;
@@ -30,56 +30,39 @@ export default function UnderConstructionOverlay({
   if (!mounted) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-50/60 dark:bg-black/60 backdrop-blur-md transition-all duration-300 p-6">
-      <div className="border border-slate-200 dark:border-zinc-900 bg-white/95 dark:bg-[#070709]/95 rounded-2xl p-8 md:p-10 shadow-2xl max-w-lg w-full text-center relative overflow-hidden backdrop-blur-xl hover:border-blue-500/20 transition-all duration-500 flex flex-col items-center">
-        {/* Decorative Grid background inside card */}
-        <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808005_1px,transparent_1px),linear-gradient(to_bottom,#80808005_1px,transparent_1px)] bg-[size:16px_16px] pointer-events-none" />
-        <div className="absolute -top-24 -left-24 w-48 h-48 bg-blue-500/10 dark:bg-blue-500/10 rounded-full blur-[80px] pointer-events-none" />
-        <div className="absolute -bottom-24 -right-24 w-48 h-48 bg-emerald-500/10 dark:bg-emerald-500/10 rounded-full blur-[80px] pointer-events-none" />
-
-        {/* Animated Badge Icon */}
-        <div className="w-14 h-14 rounded-2xl bg-amber-500/10 dark:bg-amber-500/5 text-amber-500 flex items-center justify-center mb-6 relative border border-amber-500/20 shadow-inner group">
-          <div className="absolute inset-0 rounded-2xl bg-amber-500/5 animate-ping opacity-75" />
-          <Wrench className="w-6 h-6 animate-pulse" />
-        </div>
-
-        {/* Under Construction Pill Badge */}
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[9px] font-mono font-bold bg-amber-500/10 border border-amber-500/20 text-amber-500 mb-4 uppercase tracking-widest">
-          <span className="w-1 h-1 rounded-full bg-amber-500 animate-ping" />
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#fafaf9]/92 dark:bg-[#080809]/92 backdrop-blur-sm p-6">
+      <div className="max-w-md w-full border-y border-black/[0.09] dark:border-white/[0.09] py-10 space-y-6">
+        <span className="block text-[11px] font-mono uppercase tracking-[0.08em] text-[#9a9a94] dark:text-[#52525b]">
           {badge}
         </span>
 
-        {/* Title */}
-        <h2 className="text-2xl md:text-3xl font-extrabold tracking-tight text-zinc-900 dark:text-white leading-tight font-sans relative z-10">
-          {title}
-        </h2>
+        <div className="space-y-3">
+          <h2 className="text-2xl sm:text-3xl font-medium tracking-[-0.03em] text-[#111110] dark:text-[#f4f4f5]">
+            {title}
+          </h2>
+          <p className="text-sm leading-relaxed text-[#666661] dark:text-[#8e8e93]">
+            {description}
+          </p>
+        </div>
 
-        <div className="border-b border-slate-200 dark:border-zinc-900 w-24 my-4 relative z-10" />
-
-        {/* Description */}
-        <p className="text-xs md:text-sm font-medium text-slate-550 dark:text-zinc-400 leading-relaxed max-w-sm mb-8 relative z-10">
-          {description}
-        </p>
-
-        {/* Action Buttons */}
-        <div className="flex flex-col sm:flex-row gap-3 w-full relative z-10">
+        <div className="flex flex-wrap items-center gap-6 pt-2">
           <Link
             href="/"
-            className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 rounded-lg text-xs font-bold text-center border border-slate-200 hover:border-slate-355 dark:border-zinc-800 dark:hover:border-zinc-700 bg-slate-50 hover:bg-slate-100 dark:bg-black dark:hover:bg-zinc-950 text-slate-700 dark:text-zinc-300 transition-all cursor-pointer shadow-sm"
+            className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#666661] dark:text-[#8e8e93] hover:text-[#111110] dark:hover:text-[#f4f4f5] transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back to Home</span>
+            <span>Back to home</span>
           </Link>
           <a
-            href="mailto:support@fidel.tools?subject=Early Access Request - Fidel Tools"
-            className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 rounded-lg text-xs font-bold text-center border border-transparent bg-slate-900 hover:bg-black dark:bg-white dark:hover:bg-zinc-100 text-white dark:text-black shadow-sm transition-all cursor-pointer"
+            href="mailto:support@fidel.tools?subject=Early Access Request - Fidel NLP"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded text-[13px] font-medium bg-[#111110] text-[#fafaf9] dark:bg-[#f4f4f5] dark:text-[#080809] hover:opacity-90 transition-opacity"
           >
-            <span>Request Early Access</span>
+            <span>Request early access</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </a>
         </div>
       </div>
     </div>,
-    document.body
+    document.body,
   );
 }
