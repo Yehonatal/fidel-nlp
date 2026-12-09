@@ -338,7 +338,10 @@ def ethiopic_to_arabic_number(token: str, pack: dict | None = None) -> int | Non
             return None
         if val == 10000:
             mult = section + current
-            total += (1 if mult == 0 else mult) * 10000
+            if mult == 0 and total > 0:
+                total *= 10000
+            else:
+                total += (1 if mult == 0 else mult) * 10000
             section = 0
             current = 0
         elif val == 100:
@@ -784,7 +787,7 @@ def lexAnalyze(corpus: str, pack: dict) -> str:
 
 def index_documents(docs: list, pack: dict) -> dict:
     """
-    Indexes an array of documents, tracking term frequencies and word counts.
+    Indexes an array of documents, tracking term frequencies and raw whitespace-split word counts.
     """
     index_data = {
         "corpus_size": len(docs),
@@ -840,7 +843,8 @@ def indexQuery(query: str, pack: dict) -> dict:
 
 def weigh_terms(index: dict, type_of_index: str) -> dict:
     """
-    Calculates TF-IDF weights for the given index.
+    Calculates smoothed TF-IDF weights (`ln((N + 1) / (df + 1)) + 1` for IDF;
+    `freq / corpus_word_count` using raw whitespace-split token counts for TF).
     """
     weighted_terms = {}
 
@@ -854,7 +858,7 @@ def weigh_terms(index: dict, type_of_index: str) -> dict:
         for word, doc_list in words.items():
             if not doc_list:
                 continue
-            idf = math.log2(corpus_size / len(doc_list))
+            idf = math.log((corpus_size + 1) / (len(doc_list) + 1)) + 1.0
 
             entries = []
             for path_obj in doc_list:

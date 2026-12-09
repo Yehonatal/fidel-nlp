@@ -83,6 +83,10 @@ def test_word_tokenization(am_pack, pipeline):
 def test_number_conversion(am_pack, pipeline):
     assert ethiopic_to_arabic_number("፲፱፻፹፯", am_pack) == 1987
     assert ethiopic_to_arabic_number("፪፼", am_pack) == 20000
+    assert ethiopic_to_arabic_number("፩፼፼", am_pack) == 100000000
+    assert ethiopic_to_arabic_number("፪፼፼", am_pack) == 200000000
+    assert ethiopic_to_arabic_number("፼፼", am_pack) == 100000000
+    assert ethiopic_to_arabic_number("፩፼፼፫፻", am_pack) == 100000300
     assert ethiopic_to_arabic_number("ሰላም", am_pack) is None
     text = "በ፲፱፻፹፯ ዓ.ም. ፳፫ ሰዎች እና ፪፼ ብር።"
     expected = "በ1987 ዓ.ም. 23 ሰዎች እና 20000 ብር።"
@@ -181,6 +185,8 @@ def test_process_and_indexing(am_pack, pipeline):
 
     weights = pipeline.weighTerms(doc_index, "doc")
     assert isinstance(weights, dict)
+    # Smoothed IDF: ln((2 + 1) / (2 + 1)) + 1 = 1.0 > 0 even when df == N
+    assert weights["ሀኪም"][0]["doc1"] == pytest.approx(1.0 * (1 / 3))
 
 def test_pack_driven_ranges_and_disabled_amharic_rules(am_pack):
     custom_pack = {

@@ -108,6 +108,15 @@ Each item records the default chosen during the NLP correctness pass, the altern
    - **Default chosen**: Match 3+ consonant skeletons (`felig_transliterate` stripped of vowels `[aeiuEoI]`) for lexicon entries and conjugated negative verbs (after stripping `አለመ/አል/አይ/አት/አን`, optional passive `ተ`, and negative suffixes `ኩም/ሁም/ችም/ንም/ውም/ም/ኩ/ሁ/ች/ን/ው`).
    - **Alternative**: Maintain explicit conjugated verb stems in `am.json` `sentiment.positive_words` / `negative_words` (safer against homograph skeleton collisions such as `ትልቅ` ↔ `ታላቅ`).
 
+---
+
+## Phase 7: Small Fixes (`number_converter`, `indexer`, `term_weighter`)
+
+1. **Term-frequency (TF) normalization denominator**:
+   - **Default chosen**: `tf = freq / corpus_word_count`, where `corpus_word_count` is the raw whitespace-split token count of the original document/query before stopword removal and stemming.
+   - **Alternative**: Normalize by the post-filter indexed token count (sum of term frequencies after stopword removal). Keeping raw token count preserves backwards compatibility with existing `DocIndexData.corpus_word_count` consumers.
+
+
 
 
 

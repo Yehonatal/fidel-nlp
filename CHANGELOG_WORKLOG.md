@@ -108,6 +108,20 @@ Tracking before/after metrics, unit test counts, and conformance pass/fail count
   - After: **6/6 passed (0 failed)** across TS, WASM, PY-PURE, and PY-NATIVE
 - **Unit tests**: Rust 12 passed, `@fidel-tools/core` 55 passed, `@fidel-tools/lang-am` 4 passed, `@fidel-tools/validate-pack` 9 passed, Python 15 passed (1 skipped).
 
+---
+
+## Phase 7: Small Fixes (`number_converter`, `indexer`, `term_weighter`)
+
+- **Changes**:
+  - Fixed stacked `፼` handling in `packages/core/src/number_converter.ts` and `packages/py-fidel-tools/fidel_tools/__init__.py` (`፩፼፼ → 100000000`, `፪፼፼ → 200000000`, `፼፼ → 100000000`, `፩፼፼፫፻ → 100000300`).
+  - Updated document IDF in `packages/core/src/term_weighter.ts` and `packages/py-fidel-tools/fidel_tools/__init__.py` to smoothed IDF (`ln((N + 1) / (df + 1)) + 1`), ensuring terms appearing in every document remain non-zero (`1.0`).
+  - Documented TF normalization (`freq / corpus_word_count`, using raw whitespace-split token count before stopword removal) in JSDoc/docstrings and `REVIEW_NEEDED.md`.
+- **Conformance (`numbers`, full suite)**:
+  - `numbers`: 2/4 → **4/4 passed (0 failed)** across TS, WASM, PY-PURE, and PY-NATIVE
+  - **All 8 conformance suites**: **67/67 passed (0 failed)** per runtime (**268/268** combined across TS, WASM, PY-PURE, PY-NATIVE; up from 16/67 = 64/268 at baseline).
+- **Unit tests**: Rust 12 passed, `@fidel-tools/core` 55 passed, `@fidel-tools/lang-am` 4 passed, `@fidel-tools/validate-pack` 9 passed, Python 15 passed (1 skipped).
+
+
 
 
 
