@@ -105,6 +105,16 @@ def test_transliteration_round_trip(am_pack, pipeline):
     assert pipeline.feligTransliterate("ljocacewn", "en") == "ልጆቻቸውን"
     assert pipeline.sera_transliterate("ወንበር", "am") == sera_transliterate("ወንበር", "am", am_pack)
 
+    # Phase 1: fixed felig mappings + unmapped passthrough/strip/error
+    assert felig_transliterate("ሃኪም", "am", am_pack) == "hakim"
+    assert felig_transliterate("ዓለም", "am", am_pack) == "alem"
+    assert felig_transliterate("alem", "en", am_pack) == "አለም"
+    assert felig_transliterate("ዕድሜ", "am", am_pack) == "IdmE"
+    assert felig_transliterate("ሰላም hello-world «2016» ፳፫", "am", am_pack) == "selam hello-world «2016» ፳፫"
+    assert felig_transliterate("ሰላም hello", "am", am_pack, on_unmapped="strip") == "selam "
+    with pytest.raises(ValueError):
+        felig_transliterate("hello", "am", am_pack, on_unmapped="error")
+
 def test_stopwords_removal(am_pack, pipeline):
     res = remove_stopwords("ይህ ሞባይል እና ኮምፒዩተር", am_pack)
     assert "እና" not in res

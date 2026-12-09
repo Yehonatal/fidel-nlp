@@ -1,0 +1,103 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const rootDir = path.resolve(__dirname, "..");
+const amJsonPath = path.join(rootDir, "packages/lang-am/am.json");
+const pyAmJsonPath = path.join(rootDir, "packages/py-fidel-tools/fidel_tools/lang_am/am.json");
+
+// Standard 7-order Ethiopic consonant families: [chars (7 or 8), baseLatin]
+const BASE_FAMILIES = [
+  { chars: ["ሀ", "ሁ", "ሂ", "ሃ", "ሄ", "ህ", "ሆ"], felig: "h", sera: "h", fourthA: true },
+  { chars: ["ለ", "ሉ", "ሊ", "ላ", "ሌ", "ል", "ሎ", "ሏ"], felig: "l", sera: "l", fourthA: true },
+  { chars: ["ሐ", "ሑ", "ሒ", "ሓ", "ሔ", "ሕ", "ሖ", "ሗ"], felig: "h", sera: "H", fourthA: true },
+  { chars: ["መ", "ሙ", "ሚ", "ማ", "ሜ", "ም", "ሞ", "ሟ"], felig: "m", sera: "m", fourthA: true },
+  { chars: ["ሠ", "ሡ", "ሢ", "ሣ", "ሤ", "ሥ", "ሦ", "ሧ"], felig: "s", sera: "s", fourthA: true },
+  { chars: ["ረ", "ሩ", "ሪ", "ራ", "ሬ", "ር", "ሮ", "ሯ"], felig: "r", sera: "r", fourthA: true },
+  { chars: ["ሰ", "ሱ", "ሲ", "ሳ", "ሴ", "ስ", "ሶ", "ሷ"], felig: "s", sera: "s", fourthA: true },
+  { chars: ["ሸ", "ሹ", "ሺ", "ሻ", "ሼ", "ሽ", "ሾ", "ሿ"], felig: "x", sera: "x", fourthA: true },
+  { chars: ["ቀ", "ቁ", "ቂ", "ቃ", "ቄ", "ቅ", "ቆ"], felig: "q", sera: "q", fourthA: true },
+  { chars: ["በ", "ቡ", "ቢ", "ባ", "ቤ", "ብ", "ቦ", "ቧ"], felig: "b", sera: "b", fourthA: true },
+  { chars: ["ቨ", "ቩ", "ቪ", "ቫ", "ቬ", "ቭ", "ቮ", "ቯ"], felig: "v", sera: "v", fourthA: true },
+  { chars: ["ተ", "ቱ", "ቲ", "ታ", "ቴ", "ት", "ቶ", "ቷ"], felig: "t", sera: "t", fourthA: true },
+  { chars: ["ቸ", "ቹ", "ቺ", "ቻ", "ቼ", "ች", "ቾ", "ቿ"], felig: "c", sera: "c", fourthA: true },
+  { chars: ["ኀ", "ኁ", "ኂ", "ኃ", "ኄ", "ኅ", "ኆ"], felig: "h", sera: "h", fourthA: true },
+  { chars: ["ነ", "ኑ", "ኒ", "ና", "ኔ", "ን", "ኖ", "ኗ"], felig: "n", sera: "n", fourthA: true },
+  { chars: ["ኘ", "ኙ", "ኚ", "ኛ", "ኜ", "ኝ", "ኞ", "ኟ"], felig: "N", sera: "N", fourthA: true },
+  { chars: ["ከ", "ኩ", "ኪ", "ካ", "ኬ", "ክ", "ኮ"], felig: "k", sera: "k", fourthA: true },
+  { chars: ["ኸ", "ኹ", "ኺ", "ኻ", "ኼ", "ኽ", "ኾ"], felig: "K", sera: "K", fourthA: true },
+  { chars: ["ወ", "ዉ", "ዊ", "ዋ", "ዌ", "ው", "ዎ"], felig: "w", sera: "w", fourthA: true },
+  { chars: ["ዘ", "ዙ", "ዚ", "ዛ", "ዜ", "ዝ", "ዞ", "ዟ"], felig: "z", sera: "z", fourthA: true },
+  { chars: ["ዠ", "ዡ", "ዢ", "ዣ", "ዤ", "ዥ", "ዦ", "ዧ"], felig: "Z", sera: "Z", fourthA: true },
+  { chars: ["የ", "ዩ", "ዪ", "ያ", "ዬ", "ይ", "ዮ"], felig: "y", sera: "y", fourthA: true },
+  { chars: ["ደ", "ዱ", "ዲ", "ዳ", "ዴ", "ድ", "ዶ", "ዷ"], felig: "d", sera: "d", fourthA: true },
+  { chars: ["ጀ", "ጁ", "ጂ", "ጃ", "ጄ", "ጅ", "ጆ", "ጇ"], felig: "j", sera: "j", fourthA: true },
+  { chars: ["ገ", "ጉ", "ጊ", "ጋ", "ጌ", "ግ", "ጎ"], felig: "g", sera: "g", fourthA: true },
+  { chars: ["ጠ", "ጡ", "ጢ", "ጣ", "ጤ", "ጥ", "ጦ", "ጧ"], felig: "T", sera: "T", fourthA: true },
+  { chars: ["ጨ", "ጩ", "ጪ", "ጫ", "ጬ", "ጭ", "ጮ", "ጯ"], felig: "C", sera: "C", fourthA: true },
+  { chars: ["ጰ", "ጱ", "ጲ", "ጳ", "ጴ", "ጵ", "ጶ", "ጷ"], felig: "P", sera: "P", fourthA: true },
+  { chars: ["ጸ", "ጹ", "ጺ", "ጻ", "ጼ", "ጽ", "ጾ", "ጿ"], felig: "SS", sera: "S", fourthA: true },
+  { chars: ["ፀ", "ፁ", "ፂ", "ፃ", "ፄ", "ፅ", "ፆ"], felig: "SS", sera: "SS", fourthA: true },
+  { chars: ["ፈ", "ፉ", "ፊ", "ፋ", "ፌ", "ፍ", "ፎ", "ፏ"], felig: "f", sera: "f", fourthA: true },
+  { chars: ["ፐ", "ፑ", "ፒ", "ፓ", "ፔ", "ፕ", "ፖ", "ፗ"], felig: "p", sera: "p", fourthA: true },
+];
+
+const ORDER_VOWELS = ["e", "u", "i", "a", "E", "", "o", "Wa"];
+
+// Vowel-initial families (glottal/pharyngeal)
+const VOWEL_FAMILIES = [
+  { chars: ["አ", "ኡ", "ኢ", "ኣ", "ኤ", "እ", "ኦ", "ኧ"], values: ["a", "u", "i", "a", "E", "I", "o", "e"] },
+  { chars: ["ዐ", "ዑ", "ዒ", "ዓ", "ዔ", "ዕ", "ዖ"], values: ["a", "u", "i", "a", "E", "I", "o"] },
+];
+
+// Labialized 5-order velar/uvular/laryngeal series
+const LABIALIZED_SERIES = [
+  { chars: ["ቈ", "ቊ", "ቋ", "ቌ", "ቍ"], base: "q" },
+  { chars: ["ኈ", "ኊ", "ኋ", "ኌ", "ኍ"], base: "h" },
+  { chars: ["ኰ", "ኲ", "ኳ", "ኴ", "ኵ"], base: "k" },
+  { chars: ["ዀ", "ዂ", "ዃ", "ዄ", "ዅ"], base: "K" },
+  { chars: ["ጐ", "ጒ", "ጓ", "ጔ", "ጕ"], base: "g" },
+];
+const LABIALIZED_VOWELS = ["We", "Wi", "Wa", "WE", "W"];
+
+function buildTransliterationMaps() {
+  const seraMap = {};
+  const feligMap = {};
+
+  for (const fam of BASE_FAMILIES) {
+    fam.chars.forEach((ch, idx) => {
+      const v = ORDER_VOWELS[idx];
+      feligMap[ch] = `${fam.felig}${v}`;
+      seraMap[ch] = `${fam.sera}${v}`;
+    });
+  }
+
+  for (const vfam of VOWEL_FAMILIES) {
+    vfam.chars.forEach((ch, idx) => {
+      feligMap[ch] = vfam.values[idx];
+      seraMap[ch] = vfam.values[idx];
+    });
+  }
+
+  for (const lser of LABIALIZED_SERIES) {
+    lser.chars.forEach((ch, idx) => {
+      const v = LABIALIZED_VOWELS[idx];
+      feligMap[ch] = `${lser.base}${v}`;
+      seraMap[ch] = `${lser.base}${v}`;
+    });
+  }
+
+  return { seraMap, feligMap };
+}
+
+const pack = JSON.parse(fs.readFileSync(amJsonPath, "utf8"));
+const { seraMap, feligMap } = buildTransliterationMaps();
+pack.transliteration.sera.map = seraMap;
+pack.transliteration.felig.map = feligMap;
+
+const serialized = JSON.stringify(pack, null, 2) + "\n";
+fs.writeFileSync(amJsonPath, serialized, "utf8");
+fs.writeFileSync(pyAmJsonPath, serialized, "utf8");
+
+console.log(`Generated transliteration maps (sera: ${Object.keys(seraMap).length}, felig: ${Object.keys(feligMap).length}) into am.json and synced to py-fidel-tools.`);

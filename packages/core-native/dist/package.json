@@ -1,7 +1,7 @@
 {
   "name": "fidel-tools-core-native",
   "type": "module",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "files": [
     "fidel_tools_core_native_bg.wasm",
     "fidel_tools_core_native.js",

@@ -30,7 +30,9 @@ export type {
   StemmerConfig,
   StopwordAffixesConfig,
   TokenizationConfig,
+  TransliterateOptions,
   TransliterationConfig,
   TransliterationSchemeConfig,
+  UnmappedBehavior,
 } from "./types.js";
 export { wordTokenize } from "./word_tokenizer.js";

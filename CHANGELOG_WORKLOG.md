@@ -22,3 +22,18 @@ Tracking before/after metrics, unit test counts, and conformance pass/fail count
   - `numbers`: 2/4 passed (2 failed)
   - `sentiment`: 3/6 passed (3 failed)
   - **Total per runtime**: 16 passed, 51 failed (TS: 16/67, WASM: 16/67, PY-PURE: 16/67, PY-NATIVE: 16/67; combined: 64 passed, 204 failed)
+
+---
+
+## Phase 1: Transliterator & `felig`/`sera` Maps
+
+- **Changes**:
+  - Generated `transliteration.felig.map` and `transliteration.sera.map` from a single consonant-family × 7-order table in `scripts/generate-am-pack.mjs`.
+  - Fixed `ሃ/ሓ/ኃ → ha`, `ኻ → Ka`, `ዐ/ዓ/ዕ → a/I` (eliminating collision with `ኧ → e`), and labialized series collisions (`ቊ/ኰ/ጐ`).
+  - Added `onUnmapped` (`"passthrough"` default, `"strip"`, `"error"`) across TS, Rust/WASM, and Python.
+  - Documented non-injective homophone exceptions in `docs/limitations.md`.
+- **Conformance (`transliterate`)**:
+  - Before: 2/8 passed (6 failed) per runtime
+  - After: **8/8 passed (0 failed)** across TS, WASM, PY-PURE, and PY-NATIVE
+- **Unit tests**: Rust 11 passed, `@fidel-tools/core` 46 passed, `@fidel-tools/lang-am` 4 passed, `@fidel-tools/validate-pack` 8 passed, Python 15 passed (1 skipped).
+

@@ -151,6 +151,23 @@ fn is_preserved_char(c: char) -> bool {
         )
 }
 
+pub enum UnmappedBehavior {
+    Passthrough,
+    Strip,
+    Error,
+}
+
+impl UnmappedBehavior {
+    pub fn parse(mode: &str) -> Result<Self, String> {
+        match mode {
+            "passthrough" | "" => Ok(UnmappedBehavior::Passthrough),
+            "strip" => Ok(UnmappedBehavior::Strip),
+            "error" => Ok(UnmappedBehavior::Error),
+            _ => Err(format!("Invalid on_unmapped mode: '{}'", mode)),
+        }
+    }
+}
+
 pub struct Transliterator {
     to_latin_map: HashMap<char, String>,
     reverse_map: HashMap<String, String>,
@@ -218,8 +235,18 @@ impl Transliterator {
     }
 
     pub fn to_latin(&self, text: &str) -> String {
+        self.to_latin_behavior(text, UnmappedBehavior::Passthrough)
+            .unwrap_or_default()
+    }
+
+    pub fn to_latin_with_mode(&self, text: &str, mode: &str) -> Result<String, String> {
+        let behavior = UnmappedBehavior::parse(mode)?;
+        self.to_latin_behavior(text, behavior)
+    }
+
+    fn to_latin_behavior(&self, text: &str, behavior: UnmappedBehavior) -> Result<String, String> {
         if text.is_empty() {
-            return String::new();
+            return Ok(String::new());
         }
         let mut out = String::with_capacity(text.len() * 2);
         for c in text.chars() {
@@ -227,14 +254,32 @@ impl Transliterator {
                 out.push_str(mapped);
             } else if is_preserved_char(c) {
                 out.push(c);
+            } else {
+                match behavior {
+                    UnmappedBehavior::Passthrough => out.push(c),
+                    UnmappedBehavior::Strip => {}
+                    UnmappedBehavior::Error => {
+                        return Err(format!("Unmapped character during transliteration: '{}'", c));
+                    }
+                }
             }
         }
-        out
+        Ok(out)
     }
 
     pub fn from_latin(&self, text: &str) -> String {
+        self.from_latin_behavior(text, UnmappedBehavior::Passthrough)
+            .unwrap_or_default()
+    }
+
+    pub fn from_latin_with_mode(&self, text: &str, mode: &str) -> Result<String, String> {
+        let behavior = UnmappedBehavior::parse(mode)?;
+        self.from_latin_behavior(text, behavior)
+    }
+
+    fn from_latin_behavior(&self, text: &str, behavior: UnmappedBehavior) -> Result<String, String> {
         if text.is_empty() {
-            return String::new();
+            return Ok(String::new());
         }
         let char_offsets: Vec<(usize, char)> = text.char_indices().collect();
         let total_chars = char_offsets.len();
@@ -267,11 +312,21 @@ impl Transliterator {
             }
 
             if !matched {
+                match behavior {
+                    UnmappedBehavior::Passthrough => out.push(ch),
+                    UnmappedBehavior::Strip => {}
+                    UnmappedBehavior::Error => {
+                        return Err(format!(
+                            "Unmapped character during reverse transliteration: '{}'",
+                            ch
+                        ));
+                    }
+                }
                 i += 1;
             }
         }
 
-        out
+        Ok(out)
     }
 }
 
@@ -301,6 +356,18 @@ impl WasmTransliterator {
 
     pub fn from_latin(&self, text: &str) -> String {
         self.inner.from_latin(text)
+    }
+
+    pub fn to_latin_with_mode(&self, text: &str, mode: &str) -> Result<String, JsValue> {
+        self.inner
+            .to_latin_with_mode(text, mode)
+            .map_err(|e| JsValue::from_str(&e))
+    }
+
+    pub fn from_latin_with_mode(&self, text: &str, mode: &str) -> Result<String, JsValue> {
+        self.inner
+            .from_latin_with_mode(text, mode)
+            .map_err(|e| JsValue::from_str(&e))
     }
 }
 
@@ -1177,7 +1244,14 @@ mod tests {
         let tr = test_transliterator();
         assert_eq!(tr.to_latin(""), "");
         assert_eq!(tr.from_latin(""), "");
-        assert_eq!(tr.from_latin("xyz"), "");
+        // Default passthrough preserves unmapped characters
+        assert_eq!(tr.from_latin("xyz"), "xyz");
+        assert_eq!(tr.to_latin("ወንበር hello-2016 «፳፫»"), "wenber hello-2016 «፳፫»");
+        assert_eq!(
+            tr.to_latin_with_mode("ወንበር hello", "strip").unwrap(),
+            "wenber "
+        );
+        assert!(tr.to_latin_with_mode("hello", "error").is_err());
     }
 
     #[test]

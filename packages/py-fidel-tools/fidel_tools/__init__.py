@@ -304,16 +304,26 @@ def convert_numbers(text: str, pack: dict) -> str:
 def convertNumbers(text: str, pack: dict) -> str:
     return convert_numbers(text, pack)
 
-def _transliterate_to_latin(word: str, lookup_map: dict) -> str:
+def _transliterate_to_latin(word: str, lookup_map: dict, on_unmapped: str = "passthrough") -> str:
+    if on_unmapped not in ("passthrough", "strip", "error"):
+        raise ValueError(f"Invalid on_unmapped mode: {on_unmapped!r}")
     parts = []
     for letter in word:
         if letter in lookup_map:
             parts.append(lookup_map[letter])
         elif is_preserved_char(letter):
             parts.append(letter)
+        elif on_unmapped == "passthrough":
+            parts.append(letter)
+        elif on_unmapped == "error":
+            raise ValueError(f"Unmapped character during transliteration: {letter!r}")
     return "".join(parts)
 
-def _transliterate_from_latin(word: str, lookup_map: dict, char_map: dict | None = None) -> str:
+def _transliterate_from_latin(
+    word: str, lookup_map: dict, char_map: dict | None = None, on_unmapped: str = "passthrough"
+) -> str:
+    if on_unmapped not in ("passthrough", "strip", "error"):
+        raise ValueError(f"Invalid on_unmapped mode: {on_unmapped!r}")
     reverse_table, max_key_len = get_reverse_lookup(lookup_map, char_map)
     parts = []
     i = 0
@@ -334,10 +344,14 @@ def _transliterate_from_latin(word: str, lookup_map: dict, char_map: dict | None
                 matched = True
                 break
         if not matched:
+            if on_unmapped == "passthrough":
+                parts.append(ch)
+            elif on_unmapped == "error":
+                raise ValueError(f"Unmapped character during reverse transliteration: {ch!r}")
             i += 1
     return "".join(parts)
 
-def sera_transliterate(word: str, lang: str, pack: dict) -> str:
+def sera_transliterate(word: str, lang: str, pack: dict, on_unmapped: str = "passthrough") -> str:
     """
     Transliterates Amharic to/from English using the SERA scheme.
     """
@@ -345,14 +359,14 @@ def sera_transliterate(word: str, lang: str, pack: dict) -> str:
         return ""
     sera_map = pack["transliteration"]["sera"]["map"]
     if lang == "am":
-        return _transliterate_to_latin(word, sera_map)
+        return _transliterate_to_latin(word, sera_map, on_unmapped)
     char_map = (pack.get("normalization") or {}).get("char_map")
-    return _transliterate_from_latin(word, sera_map, char_map)
+    return _transliterate_from_latin(word, sera_map, char_map, on_unmapped)
 
-def seraTransliterate(word: str, lang: str, pack: dict) -> str:
-    return sera_transliterate(word, lang, pack)
+def seraTransliterate(word: str, lang: str, pack: dict, on_unmapped: str = "passthrough") -> str:
+    return sera_transliterate(word, lang, pack, on_unmapped)
 
-def felig_transliterate(word: str, lang: str, pack: dict) -> str:
+def felig_transliterate(word: str, lang: str, pack: dict, on_unmapped: str = "passthrough") -> str:
     """
     Transliterates Amharic to/from English using the Felig scheme.
     """
@@ -360,12 +374,12 @@ def felig_transliterate(word: str, lang: str, pack: dict) -> str:
         return ""
     felig_map = pack["transliteration"]["felig"]["map"]
     if lang == "am":
-        return _transliterate_to_latin(word, felig_map)
+        return _transliterate_to_latin(word, felig_map, on_unmapped)
     char_map = (pack.get("normalization") or {}).get("char_map")
-    return _transliterate_from_latin(word, felig_map, char_map)
+    return _transliterate_from_latin(word, felig_map, char_map, on_unmapped)
 
-def feligTransliterate(word: str, lang: str, pack: dict) -> str:
-    return felig_transliterate(word, lang, pack)
+def feligTransliterate(word: str, lang: str, pack: dict, on_unmapped: str = "passthrough") -> str:
+    return felig_transliterate(word, lang, pack, on_unmapped)
 
 def _get_affixes(pack: dict):
     pack_id = id(pack)
@@ -1038,25 +1052,39 @@ class Pipeline:
                 pass
         return lex_analyze(corpus, self.pack)
 
-    def feligTransliterate(self, word: str, lang: str) -> str:
+    def feligTransliterate(self, word: str, lang: str, on_unmapped: str = "passthrough") -> str:
         if not word:
             return ""
         if self._native_felig:
-            try:
-                return self._native_felig.to_latin(word) if lang == "am" else self._native_felig.from_latin(word)
-            except Exception:
-                pass
-        return felig_transliterate(word, lang, self.pack)
+            if on_unmapped != "passthrough" and hasattr(self._native_felig, "to_latin_with_mode"):
+                return (
+                    self._native_felig.to_latin_with_mode(word, on_unmapped)
+                    if lang == "am"
+                    else self._native_felig.from_latin_with_mode(word, on_unmapped)
+                )
+            if on_unmapped == "passthrough":
+                try:
+                    return self._native_felig.to_latin(word) if lang == "am" else self._native_felig.from_latin(word)
+                except Exception:
+                    pass
+        return felig_transliterate(word, lang, self.pack, on_unmapped)
 
-    def seraTransliterate(self, word: str, lang: str) -> str:
+    def seraTransliterate(self, word: str, lang: str, on_unmapped: str = "passthrough") -> str:
         if not word:
             return ""
         if self._native_sera:
-            try:
-                return self._native_sera.to_latin(word) if lang == "am" else self._native_sera.from_latin(word)
-            except Exception:
-                pass
-        return sera_transliterate(word, lang, self.pack)
+            if on_unmapped != "passthrough" and hasattr(self._native_sera, "to_latin_with_mode"):
+                return (
+                    self._native_sera.to_latin_with_mode(word, on_unmapped)
+                    if lang == "am"
+                    else self._native_sera.from_latin_with_mode(word, on_unmapped)
+                )
+            if on_unmapped == "passthrough":
+                try:
+                    return self._native_sera.to_latin(word) if lang == "am" else self._native_sera.from_latin(word)
+                except Exception:
+                    pass
+        return sera_transliterate(word, lang, self.pack, on_unmapped)
 
     def process(
         self,
@@ -1118,11 +1146,11 @@ class Pipeline:
     def lex_analyze(self, corpus: str) -> str:
         return self.lexAnalyze(corpus)
 
-    def felig_transliterate(self, word: str, lang: str) -> str:
-        return self.feligTransliterate(word, lang)
+    def felig_transliterate(self, word: str, lang: str, on_unmapped: str = "passthrough") -> str:
+        return self.feligTransliterate(word, lang, on_unmapped)
 
-    def sera_transliterate(self, word: str, lang: str) -> str:
-        return self.seraTransliterate(word, lang)
+    def sera_transliterate(self, word: str, lang: str, on_unmapped: str = "passthrough") -> str:
+        return self.seraTransliterate(word, lang, on_unmapped)
 
     def index_documents(self, docs: list) -> dict:
         return self.indexDocuments(docs)

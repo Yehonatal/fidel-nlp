@@ -34,8 +34,10 @@ export class WasmTransliterator {
     free(): void;
     [Symbol.dispose](): void;
     from_latin(text: string): string;
+    from_latin_with_mode(text: string, mode: string): string;
     constructor(lookup_map_val: any, char_map_val: any);
     to_latin(text: string): string;
+    to_latin_with_mode(text: string, mode: string): string;
 }
 
 export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembly.Module;
@@ -57,8 +59,10 @@ export interface InitOutput {
     readonly wasmstemmer_new: (a: any, b: any, c: any, d: any, e: any, f: any, g: any) => [number, number, number];
     readonly wasmstemmer_stem: (a: number, b: number, c: number) => [number, number];
     readonly wasmtransliterator_from_latin: (a: number, b: number, c: number) => [number, number];
+    readonly wasmtransliterator_from_latin_with_mode: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
     readonly wasmtransliterator_new: (a: any, b: any) => [number, number, number];
     readonly wasmtransliterator_to_latin: (a: number, b: number, c: number) => [number, number];
+    readonly wasmtransliterator_to_latin_with_mode: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
     readonly __wbindgen_malloc: (a: number, b: number) => number;
     readonly __wbindgen_realloc: (a: number, b: number, c: number, d: number) => number;
     readonly __wbindgen_exn_store: (a: number) => void;

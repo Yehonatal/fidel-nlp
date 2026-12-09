@@ -92,6 +92,12 @@ export interface LanguagePack {
   ner?: NERConfig;
 }
 
+export type UnmappedBehavior = "passthrough" | "strip" | "error";
+
+export interface TransliterateOptions {
+  onUnmapped?: UnmappedBehavior;
+}
+
 export interface ProcessOptions {
   normalize?: boolean;
   convertNumbers?: boolean;

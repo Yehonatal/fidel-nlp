@@ -1,5 +1,5 @@
 // JavaScript implementations of Amharic to ASCII transliterator
-import type { LanguagePack } from "./types.js";
+import type { LanguagePack, TransliterateOptions, UnmappedBehavior } from "./types.js";
 
 interface ReverseLookup {
   table: Record<string, string>;
@@ -61,13 +61,21 @@ function isPreservedChar(char: string): boolean {
   );
 }
 
-function transliterateToLatin(word: string, lookupMap: Record<string, string>): string {
+function transliterateToLatin(
+  word: string,
+  lookupMap: Record<string, string>,
+  onUnmapped: UnmappedBehavior = "passthrough",
+): string {
   let transWord = "";
   for (const letter of word) {
     if (lookupMap[letter] !== undefined) {
       transWord += lookupMap[letter];
     } else if (isPreservedChar(letter)) {
       transWord += letter;
+    } else if (onUnmapped === "passthrough") {
+      transWord += letter;
+    } else if (onUnmapped === "error") {
+      throw new Error(`Unmapped character during transliteration: '${letter}'`);
     }
   }
   return transWord;
@@ -77,6 +85,7 @@ function transliterateFromLatin(
   word: string,
   lookupMap: Record<string, string>,
   charMap?: Record<string, string>,
+  onUnmapped: UnmappedBehavior = "passthrough",
 ): string {
   const { table, maxKeyLen } = getReverseLookup(lookupMap, charMap);
   let transWord = "";
@@ -104,6 +113,11 @@ function transliterateFromLatin(
     }
 
     if (!matched) {
+      if (onUnmapped === "passthrough") {
+        transWord += ch;
+      } else if (onUnmapped === "error") {
+        throw new Error(`Unmapped character during reverse transliteration: '${ch}'`);
+      }
       i += 1;
     }
   }
@@ -114,13 +128,19 @@ function transliterateFromLatin(
 /**
  * @deprecated Internal fallback only. Use {@link felig_transliterate} instead.
  */
-export function sera_transliterate(word: string, lang: "am" | "en", pack: LanguagePack) {
+export function sera_transliterate(
+  word: string,
+  lang: "am" | "en",
+  pack: LanguagePack,
+  options?: TransliterateOptions,
+) {
   if (!word) return "";
+  const onUnmapped: UnmappedBehavior = options?.onUnmapped ?? "passthrough";
   const lookupTable = pack.transliteration.sera.map;
   if (lang === "am") {
-    return transliterateToLatin(word, lookupTable);
+    return transliterateToLatin(word, lookupTable, onUnmapped);
   }
-  return transliterateFromLatin(word, lookupTable, pack.normalization?.char_map);
+  return transliterateFromLatin(word, lookupTable, pack.normalization?.char_map, onUnmapped);
 }
 
 /**
@@ -132,13 +152,19 @@ export function sera_transliterate(word: string, lang: "am" | "en", pack: Langua
  * @example { transliterate Amharic word to English }
  * felig_transliterate("ወንበር","am", amPack) // returns "wenber"
  */
-export function felig_transliterate(word: string, lang: "am" | "en", pack: LanguagePack) {
+export function felig_transliterate(
+  word: string,
+  lang: "am" | "en",
+  pack: LanguagePack,
+  options?: TransliterateOptions,
+) {
   if (!word) return "";
+  const onUnmapped: UnmappedBehavior = options?.onUnmapped ?? "passthrough";
   const lookupTable = pack.transliteration.felig.map;
   if (lang === "am") {
-    return transliterateToLatin(word, lookupTable);
+    return transliterateToLatin(word, lookupTable, onUnmapped);
   }
-  return transliterateFromLatin(word, lookupTable, pack.normalization?.char_map);
+  return transliterateFromLatin(word, lookupTable, pack.normalization?.char_map, onUnmapped);
 }
 
 const transliterate = {

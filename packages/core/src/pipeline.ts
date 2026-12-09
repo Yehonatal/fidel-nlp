@@ -10,7 +10,13 @@ import { stem } from "./stemmer.js";
 import { removeStopwords } from "./stopword_remover.js";
 import { weighTerms } from "./term_weighter.js";
 import { felig_transliterate, sera_transliterate } from "./transliterator.js";
-import type { LanguagePack, ProcessOptions, ProcessResult, SentimentResult } from "./types.js";
+import type {
+  LanguagePack,
+  ProcessOptions,
+  ProcessResult,
+  SentimentResult,
+  TransliterateOptions,
+} from "./types.js";
 import { wordTokenize } from "./word_tokenizer.js";
 
 type CoreNativeModule = {
@@ -30,6 +36,8 @@ type CoreNativeModule = {
   ) => {
     to_latin(text: string): string;
     from_latin(text: string): string;
+    to_latin_with_mode?(text: string, mode: string): string;
+    from_latin_with_mode?(text: string, mode: string): string;
   };
   WasmSentenceTokenizer?: new (
     boundaries: string[],
@@ -253,33 +261,49 @@ export class Pipeline {
     return lexAnalyze(corpus, this.pack);
   }
 
-  feligTransliterate(word: string, lang: "am" | "en"): string {
+  feligTransliterate(word: string, lang: "am" | "en", options?: TransliterateOptions): string {
     if (!word) return "";
+    const mode = options?.onUnmapped ?? "passthrough";
     if (this.wasmFeligTransliterator) {
-      try {
+      if (mode !== "passthrough" && typeof this.wasmFeligTransliterator.to_latin_with_mode === "function") {
         return lang === "am"
-          ? this.wasmFeligTransliterator.to_latin(word)
-          : this.wasmFeligTransliterator.from_latin(word);
-      } catch {
-        // fallback
+          ? this.wasmFeligTransliterator.to_latin_with_mode(word, mode)
+          : this.wasmFeligTransliterator.from_latin_with_mode!(word, mode);
+      }
+      if (mode === "passthrough") {
+        try {
+          return lang === "am"
+            ? this.wasmFeligTransliterator.to_latin(word)
+            : this.wasmFeligTransliterator.from_latin(word);
+        } catch {
+          // fallback
+        }
       }
     }
-    return felig_transliterate(word, lang, this.pack);
+    return felig_transliterate(word, lang, this.pack, options);
   }
 
   // Deprecated: Not used across our toolset (kept for backwards compatibility)
-  seraTransliterate(word: string, lang: "am" | "en"): string {
+  seraTransliterate(word: string, lang: "am" | "en", options?: TransliterateOptions): string {
     if (!word) return "";
+    const mode = options?.onUnmapped ?? "passthrough";
     if (this.wasmSeraTransliterator) {
-      try {
+      if (mode !== "passthrough" && typeof this.wasmSeraTransliterator.to_latin_with_mode === "function") {
         return lang === "am"
-          ? this.wasmSeraTransliterator.to_latin(word)
-          : this.wasmSeraTransliterator.from_latin(word);
-      } catch {
-        // fallback
+          ? this.wasmSeraTransliterator.to_latin_with_mode(word, mode)
+          : this.wasmSeraTransliterator.from_latin_with_mode!(word, mode);
+      }
+      if (mode === "passthrough") {
+        try {
+          return lang === "am"
+            ? this.wasmSeraTransliterator.to_latin(word)
+            : this.wasmSeraTransliterator.from_latin(word);
+        } catch {
+          // fallback
+        }
       }
     }
-    return sera_transliterate(word, lang, this.pack);
+    return sera_transliterate(word, lang, this.pack, options);
   }
 
   process(text: string, options: ProcessOptions = {}): ProcessResult {

@@ -72,6 +72,18 @@ impl PyTransliterator {
     pub fn from_latin(&self, text: &str) -> String {
         self.inner.from_latin(text)
     }
+
+    pub fn to_latin_with_mode(&self, text: &str, mode: &str) -> PyResult<String> {
+        self.inner
+            .to_latin_with_mode(text, mode)
+            .map_err(pyo3::exceptions::PyValueError::new_err)
+    }
+
+    pub fn from_latin_with_mode(&self, text: &str, mode: &str) -> PyResult<String> {
+        self.inner
+            .from_latin_with_mode(text, mode)
+            .map_err(pyo3::exceptions::PyValueError::new_err)
+    }
 }
 
 #[pyclass]
