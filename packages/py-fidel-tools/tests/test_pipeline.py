@@ -132,6 +132,24 @@ def test_stopwords_removal(am_pack, pipeline):
     res_pipeline = pipeline.removeStopwords("ይህ ሞባይል እና ኮምፒዩተር")
     assert "እና" not in res_pipeline
 
+    # Phase 5: no orphaned affixes, content words preserved, homophone agreement
+    assert word_tokenize(remove_stopwords("የተጨማሪ እሴት ለተማሪዎች የመንግስት", am_pack), am_pack) == [
+        "የተጨማሪ",
+        "እሴት",
+        "ለተማሪዎች",
+        "የመንግስት",
+    ]
+    assert word_tokenize(remove_stopwords("ከእነዚህ ጋር ሀገር ህዝብ ልጅ ሰው ጥሩ መልካም", am_pack), am_pack) == [
+        "ሀገር",
+        "ህዝብ",
+        "ልጅ",
+        "ሰው",
+        "ጥሩ",
+        "መልካም",
+    ]
+    assert word_tokenize(remove_stopwords("ሥለዚህ ጉዳይ", am_pack), am_pack) == ["ጉዳይ"]
+    assert pipeline.process("ሥለዚህ ጉዳይ")["filtered_tokens"] == ["ጉዳይ"]
+
 def test_lex_analyze(am_pack, pipeline):
     input_text = "ሰላም ፣ እንዴት ነህ 123?"
     res = pipeline.lexAnalyze(input_text)

@@ -28,7 +28,7 @@ test("am.json has protected_words and lexicon with zero stopword overlap", () =>
   assert.ok(lexicon.length >= 20);
 
   const stopwordSet = new Set(amPack.stopwords ?? []);
-  const overlaps = protectedWords.filter((w) => stopwordSet.has(w));
+  const overlaps = [...protectedWords, ...lexicon].filter((w) => stopwordSet.has(w));
   assert.deepEqual(overlaps, []);
 });
 

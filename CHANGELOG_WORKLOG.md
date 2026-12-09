@@ -81,6 +81,20 @@ Tracking before/after metrics, unit test counts, and conformance pass/fail count
   - `tokenize`: 2/6 → **6/6 passed (0 failed)** across TS, WASM, PY-PURE, PY-NATIVE
 - **Unit tests**: Rust 12 passed, `@fidel-tools/core` 52 passed, `@fidel-tools/lang-am` 4 passed, `@fidel-tools/validate-pack` 9 passed, Python 15 passed (1 skipped).
 
+---
+
+## Phase 5: Stopword Remover
+
+- **Changes**:
+  - Rebuilt `am.json` `stopwords` to 180 function words only (removed content words, entities, sentiment words, and raw suffixes).
+  - Updated `stopword_remover.ts` and Python `remove_stopwords` to normalize stopwords and candidate script tokens at match time and remove the entire matched token without leaving orphaned `የ`/`ለ`/`በ`/`ከ`/`ም`/`ን` affixes.
+  - Added tests verifying agreement between `removeStopwords` and `Pipeline.process` across homophone variants.
+- **Conformance (`stopwords`)**:
+  - Before: 0/5 passed (5 failed) per runtime
+  - After: **5/5 passed (0 failed)** across TS, WASM, PY-PURE, and PY-NATIVE
+- **Unit tests**: Rust 12 passed, `@fidel-tools/core` 54 passed, `@fidel-tools/lang-am` 4 passed, `@fidel-tools/validate-pack` 9 passed, Python 15 passed (1 skipped).
+
+
 
 
 

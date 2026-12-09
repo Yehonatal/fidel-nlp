@@ -90,13 +90,13 @@ describe("Amharic Pipeline Normalizer, Tokenizers & Native Parity", () => {
     });
   });
 
-  test("supports configurable stopword_affixes on custom packs", () => {
+  test("supports configurable stopword_affixes on custom packs without leaving orphaned affixes", () => {
     const customPack = {
       ...amPack,
       stopwords: ["ቤት"],
       stopword_affixes: { prefixes: ["መ"], suffixes: ["ች"] },
     };
-    expect(removeStopwords("መቤትች አዲስ", customPack)).toBe("መች አዲስ");
+    expect(removeStopwords("መቤትች አዲስ", customPack).trim()).toBe("አዲስ");
   });
 
   test("supports pack-driven unicode_ranges and disabling Amharic stemmer rewrites", () => {

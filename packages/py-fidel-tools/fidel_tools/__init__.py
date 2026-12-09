@@ -701,7 +701,8 @@ def stem(
 
 def remove_stopwords(corpus: str, pack: dict) -> str:
     """
-    Removes common stopwords from the input corpus.
+    Removes common function stopwords (including optional affixes) from the input corpus.
+    Normalizes stopwords and candidate tokens at match time and removes the entire token.
     """
     if not corpus:
         return ""
@@ -709,43 +710,51 @@ def remove_stopwords(corpus: str, pack: dict) -> str:
     pack_id = id(pack)
     if pack_id not in _STOPWORD_REGEX_CACHE:
         stopwords = sorted(
-            {w for w in (pack.get("stopwords") or []) if w},
+            {normalize(w, pack) for w in (pack.get("stopwords") or []) if w},
             key=len,
             reverse=True,
         )
+        stopwords = [w for w in stopwords if w]
         if not stopwords:
             _STOPWORD_REGEX_CACHE[pack_id] = None
         else:
             affixes = pack.get("stopword_affixes") or {}
+            raw_prefixes = affixes.get("prefixes") if affixes.get("prefixes") is not None else _DEFAULT_STOPWORD_PREFIXES
+            raw_suffixes = affixes.get("suffixes") if affixes.get("suffixes") is not None else _DEFAULT_STOPWORD_SUFFIXES
             prefixes = sorted(
-                (p for p in (affixes.get("prefixes") if affixes.get("prefixes") is not None else _DEFAULT_STOPWORD_PREFIXES) if p),
+                {normalize(p, pack) for p in raw_prefixes if p},
                 key=len,
                 reverse=True,
             )
             suffixes = sorted(
-                (s for s in (affixes.get("suffixes") if affixes.get("suffixes") is not None else _DEFAULT_STOPWORD_SUFFIXES) if s),
+                {normalize(s, pack) for s in raw_suffixes if s},
                 key=len,
                 reverse=True,
             )
+            prefixes = [p for p in prefixes if p]
+            suffixes = [s for s in suffixes if s]
             script_cls = _get_script_char_class(pack)
             alternation = "|".join(re.escape(w) for w in stopwords)
-            pfx_grp = f"({'|'.join(re.escape(p) for p in prefixes)})?" if prefixes else "()"
-            sfx_grp = f"({'|'.join(re.escape(s) for s in suffixes)})?" if suffixes else "()"
-            _STOPWORD_REGEX_CACHE[pack_id] = re.compile(
-                rf"(^|[^{script_cls}]){pfx_grp}(?:{alternation}){sfx_grp}(?=[^{script_cls}]|$)"
+            pfx_grp = f"(?:{'|'.join(re.escape(p) for p in prefixes)})?" if prefixes else ""
+            sfx_grp = f"(?:{'|'.join(re.escape(s) for s in suffixes)})?" if suffixes else ""
+            _STOPWORD_REGEX_CACHE[pack_id] = (
+                re.compile(rf"[{script_cls}]+"),
+                re.compile(rf"^{pfx_grp}(?:{alternation}){sfx_grp}$"),
             )
 
-    pattern = _STOPWORD_REGEX_CACHE[pack_id]
-    if pattern is None:
+    entry = _STOPWORD_REGEX_CACHE[pack_id]
+    if entry is None:
         return corpus
 
-    def replace_func(m):
-        p1 = m.group(1) or ""
-        p2 = m.group(2) or ""
-        p3 = m.group(3) or ""
-        return f"{p1}{p2}{p3}"
+    token_scan, sw_match = entry
 
-    return pattern.sub(replace_func, corpus)
+    def replace_func(m):
+        tok = m.group(0)
+        if sw_match.match(normalize(tok, pack)):
+            return ""
+        return tok
+
+    return token_scan.sub(replace_func, corpus)
 
 def removeStopwords(corpus: str, pack: dict) -> str:
     return remove_stopwords(corpus, pack)

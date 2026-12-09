@@ -82,5 +82,18 @@ Each item records the default chosen during the NLP correctness pass, the altern
    - **Removed corrupted / non-abbreviation entries**: `ዓም` (plain word that corrupted `ዓምና` and `የዓምደ`), `ግርማ/ልምጭ → ኃይለ ልምጭ`, `ፌ/ደ/አ/ወ → ኃላፊነቱ የተወሰነ የግል ማህበር`, `አ/ኢ → አዲስ አበባ`, run-on OCR artifacts (`መርዕድጦቢያጋዜጣና/መጽ`, `ወ/ቂርቆስጦቢያጋዜጣና/መጽ`, `ፀጋዬጦቢያጋዜጣና/መጽ`, `ጠ/ሚኒስትሩአያይዘውም`, `የጅቡቲውየውጪ/ጉ/ሚ/ር`, `ይችላልው/ጉ/ሚ`, `ሰዓትም/ሊ/መንበር`), and slash-separated plain words (`ተሾሙ/ወረዱ`, `ነው/ናት`, `ሊማትድ/ካናዳ`).
    - **Review needed**: Confirm no valid abbreviations were dropped by the `validate-pack` heuristic (`[./-]` separator required + key prefix resembles expansion).
 
+---
+
+## Phase 5: Stopword Remover
+
+1. **Function-words-only stopword list**:
+   - **Default chosen**: Rebuilt `am.json` `stopwords` to 180 function words (pronouns, conjunctions, prepositions, postpositions, demonstratives, interrogatives, copulas/auxiliaries, discourse connectives).
+   - **Removed content words, entities, sentiment words, and raw suffixes**: `ሀገር`, `ህዝብ`, `ልጅ`, `ሰው`, `ሰዎች`, `ስራ`, `መንግስት`, `ከተማ`, `ዜና`, `ችግር`, `ጥሩ`, `መልካም`, `ታላቅ`, `ትልቅ`, `ትክክል`, `ደስ`, `አመሰግናለሁ`, `ተማሪዎች`, `ዶክተር`, `ሴት`, `ወንድ`, `ብር`, `ቢቢሲ`, `የኢትዮጵያ`, `በኢትዮጵያ`, `ቀን`, `ሰአት`, `ነገ`, `ትላንት`, `ትናንት`, `ቦታ`, `ስም`, `ቁጥር`, `ጉዳይ`, `ድጋፍ`, `ክልል`, `ክፍል`, `ጊዜ`, `ግዜ`, `ነገር`, `ነገሮች`, `ነገሮችን`, `አቶ`, `ወይዘሮ`, `ወይዘሪት`, `ዎች`, `አችን`, `አቸው`, `አችሁ`, `አቸን`, `አችው`, `ኡት`, `ኢት`, `ኢዋ`, `ኢያ`, `ኣት`, `ኤል`, `ኤት`, `ኦት`, `ኦቸ`, `ኦች`, `ኧም`, `ኧት`, `ኧቸ`, `ኧች`, `አን`, `አት`, `አል`, `አስ`, `እን`, `እስክ`, `በት`, `ስም`, `ስር`, `ስት`, `ተጨማሪ`, `አስፈላጊ`, `ቀላል`, `ዋና`, `መልክ`, `ምሳሌ`, `ዘዴ`, `ድርጊቶች`, `ቤተሰቦችዎ`, `ለድርጊቶችዎ`, `በሰላም`, `አሜን`, `ጎሽ`, `ውይ`, `ወይኔ`, `እሽ`, `እባክህ`, `እባክሸ`, `እባክዎ`, `ይሞታል`, `ያሳዝናል`, `ጠፍቷል`, `ገልጸዋል`, `ገልጿል`, `ተገለጸ`, `ተገልጿል`, `ተጠናቅቋል`, `ተከናውኗል`, `ተናግረዋል`, `ብለዋል`, `ብላ`, `ብሎ`, `ብለህ`, `አስታወቀ`, `አስታውሰዋል`, `አስታውቀዋል`, `አሳሰበ`, `አሳስበዋል`, `አስረድተዋል`, `አስገነዘቡ`, `አስገንዝበዋል`, `አበራራ`, `አበራርተው`, `አብራርተዋል`, `አመልክተዋል`, `መግለጹን`, `የገለጹት`, `እንደተናገሩት`, `እንደተገለጸው`, `እንደአስረዱት`, `እንደገለጹት`, `ሲሉ`, `ሲል`, `ሲናገር`, `ይናገራሉ`, `ይገልጻል`, `ይገባል`, `ይታወሳል`, `ይሰማቸዋል`, `ያደርጋል`, `ያፈሳሉ`, `ይችላል`, `አላውቅም`, `አታውቅም`, `አደረገው`, `ማድረግ`, `መሥራት`, `መኖር`, `መሆን`, `መሆኑ`, `ማለት`, `ማለቱ`, `ተባለ`, `ተው`, `በለው`, `በል`, `በቃ`, `ለማለት`, `ለይ`, `በይ`, `አዊ`, `አዊት`, `አም`, `እግር`, `ዳር`, `ጉድ`, `ዝም`, `ቲም`, `ተራ`, `መላ`, `ልክ`, `ልዩ`, `አማካይ`, `አይነት`, `አንጻር`, `ወቅት`, `ወትሮ`, `ወደፊት`, `የወደፊቱ`, `ወዘተ`, `ደህና`, `ደሞ`, `ረገድ`, `ሳቢያ`, `በሰሞኑ`, `በስቲያ`, `ሰሞን`, `ሰሞኑን`, `ከሰሞኑ`, `የሰሞኑ`, `በርቷል`, `በርካታ`, `ተመሳሳይ`, `በተመሳሳይ`, `የተለያየ`, `የተለያዩ`, `የሚገኙ`, `የሚገኝ`, `የሚ`, `እጅግ`, `በጣም`, `ቶሎ`, `ከፍ`, `ዝቅ`, `ቸር` (and variants).
+   - **Review needed**: Confirm the 180-word function-word list and whether any discourse/auxiliary word should be added or removed.
+
+2. **Whole-token stopword removal**:
+   - **Default chosen**: When a stopword (with optional `stopword_affixes` prefix/suffix) matches a token, remove the entire token rather than leaving orphaned `የ`/`ለ`/`በ`/`ም`/`ን`.
+
+
 
 
