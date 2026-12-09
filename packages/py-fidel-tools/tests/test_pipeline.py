@@ -220,6 +220,13 @@ def test_sentiment_analysis(am_pack, pipeline):
     neu = pipeline.analyze_sentiment("ዛሬ ወደ ትምህርት ቤት ሄደ።")
     assert neu["label"] == "neutral"
 
+    # Phase 6: negation window, decay, and conjugated negatives
+    assert pipeline.analyze_sentiment("መልካም ዜና የለም።")["label"] == "negative"
+    assert pipeline.analyze_sentiment("አልተደሰትኩም።")["label"] == "negative"
+    assert pipeline.analyze_sentiment("አይጠቅምም።")["label"] == "negative"
+    assert pipeline.analyze_sentiment("በጣም ዛሬ ወደ ቤት ጥሩ")["raw_score"] == 1.0
+    assert pipeline.analyze_sentiment("አይደለም ዛሬ ወደ ቤት ጥሩ")["label"] == "positive"
+
 
 def test_spacy_tokenizer_wrapper(pipeline):
     try:

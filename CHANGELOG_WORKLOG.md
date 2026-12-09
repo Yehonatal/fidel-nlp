@@ -94,6 +94,21 @@ Tracking before/after metrics, unit test counts, and conformance pass/fail count
   - After: **5/5 passed (0 failed)** across TS, WASM, PY-PURE, and PY-NATIVE
 - **Unit tests**: Rust 12 passed, `@fidel-tools/core` 54 passed, `@fidel-tools/lang-am` 4 passed, `@fidel-tools/validate-pack` 9 passed, Python 15 passed (1 skipped).
 
+---
+
+## Phase 6: Sentiment (Experimental)
+
+- **Changes**:
+  - Replaced single-token `i + 1` trailing negator check with a 3-token lookahead window (stopping on intervening polarity/intensifier tokens) across TS (`packages/core/src/sentiment.ts`) and Python (`packages/py-fidel-tools/fidel_tools/__init__.py`), so `መልካም ዜና የለም።` scores negative.
+  - Added 2-token TTL decay (`negateNextTtl = 2`, `intensifierTtl = 2`) so forward negators and intensifiers expire after 2 non-polarity tokens.
+  - Added conjugated negative verb handling (`አልተደሰትኩም`, `አይጠቅምም`, `አልወደድኩም`) via negative prefix + optional passive `ተ` + negative suffix stripping and 3+ consonant-skeleton matching (`felig_transliterate` stripped of vowels) before stemming.
+  - Marked sentiment analysis as **Experimental** in `README.md`, `packages/core/README.md`, `packages/py-fidel-tools/README.md`, and `docs/limitations.md`.
+- **Conformance (`sentiment`)**:
+  - Before: 3/6 passed (3 failed) per runtime
+  - After: **6/6 passed (0 failed)** across TS, WASM, PY-PURE, and PY-NATIVE
+- **Unit tests**: Rust 12 passed, `@fidel-tools/core` 55 passed, `@fidel-tools/lang-am` 4 passed, `@fidel-tools/validate-pack` 9 passed, Python 15 passed (1 skipped).
+
+
 
 
 

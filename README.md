@@ -107,6 +107,9 @@ print(stem)  # "ልጅ"
 
 ## Performance & Benchmarks
 
+> [!NOTE]
+> **Experimental Modules**: `analyzeSentiment` / `analyze_sentiment` is currently **experimental** (lexicon-based, not yet benchmarked on a large annotated corpus). See [docs/limitations.md](./docs/limitations.md) for details.
+
 Fidel Tools prioritizes execution speed and scalability. We measure throughput and latencies across three different target environments: pure JavaScript, compiled WebAssembly (Rust), and native Python bindings (via PyO3).
 
 ### Processing Throughput (ops/sec)

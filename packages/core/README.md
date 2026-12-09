@@ -27,6 +27,7 @@
 - **Stopword Removal**: Morphology-aware filtering with configurable `stopword_affixes`.
 - **Light Stemming**: Rule-based affix removal with `-a` vowel-restoration and protected root guards (95.60% benchmark accuracy).
 - **Bidirectional Transliteration**: Supports both Felig and deprecated SERA ASCII schemas.
+- **Sentiment Analysis (Experimental)**: Schema-driven, negation-aware lexicon sentiment analysis (`analyzeSentiment`). Experimental — not yet benchmarked on a large annotated corpus.
 - **Indexing & Term Weighting**: Homophone-normalized `O(1)` posting accumulation and guarded TF-IDF calculation.
 
 ---
@@ -86,6 +87,7 @@ Unified preprocessing context.
 - `sentenceTokenize(text: string): string[]`: Tokenizes text into sentences.
 - `wordTokenize(text: string): string[]`: Tokenizes text into words while preserving abbreviations and decimals.
 - `convertNumbers(text: string): string`: Converts Ethiopic numerals in text to Arabic numbers.
+- `analyzeSentiment(text: string): SentimentResult`: *(Experimental)* Lexicon-based, negation-aware sentiment scoring.
 - `stem(word: string): string`: Extracts the base form of an Amharic word.
 - `removeStopwords(corpus: string): string`: Strips stopwords using boundary and affix rules.
 - `lexAnalyze(corpus: string): string`: Standardizes text, expands abbreviations, and strips punctuation/numbers.

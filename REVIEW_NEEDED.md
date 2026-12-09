@@ -94,6 +94,21 @@ Each item records the default chosen during the NLP correctness pass, the altern
 2. **Whole-token stopword removal**:
    - **Default chosen**: When a stopword (with optional `stopword_affixes` prefix/suffix) matches a token, remove the entire token rather than leaving orphaned `የ`/`ለ`/`በ`/`ም`/`ን`.
 
+---
+
+## Phase 6: Sentiment (Experimental)
+
+1. **Trailing negation lookahead window**:
+   - **Default chosen**: Scan up to `3` tokens ahead (`i + 1 .. i + 3`), stopping if another polarity word or intensifier intervenes.
+   - **Alternative**: Sentence-wide trailing negation or `1`-token (`i + 1`) only.
+2. **Forward negation & intensifier TTL**:
+   - **Default chosen**: Expire `negateNext` and `pendingIntensifier` after `2` intervening non-polarity tokens (`negateNextTtl = 2`, `intensifierTtl = 2`).
+   - **Alternative**: `1` token or `3` tokens, or resetting on punctuation only.
+3. **Consonant-skeleton fallback for conjugated verbs**:
+   - **Default chosen**: Match 3+ consonant skeletons (`felig_transliterate` stripped of vowels `[aeiuEoI]`) for lexicon entries and conjugated negative verbs (after stripping `አለመ/አል/አይ/አት/አን`, optional passive `ተ`, and negative suffixes `ኩም/ሁም/ችም/ንም/ውም/ም/ኩ/ሁ/ች/ን/ው`).
+   - **Alternative**: Maintain explicit conjugated verb stems in `am.json` `sentiment.positive_words` / `negative_words` (safer against homograph skeleton collisions such as `ትልቅ` ↔ `ታላቅ`).
+
+
 
 
 

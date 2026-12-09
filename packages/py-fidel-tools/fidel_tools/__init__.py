@@ -879,13 +879,22 @@ def weigh_terms(index: dict, type_of_index: str) -> dict:
 def weighTerms(index: dict, type_of_index: str) -> dict:
     return weigh_terms(index, type_of_index)
 
+_DEFAULT_CONJUGATED_NEG_PREFIXES = ["አለመ", "አል", "አይ", "አት", "አን"]
+_CONJUGATED_NEG_SUFFIXES = ["ኩም", "ሁም", "ችም", "ንም", "ውም", "ም", "ኩ", "ሁ", "ች", "ን", "ው"]
+_SKELETON_VOWELS_RE = re.compile(r"[aeiuEoI]")
+
+def _to_consonant_skeleton(word: str, pack: dict) -> str:
+    latin = felig_transliterate(word, "am", pack)
+    return _SKELETON_VOWELS_RE.sub("", latin)
+
 def _populate_sentiment_maps(
     entries: dict | None, stopword_set: set[str], pack: dict
-) -> tuple[dict[str, float], dict[str, float]]:
+) -> tuple[dict[str, float], dict[str, float], dict[str, float]]:
     exact: dict[str, float] = {}
     stemmed: dict[str, float] = {}
+    skeleton: dict[str, float] = {}
     if not entries:
-        return exact, stemmed
+        return exact, stemmed, skeleton
     for raw_key, weight in entries.items():
         if not raw_key or not isinstance(weight, (int, float)) or not math.isfinite(weight):
             continue
@@ -900,18 +909,27 @@ def _populate_sentiment_maps(
             and stemmed_key not in stemmed
         ):
             stemmed[stemmed_key] = float(weight)
-    return exact, stemmed
+        if norm_key and norm_key not in stopword_set:
+            skel = _to_consonant_skeleton(norm_key, pack)
+            if len(skel) >= 3 and skel not in skeleton:
+                skeleton[skel] = float(weight)
+    return exact, stemmed, skeleton
 
 def _get_sentiment_cache(pack: dict):
     pack_id = id(pack)
     if pack_id not in _SENTIMENT_CACHE:
         cfg = pack.get("sentiment") or {}
         stopword_set = {normalize(sw, pack) for sw in (pack.get("stopwords") or []) if sw}
-        pos_exact, pos_stemmed = _populate_sentiment_maps(cfg.get("positive_words"), stopword_set, pack)
-        neg_exact, neg_stemmed = _populate_sentiment_maps(cfg.get("negative_words"), stopword_set, pack)
+        pos_exact, pos_stemmed, pos_skeleton = _populate_sentiment_maps(
+            cfg.get("positive_words"), stopword_set, pack
+        )
+        neg_exact, neg_stemmed, neg_skeleton = _populate_sentiment_maps(
+            cfg.get("negative_words"), stopword_set, pack
+        )
         negators = {normalize(n, pack) for n in (cfg.get("negators") or []) if n}
+        raw_neg_prefixes = list(cfg.get("negation_prefixes") or []) + _DEFAULT_CONJUGATED_NEG_PREFIXES
         neg_prefixes = sorted(
-            (normalize(p, pack) for p in (cfg.get("negation_prefixes") or []) if p),
+            {normalize(p, pack) for p in raw_neg_prefixes if p},
             key=len,
             reverse=True,
         )
@@ -938,6 +956,8 @@ def _get_sentiment_cache(pack: dict):
             neg_exact,
             pos_stemmed,
             neg_stemmed,
+            pos_skeleton,
+            neg_skeleton,
             stopword_set,
             negators,
             neg_prefixes,
@@ -960,6 +980,8 @@ def _lookup_base_polarity(
     neg_exact: dict,
     pos_stemmed: dict,
     neg_stemmed: dict,
+    pos_skeleton: dict,
+    neg_skeleton: dict,
     stopword_set: set[str],
     trailing_suffixes: list[str],
     pack: dict,
@@ -983,11 +1005,89 @@ def _lookup_base_polarity(
             return pos_stemmed[stemmed]
         if stemmed in neg_stemmed:
             return -neg_stemmed[stemmed]
+    skel = _to_consonant_skeleton(token, pack)
+    if len(skel) >= 3:
+        if skel in pos_skeleton:
+            return pos_skeleton[skel]
+        if skel in neg_skeleton:
+            return -neg_skeleton[skel]
+    return None
+
+def _lookup_token_polarity(
+    token: str,
+    pos_exact: dict,
+    neg_exact: dict,
+    pos_stemmed: dict,
+    neg_stemmed: dict,
+    pos_skeleton: dict,
+    neg_skeleton: dict,
+    stopword_set: set[str],
+    neg_prefixes: list[str],
+    trailing_suffixes: list[str],
+    pack: dict,
+) -> tuple[float, bool] | None:
+    direct = _lookup_exact_polarity(token, pos_exact, neg_exact)
+    if direct is not None:
+        return (direct, False)
+    for prefix in neg_prefixes:
+        if token.startswith(prefix) and len(token) > len(prefix) + 1:
+            remainder = token[len(prefix):]
+            base_candidates = [remainder]
+            if remainder.startswith("ተ") and len(remainder) > 2:
+                base_candidates.append(remainder[1:])
+            for base_cand in base_candidates:
+                inner = _lookup_base_polarity(
+                    base_cand,
+                    pos_exact,
+                    neg_exact,
+                    pos_stemmed,
+                    neg_stemmed,
+                    pos_skeleton,
+                    neg_skeleton,
+                    stopword_set,
+                    trailing_suffixes,
+                    pack,
+                )
+                if inner is not None:
+                    return (-inner, True)
+                for sfx in _CONJUGATED_NEG_SUFFIXES:
+                    if base_cand.endswith(sfx) and len(base_cand) > len(sfx) + 1:
+                        stripped = base_cand[: len(base_cand) - len(sfx)]
+                        stripped_inner = _lookup_base_polarity(
+                            stripped,
+                            pos_exact,
+                            neg_exact,
+                            pos_stemmed,
+                            neg_stemmed,
+                            pos_skeleton,
+                            neg_skeleton,
+                            stopword_set,
+                            trailing_suffixes,
+                            pack,
+                        )
+                        if stripped_inner is not None:
+                            return (-stripped_inner, True)
+    stemmed_hit = _lookup_base_polarity(
+        token,
+        pos_exact,
+        neg_exact,
+        pos_stemmed,
+        neg_stemmed,
+        pos_skeleton,
+        neg_skeleton,
+        stopword_set,
+        trailing_suffixes,
+        pack,
+    )
+    if stemmed_hit is not None:
+        return (stemmed_hit, False)
     return None
 
 def analyze_sentiment(text: str, pack: dict) -> dict:
     """
     Performs schema-driven, negation-aware lexicon sentiment analysis on Ethiopic/Amharic text.
+
+    Experimental: lexicon-based sentiment analysis has not yet been benchmarked on a large annotated corpus.
     """
     if not text:
         return {
@@ -1003,6 +1103,8 @@ def analyze_sentiment(text: str, pack: dict) -> dict:
         neg_exact,
         pos_stemmed,
         neg_stemmed,
+        pos_skeleton,
+        neg_skeleton,
         stopword_set,
         negators,
         neg_prefixes,
@@ -1015,8 +1117,10 @@ def analyze_sentiment(text: str, pack: dict) -> dict:
 
     raw_score = 0.0
     pending_intensifier = 1.0
+    intensifier_ttl = 0
     negate_next = False
-    consumed_trailing = False
+    negate_next_ttl = 0
+    consumed_negators: set[int] = set()
 
     matched_pos = []
     matched_neg = []
@@ -1025,47 +1129,59 @@ def analyze_sentiment(text: str, pack: dict) -> dict:
     for i, tok in enumerate(tokens):
         if tok in negators:
             matched_negators.append(tok)
-            if consumed_trailing:
-                consumed_trailing = False
-            else:
+            if i not in consumed_negators:
                 negate_next = True
+                negate_next_ttl = 2
             continue
 
         if tok in intensifiers:
             pending_intensifier = intensifiers[tok]
-            consumed_trailing = False
+            intensifier_ttl = 2
             continue
 
-        delta = _lookup_exact_polarity(tok, pos_exact, neg_exact)
-        negated_by_prefix = False
-        if delta is None:
-            for prefix in neg_prefixes:
-                if tok.startswith(prefix) and len(tok) > len(prefix) + 1:
-                    inner = _lookup_base_polarity(
-                        tok[len(prefix):],
+        hit = _lookup_token_polarity(
+            tok,
+            pos_exact,
+            neg_exact,
+            pos_stemmed,
+            neg_stemmed,
+            pos_skeleton,
+            neg_skeleton,
+            stopword_set,
+            neg_prefixes,
+            trailing_suffixes,
+            pack,
+        )
+
+        if hit is not None:
+            delta, negated_by_prefix = hit
+            has_trailing = False
+            max_lookahead = min(len(tokens) - 1, i + 3)
+            for j in range(i + 1, max_lookahead + 1):
+                ahead = tokens[j]
+                if ahead in negators:
+                    has_trailing = True
+                    consumed_negators.add(j)
+                    break
+                if (
+                    ahead in intensifiers
+                    or _lookup_token_polarity(
+                        ahead,
                         pos_exact,
                         neg_exact,
                         pos_stemmed,
                         neg_stemmed,
+                        pos_skeleton,
+                        neg_skeleton,
                         stopword_set,
+                        neg_prefixes,
                         trailing_suffixes,
                         pack,
                     )
-                    if inner is not None:
-                        delta = -inner
-                        negated_by_prefix = True
-                        break
-        if delta is None:
-            delta = _lookup_base_polarity(
-                tok, pos_exact, neg_exact, pos_stemmed, neg_stemmed, stopword_set, trailing_suffixes, pack
-            )
-
-        if delta is not None:
-            next_tok = tokens[i + 1] if i + 1 < len(tokens) else None
-            has_trailing = next_tok is not None and next_tok in negators
+                    is not None
+                ):
+                    break
             is_negated = negate_next or has_trailing
-            if has_trailing:
-                consumed_trailing = True
 
             contribution = delta * pending_intensifier * (-1.0 if is_negated else 1.0)
             raw_score += contribution
@@ -1078,9 +1194,18 @@ def analyze_sentiment(text: str, pack: dict) -> dict:
                 matched_neg.append(tok)
 
             pending_intensifier = 1.0
+            intensifier_ttl = 0
             negate_next = False
+            negate_next_ttl = 0
         else:
-            consumed_trailing = False
+            if negate_next:
+                negate_next_ttl -= 1
+                if negate_next_ttl <= 0:
+                    negate_next = False
+            if intensifier_ttl > 0:
+                intensifier_ttl -= 1
+                if intensifier_ttl <= 0:
+                    pending_intensifier = 1.0
 
     score = math.tanh(raw_score / 2.0)
     label = "neutral"
