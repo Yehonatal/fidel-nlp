@@ -787,49 +787,20 @@ fn is_latin_vowel(c: char) -> bool {
     matches!(c.to_ascii_lowercase(), 'a' | 'e' | 'i' | 'o' | 'u')
 }
 
-/// Matches JS `/.+([^aeiou])[aeiou]\1[aeiou].?/i`
-fn matches_redup_infix(cv: &str) -> bool {
-    let chars: Vec<char> = cv.chars().collect();
-    if chars.len() < 5 {
-        return false;
-    }
-    for i in 1..=(chars.len() - 4) {
-        let c1 = chars[i];
-        let v1 = chars[i + 1];
-        let c2 = chars[i + 2];
-        let v2 = chars[i + 3];
-        if !is_latin_vowel(c1)
-            && is_latin_vowel(v1)
-            && c1.eq_ignore_ascii_case(&c2)
-            && is_latin_vowel(v2)
-        {
-            return true;
-        }
-    }
-    false
-}
-
-/// Matches JS `/^(.+)a\1$/i`
-fn matches_redup_a(cv: &str) -> bool {
-    let chars: Vec<char> = cv.chars().collect();
-    if chars.len() < 3 || chars.len() % 2 == 0 {
-        return false;
-    }
-    let half = chars.len() / 2;
-    if !chars[half].eq_ignore_ascii_case(&'a') {
-        return false;
-    }
-    chars[..half]
-        .iter()
-        .zip(chars[half + 1..].iter())
-        .all(|(a, b)| a.eq_ignore_ascii_case(b))
+#[derive(Clone, Debug)]
+struct AffixEntry {
+    cv: String,
+    raw_len: usize,
+    raw: String,
 }
 
 pub struct Stemmer {
     raw_prefixes: Vec<String>,
-    prefixes: Vec<String>,
-    suffixes: Vec<String>,
+    prefixes: Vec<AffixEntry>,
+    suffixes: Vec<AffixEntry>,
     protected_set: HashSet<String>,
+    lexicon_set: HashSet<String>,
+    default_min_single_len: usize,
     char_map: HashMap<char, char>,
     transliterator: Transliterator,
 }
@@ -844,6 +815,30 @@ impl Stemmer {
         suffix_rewrites: Option<HashMap<String, String>>,
         extra_cv_suffixes: Option<Vec<String>>,
     ) -> Self {
+        Self::with_lexicon(
+            raw_prefixes,
+            raw_suffixes,
+            protected_words,
+            felig_map,
+            char_map,
+            suffix_rewrites,
+            extra_cv_suffixes,
+            None,
+            None,
+        )
+    }
+
+    pub fn with_lexicon(
+        raw_prefixes: Vec<String>,
+        raw_suffixes: Vec<String>,
+        protected_words: Vec<String>,
+        felig_map: HashMap<String, String>,
+        char_map: Option<HashMap<String, String>>,
+        suffix_rewrites: Option<HashMap<String, String>>,
+        extra_cv_suffixes: Option<Vec<String>>,
+        lexicon: Option<Vec<String>>,
+        min_single_affix_stem_length: Option<usize>,
+    ) -> Self {
         let mut rust_char_map = HashMap::new();
         if let Some(ref cm) = char_map {
             for (k, v) in cm {
@@ -852,6 +847,16 @@ impl Stemmer {
                 }
             }
         }
+
+        let norm_with_map = |s: &str| -> String {
+            if rust_char_map.is_empty() {
+                s.to_string()
+            } else {
+                s.chars()
+                    .map(|c| *rust_char_map.get(&c).unwrap_or(&c))
+                    .collect()
+            }
+        };
 
         let transliterator = Transliterator::new(felig_map, char_map);
 
@@ -866,53 +871,95 @@ impl Stemmer {
 
         let effective_extra_cv: Vec<String> = match extra_cv_suffixes {
             Some(list) => list,
-            None => vec!["Wa".to_string()],
+            None => vec!["tWa".to_string(), "tuWa".to_string(), "Wa".to_string()],
         };
 
-        let mut sfx_set: HashSet<String> = HashSet::new();
-        for suffix in &raw_suffixes {
-            let t = transliterator.to_latin(suffix);
-            if !t.is_empty() {
-                sfx_set.insert(t);
+        let mut sfx_map: HashMap<String, AffixEntry> = HashMap::new();
+        let mut add_sfx = |cv: String, raw_len: usize, raw: String| {
+            if cv.is_empty() {
+                return;
             }
+            let replace = match sfx_map.get(&cv) {
+                Some(existing) => raw_len > existing.raw_len,
+                None => true,
+            };
+            if replace {
+                sfx_map.insert(cv.clone(), AffixEntry { cv, raw_len, raw });
+            }
+        };
+
+        for suffix in &raw_suffixes {
+            let raw_len = suffix.chars().count();
+            let norm_sfx = norm_with_map(suffix);
+            let t = transliterator.to_latin(&norm_sfx);
+            add_sfx(t, raw_len, norm_sfx);
             for (from_prefix, to_prefix) in &effective_rewrites {
                 if let Some(rest) = suffix.strip_prefix(from_prefix.as_str()) {
                     let mut alt = String::from(to_prefix.as_str());
                     alt.push_str(rest);
-                    let alt_t = transliterator.to_latin(&alt);
-                    if !alt_t.is_empty() {
-                        sfx_set.insert(alt_t);
-                    }
+                    let norm_alt = norm_with_map(&alt);
+                    let alt_t = transliterator.to_latin(&norm_alt);
+                    add_sfx(alt_t, raw_len, norm_alt);
                 }
             }
         }
         for extra in effective_extra_cv {
             if !extra.is_empty() {
-                sfx_set.insert(extra);
+                let raw_len = if extra == "Wa" { 1 } else { 2 };
+                add_sfx(extra.clone(), raw_len, extra);
             }
         }
 
-        let mut pfx_set: HashSet<String> = HashSet::new();
+        let mut pfx_map: HashMap<String, AffixEntry> = HashMap::new();
         for prefix in &raw_prefixes {
-            let t = transliterator.to_latin(prefix);
-            if !t.is_empty() {
-                pfx_set.insert(t);
+            let raw_len = prefix.chars().count();
+            let norm_pfx = norm_with_map(prefix);
+            let t = transliterator.to_latin(&norm_pfx);
+            if !t.is_empty() && !pfx_map.contains_key(&t) {
+                pfx_map.insert(
+                    t.clone(),
+                    AffixEntry {
+                        cv: t,
+                        raw_len,
+                        raw: norm_pfx,
+                    },
+                );
             }
         }
 
-        let mut suffixes: Vec<String> = sfx_set.into_iter().collect();
-        suffixes.sort_by(|a, b| b.len().cmp(&a.len()).then_with(|| a.cmp(b)));
+        let mut suffixes: Vec<AffixEntry> = sfx_map.into_values().collect();
+        suffixes.sort_by(|a, b| b.cv.len().cmp(&a.cv.len()).then_with(|| a.cv.cmp(&b.cv)));
 
-        let mut prefixes: Vec<String> = pfx_set.into_iter().collect();
-        prefixes.sort_by(|a, b| b.len().cmp(&a.len()).then_with(|| a.cmp(b)));
+        let mut prefixes: Vec<AffixEntry> = pfx_map.into_values().collect();
+        prefixes.sort_by(|a, b| b.cv.len().cmp(&a.cv.len()).then_with(|| a.cv.cmp(&b.cv)));
 
-        let protected_set: HashSet<String> = protected_words.into_iter().collect();
+        let protected_set: HashSet<String> = protected_words
+            .into_iter()
+            .filter(|w| !w.is_empty())
+            .map(|w| norm_with_map(&w))
+            .collect();
+
+        let mut lexicon_set: HashSet<String> = protected_set.clone();
+        if let Some(lex) = lexicon {
+            for w in lex {
+                if !w.is_empty() {
+                    lexicon_set.insert(norm_with_map(&w));
+                }
+            }
+        }
+
+        let norm_raw_prefixes: Vec<String> = raw_prefixes
+            .into_iter()
+            .map(|p| norm_with_map(&p))
+            .collect();
 
         Stemmer {
-            raw_prefixes,
+            raw_prefixes: norm_raw_prefixes,
             prefixes,
             suffixes,
             protected_set,
+            lexicon_set,
+            default_min_single_len: min_single_affix_stem_length.unwrap_or(3),
             char_map: rust_char_map,
             transliterator,
         }
@@ -929,22 +976,16 @@ impl Stemmer {
         out
     }
 
-    fn has_minimum_stem_length(&self, cv: &str) -> bool {
-        if cv.is_empty() {
-            return false;
-        }
-        self.transliterator.from_latin(cv).chars().count() >= 2
-    }
-
     fn match_protected(&self, candidate: &str) -> Option<String> {
-        if self.protected_set.is_empty() {
+        if self.protected_set.is_empty() || candidate.is_empty() {
             return None;
         }
-        if self.protected_set.contains(candidate) {
-            return Some(candidate.to_string());
+        let norm_cand = self.normalize_homophones(candidate);
+        if self.protected_set.contains(&norm_cand) {
+            return Some(norm_cand);
         }
         for prefix in &self.raw_prefixes {
-            if let Some(stripped) = candidate.strip_prefix(prefix.as_str()) {
+            if let Some(stripped) = norm_cand.strip_prefix(prefix.as_str()) {
                 if self.protected_set.contains(stripped) {
                     return Some(stripped.to_string());
                 }
@@ -954,7 +995,7 @@ impl Stemmer {
     }
 
     fn match_protected_cv(&self, cv: &str) -> Option<String> {
-        if self.protected_set.is_empty() {
+        if self.protected_set.is_empty() || cv.is_empty() {
             return None;
         }
         let direct = self.transliterator.from_latin(cv);
@@ -968,11 +1009,77 @@ impl Stemmer {
         self.match_protected(&restored)
     }
 
+    fn can_strip_affix(
+        &self,
+        candidate_cv: &str,
+        affix: &AffixEntry,
+        is_light: bool,
+        min_single_len: usize,
+    ) -> bool {
+        if candidate_cv.is_empty() {
+            return false;
+        }
+        let am = self.transliterator.from_latin(candidate_cv);
+        let len = am.chars().count();
+        if !is_light {
+            return len >= 2;
+        }
+        if affix.raw_len == 1 || affix.raw == "እን" {
+            if len >= min_single_len {
+                return true;
+            }
+            if len >= 2 {
+                if self.lexicon_set.contains(&am) {
+                    return true;
+                }
+                let mut with_a = String::with_capacity(candidate_cv.len() + 1);
+                with_a.push_str(candidate_cv);
+                with_a.push('a');
+                let am_a = self.transliterator.from_latin(&with_a);
+                if self.lexicon_set.contains(&am_a) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        len >= 2
+    }
+
+    fn try_restore_elided_a(&self, candidate_cv: &str, stripped_cv: &str) -> String {
+        if !stripped_cv.starts_with('a') {
+            return candidate_cv.to_string();
+        }
+        let direct = self.transliterator.from_latin(candidate_cv);
+        if self.lexicon_set.contains(&direct) || self.protected_set.contains(&direct) {
+            return candidate_cv.to_string();
+        }
+        let mut restored_cv = String::with_capacity(candidate_cv.len() + 1);
+        restored_cv.push_str(candidate_cv);
+        restored_cv.push('a');
+        let restored = self.transliterator.from_latin(&restored_cv);
+        if self.lexicon_set.contains(&restored) || self.protected_set.contains(&restored) {
+            restored_cv
+        } else {
+            candidate_cv.to_string()
+        }
+    }
+
     pub fn stem(&self, word: &str) -> String {
+        self.stem_with_mode(word, "light", None)
+    }
+
+    pub fn stem_with_mode(
+        &self,
+        word: &str,
+        mode: &str,
+        min_single_affix_stem_length: Option<usize>,
+    ) -> String {
         if word.is_empty() {
             return String::new();
         }
 
+        let is_light = mode != "aggressive";
+        let min_single_len = min_single_affix_stem_length.unwrap_or(self.default_min_single_len);
         let norm_word = self.normalize_homophones(word);
 
         if let Some(hit) = self.match_protected(word) {
@@ -984,51 +1091,112 @@ impl Stemmer {
             }
         }
 
+        if is_light && self.lexicon_set.contains(&norm_word) {
+            return norm_word;
+        }
+
         let mut cv = self.transliterator.to_latin(&norm_word);
 
-        // Remove longest matching suffix
-        for sfx in &self.suffixes {
-            if let Some(candidate) = cv.strip_suffix(sfx.as_str()) {
-                if self.has_minimum_stem_length(candidate) {
-                    cv = candidate.to_string();
+        // 1. Suffix stripping (up to 2 passes)
+        for _ in 0..2 {
+            let mut stripped = false;
+            for sfx in &self.suffixes {
+                if let Some(candidate) = cv.strip_suffix(sfx.cv.as_str()) {
+                    if self.can_strip_affix(candidate, sfx, is_light, min_single_len) {
+                        cv = self.try_restore_elided_a(candidate, &sfx.cv);
+                        stripped = true;
+                        break;
+                    }
+                }
+            }
+            if !stripped {
+                break;
+            }
+            if let Some(hit) = self.match_protected_cv(&cv) {
+                return hit;
+            }
+            if is_light && self.lexicon_set.contains(&self.transliterator.from_latin(&cv)) {
+                break;
+            }
+        }
+
+        // 2. Prefix stripping (up to 2 passes)
+        let skip_prefix =
+            is_light && self.lexicon_set.contains(&self.transliterator.from_latin(&cv));
+        if !skip_prefix {
+            for pass in 0..2 {
+                let mut stripped = false;
+                for pfx in &self.prefixes {
+                    if pass == 1 && matches!(pfx.raw.as_str(), "የ" | "በ" | "ከ" | "ለ") {
+                        continue;
+                    }
+                    if let Some(candidate) = cv.strip_prefix(pfx.cv.as_str()) {
+                        if let (Some(last_pfx), Some(first_cand)) =
+                            (pfx.cv.chars().last(), candidate.chars().next())
+                        {
+                            if !is_latin_vowel(last_pfx)
+                                && is_latin_vowel(first_cand)
+                                && !self
+                                    .transliterator
+                                    .from_latin(&cv)
+                                    .starts_with(pfx.raw.as_str())
+                            {
+                                continue;
+                            }
+                        }
+                        if self.can_strip_affix(candidate, pfx, is_light, min_single_len) {
+                            cv = candidate.to_string();
+                            stripped = true;
+                            break;
+                        }
+                    }
+                }
+                if !stripped {
+                    break;
+                }
+                if let Some(hit) = self.match_protected_cv(&cv) {
+                    return hit;
+                }
+                if is_light && self.lexicon_set.contains(&self.transliterator.from_latin(&cv)) {
                     break;
                 }
             }
         }
 
-        if let Some(hit) = self.match_protected_cv(&cv) {
-            return hit;
-        }
-
-        // Remove longest matching prefix
-        for pfx in &self.prefixes {
-            if let Some(candidate) = cv.strip_prefix(pfx.as_str()) {
-                if self.has_minimum_stem_length(candidate) {
-                    cv = candidate.to_string();
-                    break;
+        // 3. Reduplication removal: XaX or frequentative CaCe
+        let chars: Vec<char> = cv.chars().collect();
+        if chars.len() >= 3 {
+            let half = chars.len() / 2;
+            if chars.len() % 2 == 1
+                && half >= 2
+                && chars[half].eq_ignore_ascii_case(&'a')
+                && chars[..half]
+                    .iter()
+                    .zip(chars[half + 1..].iter())
+                    .all(|(a, b)| a.eq_ignore_ascii_case(b))
+            {
+                cv = chars[..half].iter().collect();
+            } else if chars.len() >= 6 {
+                for i in 2..=(chars.len() - 4) {
+                    let c1 = chars[i];
+                    let v1 = chars[i + 1];
+                    let c2 = chars[i + 2];
+                    let v2 = chars[i + 3];
+                    if !is_latin_vowel(c1)
+                        && v1 == 'a'
+                        && c2.eq_ignore_ascii_case(&c1)
+                        && v2 == 'e'
+                    {
+                        let cand: String = chars[..i]
+                            .iter()
+                            .chain(chars[i + 2..].iter())
+                            .collect();
+                        if self.transliterator.from_latin(&cand).chars().count() >= 2 {
+                            cv = cand;
+                        }
+                        break;
+                    }
                 }
-            }
-        }
-
-        if let Some(hit) = self.match_protected_cv(&cv) {
-            return hit;
-        }
-
-        // Remove infixes (reduplication)
-        if cv.chars().count() >= 4 && matches_redup_infix(&cv) {
-            let chars: Vec<char> = cv.chars().collect();
-            if chars.len() >= 4 && !is_latin_vowel(chars[2]) && is_latin_vowel(chars[3]) {
-                let mut next = String::with_capacity(cv.len());
-                next.push(chars[0]);
-                next.push(chars[1]);
-                for &c in &chars[4..] {
-                    next.push(c);
-                }
-                cv = next;
-            }
-        } else if cv.chars().count() >= 3 && matches_redup_a(&cv) {
-            if let Some(pos) = cv.find(|c: char| c.eq_ignore_ascii_case(&'a')) {
-                cv.truncate(pos);
             }
         }
 
@@ -1052,6 +1220,8 @@ impl WasmStemmer {
         char_map_val: JsValue,
         suffix_rewrites_val: JsValue,
         extra_cv_suffixes_val: JsValue,
+        lexicon_val: JsValue,
+        min_single_affix_stem_length_val: JsValue,
     ) -> Result<WasmStemmer, JsValue> {
         let prefixes: Vec<String> = serde_wasm_bindgen::from_value(prefixes_val)?;
         let suffixes: Vec<String> = serde_wasm_bindgen::from_value(suffixes_val)?;
@@ -1063,9 +1233,23 @@ impl WasmStemmer {
             serde_wasm_bindgen::from_value(suffix_rewrites_val)?;
         let extra_cv_suffixes: Option<Vec<String>> =
             serde_wasm_bindgen::from_value(extra_cv_suffixes_val)?;
+        let lexicon: Option<Vec<String>> =
+            if lexicon_val.is_undefined() || lexicon_val.is_null() {
+                None
+            } else {
+                serde_wasm_bindgen::from_value(lexicon_val)?
+            };
+        let min_single_affix_stem_length: Option<usize> =
+            if min_single_affix_stem_length_val.is_undefined()
+                || min_single_affix_stem_length_val.is_null()
+            {
+                None
+            } else {
+                serde_wasm_bindgen::from_value(min_single_affix_stem_length_val)?
+            };
 
         Ok(WasmStemmer {
-            inner: Stemmer::new(
+            inner: Stemmer::with_lexicon(
                 prefixes,
                 suffixes,
                 protected_words,
@@ -1073,12 +1257,24 @@ impl WasmStemmer {
                 char_map,
                 suffix_rewrites,
                 extra_cv_suffixes,
+                lexicon,
+                min_single_affix_stem_length,
             ),
         })
     }
 
     pub fn stem(&self, word: &str) -> String {
         self.inner.stem(word)
+    }
+
+    pub fn stem_with_mode(
+        &self,
+        word: &str,
+        mode: &str,
+        min_single_affix_stem_length: Option<usize>,
+    ) -> String {
+        self.inner
+            .stem_with_mode(word, mode, min_single_affix_stem_length)
     }
 }
 

@@ -388,6 +388,13 @@ def felig_transliterate(word: str, lang: str, pack: dict, on_unmapped: str = "pa
 def feligTransliterate(word: str, lang: str, pack: dict, on_unmapped: str = "passthrough") -> str:
     return felig_transliterate(word, lang, pack, on_unmapped)
 
+def _normalize_homophones(word: str, pack: dict) -> str:
+    char_map = (pack.get("normalization") or {}).get("char_map") or {}
+    if not char_map:
+        return word
+    return "".join(char_map.get(c, c) for c in word)
+
+
 def _get_affixes(pack: dict):
     pack_id = id(pack)
     if pack_id not in _AFFIX_CACHE:
@@ -397,121 +404,246 @@ def _get_affixes(pack: dict):
             suffix_rewrites = {"ዎ": "ኦ"}
         extra_cv_suffixes = stemmer_config.get("extra_cv_suffixes")
         if extra_cv_suffixes is None:
-            extra_cv_suffixes = ["Wa"]
+            extra_cv_suffixes = ["tWa", "tuWa", "Wa"]
 
-        sfx_set = set()
+        sfx_map: dict[str, tuple[str, int, str]] = {}
+
+        def add_sfx(cv: str, raw_len: int, raw: str):
+            if not cv:
+                return
+            existing = sfx_map.get(cv)
+            if existing is None or raw_len > existing[1]:
+                sfx_map[cv] = (cv, raw_len, raw)
+
         for suffix in stemmer_config.get("suffixes") or []:
-            t = felig_transliterate(suffix, "am", pack)
-            if t:
-                sfx_set.add(t)
+            raw_len = len(suffix)
+            norm_sfx = _normalize_homophones(suffix, pack)
+            t = felig_transliterate(norm_sfx, "am", pack)
+            add_sfx(t, raw_len, norm_sfx)
             for from_prefix, to_prefix in suffix_rewrites.items():
                 if suffix.startswith(from_prefix):
-                    alt = to_prefix + suffix[len(from_prefix):]
+                    alt = _normalize_homophones(to_prefix + suffix[len(from_prefix) :], pack)
                     alt_t = felig_transliterate(alt, "am", pack)
-                    if alt_t:
-                        sfx_set.add(alt_t)
+                    add_sfx(alt_t, raw_len, alt)
         for extra in extra_cv_suffixes:
             if extra:
-                sfx_set.add(extra)
+                add_sfx(extra, 1 if extra == "Wa" else 2, extra)
 
-        pfx_set = set()
+        pfx_map: dict[str, tuple[str, int, str]] = {}
         for prefix in stemmer_config.get("prefixes") or []:
-            t = felig_transliterate(prefix, "am", pack)
-            if t:
-                pfx_set.add(t)
+            raw_len = len(prefix)
+            norm_pfx = _normalize_homophones(prefix, pack)
+            t = felig_transliterate(norm_pfx, "am", pack)
+            if t and t not in pfx_map:
+                pfx_map[t] = (t, raw_len, norm_pfx)
 
-        protected_set = set(stemmer_config.get("protected_words") or [])
-        _AFFIX_CACHE[pack_id] = (
-            sorted(pfx_set, key=len, reverse=True),
-            sorted(sfx_set, key=len, reverse=True),
-            protected_set,
-        )
+        protected_set = {
+            _normalize_homophones(w, pack)
+            for w in (stemmer_config.get("protected_words") or [])
+            if w
+        }
+        lexicon_set = set(protected_set)
+        for w in stemmer_config.get("lexicon") or []:
+            if w:
+                lexicon_set.add(_normalize_homophones(w, pack))
+        sentiment_cfg = pack.get("sentiment") or {}
+        for w in (sentiment_cfg.get("positive_words") or {}).keys():
+            if w:
+                lexicon_set.add(_normalize_homophones(w, pack))
+        for w in (sentiment_cfg.get("negative_words") or {}).keys():
+            if w:
+                lexicon_set.add(_normalize_homophones(w, pack))
+
+        default_min_single = stemmer_config.get("min_single_affix_stem_length", 3)
+        pfx_arr = sorted(pfx_map.values(), key=lambda x: (-len(x[0]), x[0]))
+        sfx_arr = sorted(sfx_map.values(), key=lambda x: (-len(x[0]), x[0]))
+        _AFFIX_CACHE[pack_id] = (pfx_arr, sfx_arr, protected_set, lexicon_set, default_min_single)
     return _AFFIX_CACHE[pack_id]
 
-def _normalize_homophones(word: str, pack: dict) -> str:
-    char_map = (pack.get("normalization") or {}).get("char_map") or {}
-    if not char_map:
-        return word
-    return "".join(char_map.get(c, c) for c in word)
 
-def _has_min_stem_length(cv: str, pack: dict) -> bool:
-    if not cv:
-        return False
-    return len(felig_transliterate(cv, "en", pack)) >= 2
-
-def _match_protected_word(candidate: str, protected_set: set, raw_prefixes: list) -> str | None:
+def _match_protected_word(
+    candidate: str, protected_set: set, raw_prefixes: list, pack: dict
+) -> str | None:
     if not protected_set or not candidate:
         return None
-    if candidate in protected_set:
-        return candidate
+    norm_cand = _normalize_homophones(candidate, pack)
+    if norm_cand in protected_set:
+        return norm_cand
     for prefix in raw_prefixes:
-        if candidate.startswith(prefix):
-            stripped = candidate[len(prefix):]
+        norm_pfx = _normalize_homophones(prefix, pack)
+        if norm_cand.startswith(norm_pfx):
+            stripped = norm_cand[len(norm_pfx) :]
             if stripped in protected_set:
                 return stripped
     return None
 
-def _match_protected_cv(cv: str, protected_set: set, raw_prefixes: list, pack: dict) -> str | None:
+
+def _match_protected_cv(
+    cv: str, protected_set: set, raw_prefixes: list, pack: dict
+) -> str | None:
     if not protected_set or not cv:
         return None
     direct = felig_transliterate(cv, "en", pack)
-    hit = _match_protected_word(direct, protected_set, raw_prefixes)
+    hit = _match_protected_word(direct, protected_set, raw_prefixes, pack)
     if hit:
         return hit
     restored = felig_transliterate(cv + "a", "en", pack)
-    return _match_protected_word(restored, protected_set, raw_prefixes)
+    return _match_protected_word(restored, protected_set, raw_prefixes, pack)
 
-def stem(word: str, pack: dict) -> str:
+
+def _can_strip_affix(
+    candidate_cv: str,
+    raw_len: int,
+    raw_affix: str,
+    is_light: bool,
+    min_single_len: int,
+    lexicon_set: set,
+    pack: dict,
+) -> bool:
+    if not candidate_cv:
+        return False
+    am = felig_transliterate(candidate_cv, "en", pack)
+    length = len(am)
+    if not is_light:
+        return length >= 2
+    if raw_len == 1 or raw_affix == "እን":
+        if length >= min_single_len:
+            return True
+        if length >= 2:
+            if am in lexicon_set:
+                return True
+            if felig_transliterate(candidate_cv + "a", "en", pack) in lexicon_set:
+                return True
+        return False
+    return length >= 2
+
+
+def _try_restore_elided_a(
+    candidate_cv: str,
+    stripped_cv: str,
+    lexicon_set: set,
+    protected_set: set,
+    pack: dict,
+) -> str:
+    if not stripped_cv.startswith("a"):
+        return candidate_cv
+    direct = felig_transliterate(candidate_cv, "en", pack)
+    if direct in lexicon_set or direct in protected_set:
+        return candidate_cv
+    restored_cv = candidate_cv + "a"
+    restored = felig_transliterate(restored_cv, "en", pack)
+    if restored in lexicon_set or restored in protected_set:
+        return restored_cv
+    return candidate_cv
+
+
+def stem(
+    word: str,
+    pack: dict,
+    mode: str = "light",
+    min_single_affix_stem_length: int | None = None,
+) -> str:
     """
     Takes an Amharic word and returns the stem through affix-removal with longest match.
     """
     if not word:
         return ""
 
+    is_light = mode != "aggressive"
     stemmer_config = pack.get("stemmer") or {}
     raw_prefixes = stemmer_config.get("prefixes") or []
-    pfx_arr, sfx_arr, protected_set = _get_affixes(pack)
+    pfx_arr, sfx_arr, protected_set, lexicon_set, default_min_single = _get_affixes(pack)
+    min_single_len = (
+        default_min_single
+        if min_single_affix_stem_length is None
+        else min_single_affix_stem_length
+    )
     norm_word = _normalize_homophones(word, pack)
 
-    hit = _match_protected_word(word, protected_set, raw_prefixes)
+    hit = _match_protected_word(word, protected_set, raw_prefixes, pack)
     if hit:
         return hit
     if norm_word != word:
-        hit = _match_protected_word(norm_word, protected_set, raw_prefixes)
+        hit = _match_protected_word(norm_word, protected_set, raw_prefixes, pack)
         if hit:
             return hit
 
+    if is_light and norm_word in lexicon_set:
+        return norm_word
+
     cv_string = felig_transliterate(norm_word, "am", pack)
 
-    # Remove suffixes (guarding minimum stem length)
-    for sfx in sfx_arr:
-        if cv_string.endswith(sfx):
-            candidate = cv_string[: len(cv_string) - len(sfx)]
-            if _has_min_stem_length(candidate, pack):
-                cv_string = candidate
+    # 1. Suffix stripping (up to 2 passes)
+    for _ in range(2):
+        stripped = False
+        for sfx_cv, raw_len, raw_sfx in sfx_arr:
+            if cv_string.endswith(sfx_cv):
+                candidate = cv_string[: len(cv_string) - len(sfx_cv)]
+                if _can_strip_affix(
+                    candidate, raw_len, raw_sfx, is_light, min_single_len, lexicon_set, pack
+                ):
+                    cv_string = _try_restore_elided_a(
+                        candidate, sfx_cv, lexicon_set, protected_set, pack
+                    )
+                    stripped = True
+                    break
+        if not stripped:
+            break
+        hit = _match_protected_cv(cv_string, protected_set, raw_prefixes, pack)
+        if hit:
+            return hit
+        if is_light and felig_transliterate(cv_string, "en", pack) in lexicon_set:
+            break
+
+    # 2. Prefix stripping (up to 2 passes)
+    skip_prefix = is_light and felig_transliterate(cv_string, "en", pack) in lexicon_set
+    if not skip_prefix:
+        for p_pass in range(2):
+            stripped = False
+            for pfx_cv, raw_len, raw_pfx in pfx_arr:
+                if p_pass == 1 and raw_pfx in ("የ", "በ", "ከ", "ለ"):
+                    continue
+                if cv_string.startswith(pfx_cv):
+                    candidate = cv_string[len(pfx_cv) :]
+                    if (
+                        candidate
+                        and pfx_cv[-1].lower() not in "aeiou"
+                        and candidate[0].lower() in "aeiou"
+                        and not felig_transliterate(cv_string, "en", pack).startswith(raw_pfx)
+                    ):
+                        continue
+                    if _can_strip_affix(
+                        candidate, raw_len, raw_pfx, is_light, min_single_len, lexicon_set, pack
+                    ):
+                        cv_string = candidate
+                        stripped = True
+                        break
+            if not stripped:
+                break
+            hit = _match_protected_cv(cv_string, protected_set, raw_prefixes, pack)
+            if hit:
+                return hit
+            if is_light and felig_transliterate(cv_string, "en", pack) in lexicon_set:
                 break
 
-    hit = _match_protected_cv(cv_string, protected_set, raw_prefixes, pack)
-    if hit:
-        return hit
-
-    # Remove prefixes (guarding minimum stem length)
-    for pfx in pfx_arr:
-        if cv_string.startswith(pfx):
-            candidate = cv_string[len(pfx):]
-            if _has_min_stem_length(candidate, pack):
-                cv_string = candidate
-                break
-
-    hit = _match_protected_cv(cv_string, protected_set, raw_prefixes, pack)
-    if hit:
-        return hit
-
-    # Remove infixes
-    if len(cv_string) >= 4 and re.search(r".+([^aeiou])[aeiou]\1[aeiou].?", cv_string, re.I):
-        cv_string = re.sub(r"\S\S[^aeiou][aeiou]", cv_string[0:2], cv_string, count=1, flags=re.I)
-    elif len(cv_string) >= 3 and re.search(r"^(.+)a\1$", cv_string, re.I):
-        cv_string = re.sub(r"a.+", "", cv_string, count=1, flags=re.I)
+    # 3. Reduplication removal: XaX or frequentative CaCe
+    if len(cv_string) >= 3:
+        half = len(cv_string) // 2
+        if (
+            len(cv_string) % 2 == 1
+            and half >= 2
+            and cv_string[half].lower() == "a"
+            and cv_string[:half].lower() == cv_string[half + 1 :].lower()
+        ):
+            cv_string = cv_string[:half]
+        elif len(cv_string) >= 6:
+            for i in range(2, len(cv_string) - 3):
+                c1, v1, c2, v2 = cv_string[i], cv_string[i + 1], cv_string[i + 2], cv_string[i + 3]
+                if c1.lower() not in "aeiou" and v1 == "a" and c2.lower() == c1.lower() and v2 == "e":
+                    cand = cv_string[:i] + cv_string[i + 2 :]
+                    if len(felig_transliterate(cand, "en", pack)) >= 2:
+                        cv_string = cand
+                    break
 
     return felig_transliterate(cv_string, "en", pack)
 
@@ -974,6 +1106,14 @@ class Pipeline:
         felig_map = (trans_cfg.get("felig") or {}).get("map")
         if stem_cfg and felig_map and PyStemmer is not None:
             try:
+                sentiment_cfg = pack.get("sentiment") or {}
+                merged_lexicon = list(
+                    dict.fromkeys(
+                        list(stem_cfg.get("lexicon") or [])
+                        + list((sentiment_cfg.get("positive_words") or {}).keys())
+                        + list((sentiment_cfg.get("negative_words") or {}).keys())
+                    )
+                )
                 self._native_stemmer = PyStemmer(
                     stem_cfg.get("prefixes") or [],
                     stem_cfg.get("suffixes") or [],
@@ -982,6 +1122,8 @@ class Pipeline:
                     char_map or None,
                     stem_cfg.get("suffix_rewrites"),
                     stem_cfg.get("extra_cv_suffixes"),
+                    merged_lexicon,
+                    stem_cfg.get("min_single_affix_stem_length"),
                 )
             except Exception:
                 self._native_stemmer = None
@@ -1038,15 +1180,20 @@ class Pipeline:
     def analyzeSentiment(self, text: str) -> dict:
         return analyze_sentiment(text, self.pack)
 
-    def stem(self, word: str) -> str:
+    def stem(
+        self,
+        word: str,
+        mode: str = "light",
+        min_single_affix_stem_length: int | None = None,
+    ) -> str:
         if not word:
             return ""
         if self._native_stemmer:
             try:
-                return self._native_stemmer.stem(word)
+                return self._native_stemmer.stem(word, mode, min_single_affix_stem_length)
             except Exception:
                 pass
-        return stem(word, self.pack)
+        return stem(word, self.pack, mode, min_single_affix_stem_length)
 
     def removeStopwords(self, corpus: str) -> str:
         return remove_stopwords(corpus, self.pack)

@@ -96,9 +96,15 @@ def test_stemming_and_native_parity(am_pack, pipeline):
         ("በአፍሪካችን", "አፍሪካ"),
         ("ከኢትዮጵያችን", "ኢትዮጵያ"),
         ("ኢትዮጵያቸው", "ኢትዮጵያ"),
+        ("አዲስ", "አዲስ"),
+        ("ከተማችን", "ከተማ"),
+        ("ትሄዳለች", "ሄድ"),
+        ("ተስተካከለ", "ስተከለ"),
     ]:
         assert stem(word, am_pack) == expected
         assert pipeline.stem(word) == expected
+    assert stem("ጊዜ", am_pack, mode="light") == "ጊዜ"
+    assert stem("ጊዜ", am_pack, mode="aggressive") == "ጊዝ"
 
 def test_transliteration_round_trip(am_pack, pipeline):
     assert felig_transliterate("ወንበር", "am", am_pack) == "wenber"
@@ -146,7 +152,7 @@ def test_process_and_indexing(am_pack, pipeline):
     doc_index = pipeline.indexDocuments(docs)
     assert doc_index["corpus_size"] == 2
     assert "መጽሀፍ" in doc_index["words"]
-    assert len(doc_index["words"]["ሀኪ"]) == 2
+    assert len(doc_index["words"]["ሀኪም"]) == 2
 
     weights = pipeline.weighTerms(doc_index, "doc")
     assert isinstance(weights, dict)

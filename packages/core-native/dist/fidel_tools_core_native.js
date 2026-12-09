@@ -182,9 +182,11 @@ export class WasmStemmer {
      * @param {any} char_map_val
      * @param {any} suffix_rewrites_val
      * @param {any} extra_cv_suffixes_val
+     * @param {any} lexicon_val
+     * @param {any} min_single_affix_stem_length_val
      */
-    constructor(prefixes_val, suffixes_val, protected_words_val, felig_map_val, char_map_val, suffix_rewrites_val, extra_cv_suffixes_val) {
-        const ret = wasm.wasmstemmer_new(prefixes_val, suffixes_val, protected_words_val, felig_map_val, char_map_val, suffix_rewrites_val, extra_cv_suffixes_val);
+    constructor(prefixes_val, suffixes_val, protected_words_val, felig_map_val, char_map_val, suffix_rewrites_val, extra_cv_suffixes_val, lexicon_val, min_single_affix_stem_length_val) {
+        const ret = wasm.wasmstemmer_new(prefixes_val, suffixes_val, protected_words_val, felig_map_val, char_map_val, suffix_rewrites_val, extra_cv_suffixes_val, lexicon_val, min_single_affix_stem_length_val);
         if (ret[2]) {
             throw takeFromExternrefTable0(ret[1]);
         }
@@ -208,6 +210,28 @@ export class WasmStemmer {
             return getStringFromWasm0(ret[0], ret[1]);
         } finally {
             wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+        }
+    }
+    /**
+     * @param {string} word
+     * @param {string} mode
+     * @param {number | null} [min_single_affix_stem_length]
+     * @returns {string}
+     */
+    stem_with_mode(word, mode, min_single_affix_stem_length) {
+        let deferred3_0;
+        let deferred3_1;
+        try {
+            const ptr0 = passStringToWasm0(word, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            const len0 = WASM_VECTOR_LEN;
+            const ptr1 = passStringToWasm0(mode, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            const len1 = WASM_VECTOR_LEN;
+            const ret = wasm.wasmstemmer_stem_with_mode(this.__wbg_ptr, ptr0, len0, ptr1, len1, isLikeNone(min_single_affix_stem_length) ? Number.MAX_SAFE_INTEGER : (min_single_affix_stem_length) >>> 0);
+            deferred3_0 = ret[0];
+            deferred3_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred3_0, deferred3_1, 1);
         }
     }
 }

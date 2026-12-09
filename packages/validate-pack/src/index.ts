@@ -214,8 +214,15 @@ export function validatePack(pack: any, options: ValidationOptions = {}): Valida
   if (!pack.stemmer || typeof pack.stemmer !== "object" || Array.isArray(pack.stemmer)) {
     errors.push("Missing or invalid stemmer block.");
   } else {
-    const { prefixes, suffixes, protected_words, suffix_rewrites, extra_cv_suffixes } =
-      pack.stemmer;
+    const {
+      prefixes,
+      suffixes,
+      protected_words,
+      lexicon,
+      min_single_affix_stem_length,
+      suffix_rewrites,
+      extra_cv_suffixes,
+    } = pack.stemmer;
 
     if (!Array.isArray(prefixes)) {
       errors.push("stemmer.prefixes must be an array of strings.");
@@ -236,6 +243,20 @@ export function validatePack(pack: any, options: ValidationOptions = {}): Valida
     } else {
       validateStringArray("stemmer.protected_words", protected_words, errors);
       detectDuplicates("stemmer.protected_words", protected_words, warnings);
+    }
+
+    if (lexicon !== undefined) {
+      validateStringArray("stemmer.lexicon", lexicon, errors);
+      detectDuplicates("stemmer.lexicon", lexicon, warnings);
+    }
+
+    if (
+      min_single_affix_stem_length !== undefined &&
+      (typeof min_single_affix_stem_length !== "number" ||
+        !Number.isInteger(min_single_affix_stem_length) ||
+        min_single_affix_stem_length < 1)
+    ) {
+      errors.push("stemmer.min_single_affix_stem_length must be a positive integer.");
     }
 
     if (suffix_rewrites !== undefined) {

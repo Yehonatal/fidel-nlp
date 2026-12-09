@@ -16,6 +16,7 @@ import type {
   ProcessOptions,
   ProcessResult,
   SentimentResult,
+  StemOptions,
   TransliterateOptions,
 } from "./types.js";
 import { wordTokenize } from "./word_tokenizer.js";
@@ -63,8 +64,11 @@ type CoreNativeModule = {
     charMap: Record<string, string> | undefined,
     suffixRewrites?: Record<string, string>,
     extraCvSuffixes?: string[],
+    lexicon?: string[],
+    minSingleAffixStemLength?: number,
   ) => {
     stem(word: string): string;
+    stem_with_mode?(word: string, mode: string, minSingleLen?: number): string;
   };
 };
 
@@ -165,6 +169,13 @@ export class Pipeline {
 
     if (pack.stemmer && pack.transliteration?.felig?.map && coreNative.WasmStemmer) {
       try {
+        const mergedLexicon = Array.from(
+          new Set([
+            ...(pack.stemmer.lexicon || []),
+            ...Object.keys(pack.sentiment?.positive_words || {}),
+            ...Object.keys(pack.sentiment?.negative_words || {}),
+          ]),
+        );
         this.wasmStemmer = new coreNative.WasmStemmer(
           pack.stemmer.prefixes || [],
           pack.stemmer.suffixes || [],
@@ -173,6 +184,8 @@ export class Pipeline {
           pack.normalization?.char_map,
           pack.stemmer.suffix_rewrites,
           pack.stemmer.extra_cv_suffixes,
+          mergedLexicon,
+          pack.stemmer.min_single_affix_stem_length,
         );
       } catch {
         this.wasmStemmer = null;
@@ -246,16 +259,28 @@ export class Pipeline {
     return analyzeSentiment(text, this.pack);
   }
 
-  stem(word: string): string {
+  stem(word: string, options?: StemOptions): string {
     if (!word) return "";
     if (this.wasmStemmer) {
       try {
-        return this.wasmStemmer.stem(word);
+        if (
+          (options?.mode !== undefined || options?.minSingleAffixStemLength !== undefined) &&
+          typeof this.wasmStemmer.stem_with_mode === "function"
+        ) {
+          return this.wasmStemmer.stem_with_mode(
+            word,
+            options?.mode ?? "light",
+            options?.minSingleAffixStemLength,
+          );
+        }
+        if (options === undefined) {
+          return this.wasmStemmer.stem(word);
+        }
       } catch {
         // fallback
       }
     }
-    return stem(word, this.pack);
+    return stem(word, this.pack, options);
   }
 
   removeStopwords(corpus: string): string {

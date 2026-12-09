@@ -51,4 +51,21 @@ Tracking before/after metrics, unit test counts, and conformance pass/fail count
   - After: **14/14 passed (0 failed)** across TS, WASM, PY-PURE, and PY-NATIVE (`transliterate`: 8/8 passed)
 - **Unit tests**: Rust 11 passed, `@fidel-tools/core` 48 passed, `@fidel-tools/lang-am` 4 passed, `@fidel-tools/validate-pack` 8 passed, Python 15 passed (1 skipped).
 
+---
+
+## Phase 3: Stemmer
+
+- **Changes**:
+  - Fixed reduplication parity across TS, Rust/WASM, and Python (`XaX` + frequentative `CaCe` splicing at matched index `i >= 2`, fixing `አነበበ` and `ተስተካከለ`).
+  - Added `min_single_affix_stem_length: 3` guard + `stemmer.lexicon` in `am.json`, preventing over-stripping (`አዲስ`, `አበባ`, `ከተማ`, `መኪና`, `ጊዜ`, `ዓለም`, `ሐኪም`, `በጣም`, `እንጀራ`).
+  - Fixed `-a` vowel elision restoration via general lexicon/protected check (`ከተማችን→ከተማ`, `ስራችን→ስራ`).
+  - Added 2-pass suffix/prefix stripping (with Pass 2 outer-preposition exclusion and consonant-final syllable-boundary guard) + `ewal`/`tWa`/`tuWa` support (`ትሄዳለች→ሄድ`, `ተናግረዋል→ናግር`, `በላሁ→በላ`, `ልጅቷ→ልጅ`).
+  - Added `mode: "light"` (default) and `mode: "aggressive"` across all 3 runtimes.
+  - Trimmed `protected_words` from 29 to 4 entries.
+- **Conformance (`stem`)**:
+  - Before: 2/19 passed (17 failed) per runtime
+  - After: **19/19 passed (0 failed)** across TS, WASM, PY-PURE, and PY-NATIVE (`normalize`: 14/14, `transliterate`: 8/8)
+- **Unit tests**: Rust 11 passed, `@fidel-tools/core` 49 passed, `@fidel-tools/lang-am` 4 passed, `@fidel-tools/validate-pack` 8 passed, Python 15 passed (1 skipped).
+
+
 

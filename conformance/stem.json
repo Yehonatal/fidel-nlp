@@ -104,7 +104,7 @@
   {
     "fn": "stem",
     "input": "ተስተካከለ",
-    "expected": "ተካከለ",
+    "expected": "ስተከለ",
     "note": "Parity across TS, WASM, and Python (must not produce ስስትከለ)"
   },
   {

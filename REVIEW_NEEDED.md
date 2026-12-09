@@ -54,3 +54,23 @@ Each item records the default chosen during the NLP correctness pass, the altern
    - **Alternative**: Collapse runs of 3+ down to 2 (`ሰላምም`).
    - **Rationale**: Ethiopic does not write gemination by doubling fidel characters; `ሰላምም` is invalid orthography.
 
+---
+
+## Phase 3: Stemmer
+
+1. **`light` (default) vs `aggressive` modes & single-character affix guard**:
+   - **Default chosen**: `mode: "light"`, `min_single_affix_stem_length: 3` (single-character prefixes/suffixes and `እን-` are only stripped if the remaining stem is >= 3 Ethiopic chars, or >= 2 chars when the remaining stem is in `lexicon`).
+   - **Alternative**: `mode: "aggressive"` (allows stripping down to 2 chars regardless of lexicon).
+   - **Rationale**: Prevents severe over-stemming on everyday words (`አዲስ→ዲስ`, `አበባ→በባ`, `ከተማ→ተማ`, `መኪና→መኪ`, `ጊዜ→ጊዝ`, `ዓለም→አለ`, `ሐኪም→ሀኪ`, `በጣም→በጣ`, `እንጀራ→ጀራ`).
+
+2. **Trimmed `protected_words` vs `lexicon`**:
+   - **Default chosen**: Reduced `protected_words` from 29 entries down to 4 genuinely irregular/multi-word proper nouns (`ኢትዮጵያ`, `አፍሪካ`, `አዲስ አበባ`, `ዳቦ`), moving regular words (`ትምህርት`, `ሀገር`, `መጽሀፍ`, `ጎረቤት`, `በላ`, `ከፈለ`, `ደብዳቤ`, `ለመለመ`, `ከሰረ`, `አደረገ`, `በለጠ`, etc.) into `stemmer.lexicon`.
+   - **Alternative**: Keep all 29 words hardcoded in `protected_words`.
+   - **Review needed**: Confirm the 4 `protected_words` and the 52-word starter `lexicon` in `packages/lang-am/am.json`.
+
+3. **2-pass affix order & syllable-boundary guard**:
+   - **Default chosen**: Suffix Pass 1 → Suffix Pass 2 → Prefix Pass 1 → Prefix Pass 2 (restricted to inner verbal markers `ተ`, `አል`, `አስ`, `አት`, `አን`, `አይ`, `ያስ`, `ት`, `ይ`, `እ`, `አ`, excluding outer prepositions `የ`, `በ`, `ከ`, `ለ`) → Reduplication (`XaX` / `CaCe`). Consonant-final prefixes (`መስ`, etc.) cannot split an Ethiopic CV syllable if the word does not start with that Ethiopic prefix (`መሳሰለ` is not split by `መስ`).
+   - **Alternative**: Unlimited iterative stripping or 1-pass only.
+   - **Rationale**: 2 passes handle standard multi-affix verbs (`ትሄዳለች→ሄድ`, `ተናግረዋል→ናግር`, `ልጆቻቸውን→ልጅ`) without over-stripping compounds (`ስለማይለወጥ→ለወጥ`).
+
+

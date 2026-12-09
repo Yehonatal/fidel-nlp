@@ -147,7 +147,7 @@ pub struct PyStemmer {
 #[pymethods]
 impl PyStemmer {
     #[new]
-    #[pyo3(signature = (prefixes, suffixes, protected_words, felig_map, char_map=None, suffix_rewrites=None, extra_cv_suffixes=None))]
+    #[pyo3(signature = (prefixes, suffixes, protected_words, felig_map, char_map=None, suffix_rewrites=None, extra_cv_suffixes=None, lexicon=None, min_single_affix_stem_length=None))]
     pub fn new(
         prefixes: Vec<String>,
         suffixes: Vec<String>,
@@ -156,9 +156,11 @@ impl PyStemmer {
         char_map: Option<HashMap<String, String>>,
         suffix_rewrites: Option<HashMap<String, String>>,
         extra_cv_suffixes: Option<Vec<String>>,
+        lexicon: Option<Vec<String>>,
+        min_single_affix_stem_length: Option<usize>,
     ) -> Self {
         PyStemmer {
-            inner: CoreStemmer::new(
+            inner: CoreStemmer::with_lexicon(
                 prefixes,
                 suffixes,
                 protected_words,
@@ -166,12 +168,21 @@ impl PyStemmer {
                 char_map,
                 suffix_rewrites,
                 extra_cv_suffixes,
+                lexicon,
+                min_single_affix_stem_length,
             ),
         }
     }
 
-    pub fn stem(&self, word: &str) -> String {
-        self.inner.stem(word)
+    #[pyo3(signature = (word, mode="light", min_single_affix_stem_length=None))]
+    pub fn stem(
+        &self,
+        word: &str,
+        mode: &str,
+        min_single_affix_stem_length: Option<usize>,
+    ) -> String {
+        self.inner
+            .stem_with_mode(word, mode, min_single_affix_stem_length)
     }
 }
 

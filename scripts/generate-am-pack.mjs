@@ -163,9 +163,97 @@ function buildNormalizationConfig() {
   };
 }
 
+function updateStemmerConfig(stemmer) {
+  const extraPrefixes = ["ት"];
+  const extraSuffixes = [
+    "ኣለች",
+    "ኣለሁ",
+    "ኣለን",
+    "ኣለህ",
+    "ኣለሽ",
+    "ኣላችሁ",
+    "እዋል",
+    "ዋል",
+    "ሁ",
+    "ቷ",
+    "ቱዋ",
+  ];
+
+  const prefixes = Array.from(new Set([...(stemmer.prefixes || []), ...extraPrefixes]));
+  const suffixes = Array.from(new Set([...(stemmer.suffixes || []), ...extraSuffixes]));
+
+  // Trimmed to genuinely irregular / multi-word proper nouns
+  const protected_words = ["ኢትዮጵያ", "አፍሪካ", "አዲስ አበባ", "ዳቦ"];
+
+  const lexicon = [
+    "አዲስ",
+    "አበባ",
+    "ከተማ",
+    "መኪና",
+    "ጊዜ",
+    "አለም",
+    "ሀኪም",
+    "በጣም",
+    "እንጀራ",
+    "ስራ",
+    "ልጅ",
+    "ቤት",
+    "ሰው",
+    "ሀገር",
+    "መጽሀፍ",
+    "ትምህርት",
+    "ጎረቤት",
+    "ውል",
+    "ቅጠል",
+    "ወጥ",
+    "ቋንቋ",
+    "ሰላም",
+    "በላ",
+    "ሄደ",
+    "ሄድ",
+    "መጣ",
+    "ሰጠ",
+    "ጻፈ",
+    "አነበበ",
+    "ነገረ",
+    "ወደደ",
+    "ጠቀመ",
+    "ከበደ",
+    "በለጠ",
+    "በቀለ",
+    "ተሾመ",
+    "ሰለሞን",
+    "ደብዳቤ",
+    "ከፈለ",
+    "ከሰረ",
+    "አደረገ",
+    "ለመለመ",
+    "ሰደበ",
+    "ፈለገ",
+    "ቀደደ",
+    "ሸፈነ",
+    "መከረ",
+    "መሰለ",
+    "ፎከረ",
+    "ጠቢብ",
+    "ጠባብ",
+  ];
+
+  return {
+    prefixes,
+    suffixes,
+    protected_words,
+    lexicon,
+    min_single_affix_stem_length: 3,
+    suffix_rewrites: stemmer.suffix_rewrites || { ዎ: "ኦ" },
+    extra_cv_suffixes: ["ewal", "tWa", "tuWa", "Wa"],
+  };
+}
+
 const pack = JSON.parse(fs.readFileSync(amJsonPath, "utf8"));
 const { seraMap, feligMap } = buildTransliterationMaps();
 pack.normalization = buildNormalizationConfig();
+pack.stemmer = updateStemmerConfig(pack.stemmer || {});
 pack.transliteration.sera.map = seraMap;
 pack.transliteration.felig.map = feligMap;
 

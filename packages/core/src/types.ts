@@ -36,8 +36,17 @@ export interface StemmerConfig {
   prefixes: string[];
   suffixes: string[];
   protected_words: string[];
+  lexicon?: string[];
+  min_single_affix_stem_length?: number;
   suffix_rewrites?: Record<string, string>;
   extra_cv_suffixes?: string[];
+}
+
+export type StemMode = "light" | "aggressive";
+
+export interface StemOptions {
+  mode?: StemMode;
+  minSingleAffixStemLength?: number;
 }
 
 export interface TransliterationSchemeConfig {

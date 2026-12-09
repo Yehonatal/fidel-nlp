@@ -24,8 +24,8 @@ describe("Amharic Indexer & Term Weighter", () => {
     // Words should have index entry lists
     expect(docIndex.words).toHaveProperty("መጽሀፍ");
     expect(docIndex.words["መጽሀፍ"]).toBeInstanceOf(Array);
-    // Homophones (ሐኪም vs ሃኪም) normalize & stem identically
-    expect(docIndex.words).toHaveProperty("ሀኪ");
+    // Homophones (ሐኪም vs ሃኪም) normalize & stem identically to "ሀኪም"
+    expect(docIndex.words).toHaveProperty("ሀኪም");
   });
 
   test("collapses homophone variants identically in documents and queries", () => {
@@ -34,7 +34,7 @@ describe("Amharic Indexer & Term Weighter", () => {
       { id: "d2", content: "ሃኪም ሃይሉ" },
     ];
     const idx = indexDocuments(docs, amPack);
-    expect(idx.words["ሀኪ"]).toEqual([{ d1: 1 }, { d2: 1 }]);
+    expect(idx.words["ሀኪም"]).toEqual([{ d1: 1 }, { d2: 1 }]);
     expect(indexQuery("ሐኪም", amPack).words).toEqual(indexQuery("ሃኪም", amPack).words);
   });
 

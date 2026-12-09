@@ -27,8 +27,9 @@ export class WasmSentenceTokenizer {
 export class WasmStemmer {
     free(): void;
     [Symbol.dispose](): void;
-    constructor(prefixes_val: any, suffixes_val: any, protected_words_val: any, felig_map_val: any, char_map_val: any, suffix_rewrites_val: any, extra_cv_suffixes_val: any);
+    constructor(prefixes_val: any, suffixes_val: any, protected_words_val: any, felig_map_val: any, char_map_val: any, suffix_rewrites_val: any, extra_cv_suffixes_val: any, lexicon_val: any, min_single_affix_stem_length_val: any);
     stem(word: string): string;
+    stem_with_mode(word: string, mode: string, min_single_affix_stem_length?: number | null): string;
 }
 
 export class WasmTransliterator {
@@ -58,8 +59,9 @@ export interface InitOutput {
     readonly wasmnormalizer_normalize_with_options: (a: number, b: number, c: number, d: number) => [number, number];
     readonly wasmsentencetokenizer_new: (a: any, b: any, c: any) => [number, number, number];
     readonly wasmsentencetokenizer_tokenize: (a: number, b: number, c: number) => [number, number, number];
-    readonly wasmstemmer_new: (a: any, b: any, c: any, d: any, e: any, f: any, g: any) => [number, number, number];
+    readonly wasmstemmer_new: (a: any, b: any, c: any, d: any, e: any, f: any, g: any, h: any, i: any) => [number, number, number];
     readonly wasmstemmer_stem: (a: number, b: number, c: number) => [number, number];
+    readonly wasmstemmer_stem_with_mode: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
     readonly wasmtransliterator_from_latin: (a: number, b: number, c: number) => [number, number];
     readonly wasmtransliterator_from_latin_with_mode: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
     readonly wasmtransliterator_new: (a: any, b: any) => [number, number, number];
