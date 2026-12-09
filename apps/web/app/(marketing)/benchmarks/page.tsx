@@ -1212,8 +1212,8 @@ const QualityTargetsTable = () => (
     </div>
 
     {/* Search Recall & Methodology */}
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-black/[0.08] dark:border-white/[0.08]">
-      <div className="p-5 rounded border border-black/[0.08] dark:border-white/[0.08] bg-white dark:bg-[#0d0d0f] space-y-2">
+    <div className="border-y border-black/[0.09] dark:border-white/[0.09] grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-black/[0.09] dark:divide-white/[0.09]">
+      <div className="py-6 md:pr-6 space-y-2">
         <span className="text-[10px] font-mono uppercase tracking-[0.08em] text-[#9a9a94] dark:text-[#52525b] block">
           Search Recall ({searchRecallData.documentCount} docs &middot; {searchRecallData.queryCount} queries)
         </span>
@@ -1241,7 +1241,7 @@ const QualityTargetsTable = () => (
         </p>
       </div>
 
-      <div className="p-5 rounded border border-black/[0.08] dark:border-white/[0.08] bg-white dark:bg-[#0d0d0f] space-y-2">
+      <div className="py-6 md:pl-6 space-y-2">
         <span className="text-[10px] font-mono uppercase tracking-[0.08em] text-[#9a9a94] dark:text-[#52525b] block">
           Methodology, Hardware &amp; Scripts
         </span>

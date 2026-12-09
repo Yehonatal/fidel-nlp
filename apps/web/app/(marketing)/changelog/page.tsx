@@ -13,6 +13,31 @@ interface ReleaseItem {
 export default function ChangelogPage() {
   const releases: ReleaseItem[] = [
     {
+      version: "v0.4.0",
+      date: "December 09, 2026",
+      packages: [
+        "@fidel-tools/core",
+        "@fidel-tools/core-native",
+        "@fidel-tools/lang-am",
+        "@fidel-tools/validate-pack",
+        "fidel-tools",
+        "@fidel-tools/api",
+        "@fidel-tools/web",
+      ],
+      features: [
+        "Added 67-case cross-runtime conformance suite (conformance/) verifying parity across TypeScript, Rust/WASM, Python pure, and Python PyO3 (268/268 checks passing, up from 64/268 at baseline).",
+        "Rebuilt benchmarks with 340 real inflected Amharic words (benchmark/data/gold_stems.json), held-out dev/test split, no-op/identity baselines, and a Search Recall benchmark (+80.0% recall gain).",
+        "Added /install (TypeScript, Python, Browser/WASM tabs, recipes, troubleshooting) and /docs/limitations pages, plus CI quickstart verification.",
+      ],
+      fixes: [
+        "Transliterator: fixed ሃ/ሓ/ኃ → ha, ኻ → Ka, ዐ/ዓ/ዕ → a/I, labialized ቊ/ኰ/ጐ, and added onUnmapped passthrough default.",
+        "Normalizer: rebuilt 39-entry 7-order char_map, made labialized expansion opt-in (default off), and collapsed 3+ repeated characters to 1.",
+        "Stemmer: fixed TS/Rust/Python reduplication parity, added 3-char root guard + lexicon, fixed -a vowel elision (ከተማችን → ከተማ), added 2-pass multi-affix stripping and light/aggressive modes.",
+        "Lexical Analyzer & Stopwords: token-boundary exception matching (ዓምና/የዓምደ ጽዮን preserved), added « » ፧ ፨ ፡፡, rebuilt stopwords to 180 function words without orphaned affixes.",
+        "Sentiment (Experimental), Numerals & TF-IDF: added 3-token trailing negation window, 2-token TTL decay, conjugated negatives, stacked ፼ (፩፼፼ → 100000000), and smoothed IDF.",
+      ],
+    },
+    {
       version: "v0.3.0",
       date: "December 05, 2026",
       packages: [
@@ -157,7 +182,7 @@ export default function ChangelogPage() {
 
           <div className="border-t border-black/[0.09] dark:border-white/[0.09] pt-5 space-y-2 text-xs font-mono text-[#9a9a94] dark:text-[#52525b]">
             <div>
-              Latest: <span className="text-[#111110] dark:text-[#f4f4f5]">v0.3.0</span>
+              Latest: <span className="text-[#111110] dark:text-[#f4f4f5]">v0.4.0</span>
             </div>
             <div>
               Repo:{" "}

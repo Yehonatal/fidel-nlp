@@ -109,7 +109,7 @@ export default function HomePage() {
       <section className="pt-16 pb-20 sm:pt-24 sm:pb-28 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-start">
         <div className="lg:col-span-6 space-y-6">
           <p className="text-[11px] font-mono uppercase tracking-[0.08em] text-[#9a9a94] dark:text-[#52525b]">
-            Fidel Tools &middot; v0.3.0
+            Fidel NLP &middot; v0.4.0
           </p>
           <h1 className="text-4xl sm:text-[46px] font-medium tracking-[-0.035em] leading-[1.08] text-[#111110] dark:text-[#f4f4f5]">
             Schema-driven NLP for Amharic and Ethiopic scripts.

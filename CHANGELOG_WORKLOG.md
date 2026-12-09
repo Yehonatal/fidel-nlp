@@ -159,6 +159,22 @@ Tracking before/after metrics, unit test counts, and conformance pass/fail count
   - `packages/py-fidel-tools/.venv/bin/python scripts/verify-quickstart.py`: passed
   - `pnpm --filter @fidel-tools/web build`: passed (28/28 static pages)
 
+---
+
+## Phase 10: Release `0.4.0` & Final Gate
+
+- **Changes**:
+  - Bumped versions consistently to `0.4.0` across root `package.json`, `packages/*/package.json`, `apps/*/package.json`, `packages/core-native/Cargo.toml`, `packages/py-fidel-tools/pyproject.toml`, `packages/lang-am/am.json`, `packages/py-fidel-tools/fidel_tools/lang_am/am.json`, `README.md`, and `apps/web/app/(marketing)/page.tsx` (`changelog/page.tsx`, `packages/page.tsx`). Note: no MCP server package exists in this repository.
+  - Rebuilt WASM (`@fidel-tools/core-native@0.4.0`), PyO3 (`fidel-tools@0.4.0` via `maturin develop --release`), and all TypeScript/Next.js packages (`pnpm build`).
+  - Updated `CHANGELOG.md`, `packages/core/CHANGELOG.md`, `packages/lang-am/CHANGELOG.md`, `packages/validate-pack/CHANGELOG.md`, and `apps/web/app/(marketing)/changelog/page.tsx`.
+  - Polished `apps/web/app/(marketing)/install/page.tsx`, `apps/web/app/(marketing)/docs/limitations/page.tsx`, and `apps/web/app/(marketing)/benchmarks/page.tsx` to match the sticky-left-rail, hairline-divided editorial design with zero card boxes.
+- **Final Gate**:
+  - `make test-all`: Rust `12 passed`, `@fidel-tools/validate-pack` `9 passed`, `@fidel-tools/core` `55 passed` (12 suites), `@fidel-tools/lang-am` `4 passed`, Python pytest `15 passed, 1 skipped` (optional spaCy), Conformance **67/67 passed (0 failed)** across TS, WASM, PY-PURE, and PY-NATIVE (**268/268 total**, up from **64/268** at Phase 0 baseline).
+  - `node benchmark/run-all.js`: passed all regression gates.
+  - `node scripts/verify-quickstart.mjs` & `packages/py-fidel-tools/.venv/bin/python scripts/verify-quickstart.py`: passed.
+  - `pnpm build`: passed (28/28 Next.js routes).
+
+
 
 
 

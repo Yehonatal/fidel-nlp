@@ -1,13 +1,20 @@
 {
   "name": "fidel-tools-core-native",
   "type": "module",
-  "version": "0.3.0",
+  "description": "Rust/WASM/PyO3 native core engine for Fidel NLP (by Fidel Tools)",
+  "version": "0.4.0",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Yehonatal/fidel-nlp"
+  },
   "files": [
     "fidel_tools_core_native_bg.wasm",
     "fidel_tools_core_native.js",
     "fidel_tools_core_native.d.ts"
   ],
   "main": "fidel_tools_core_native.js",
+  "homepage": "https://fidel-nlp.vercel.app/",
   "types": "fidel_tools_core_native.d.ts",
   "sideEffects": [
     "./snippets/*"

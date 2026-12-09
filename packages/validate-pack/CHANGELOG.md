@@ -4,6 +4,12 @@ All notable changes to this package will be documented in this file.
 
 ---
 
+## [0.4.0] - 2026-12-09
+
+### Added
+- Validated `normalization.expand_labialized`, `normalization.gemination_collapse_to`, `stemmer.lexicon`, and `stemmer.min_single_affix_stem_length`.
+- Added heuristic validation rejecting suspicious/corrupted `tokenization.exceptions` entries (missing `[./-]` separator or mismatched expansion).
+
 ## [0.3.0] - 2026-12-05
 
 ### Added
