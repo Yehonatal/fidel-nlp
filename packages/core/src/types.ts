@@ -11,7 +11,13 @@ export interface LanguagePackMeta {
 export interface NormalizationConfig {
   char_map: Record<string, string>;
   labialized_map: Record<string, string>;
+  expand_labialized?: boolean;
   gemination_threshold: number;
+  gemination_collapse_to?: number;
+}
+
+export interface NormalizeOptions {
+  expandLabialized?: boolean;
 }
 
 export interface TokenizationConfig {

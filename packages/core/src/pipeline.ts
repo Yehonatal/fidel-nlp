@@ -12,6 +12,7 @@ import { weighTerms } from "./term_weighter.js";
 import { felig_transliterate, sera_transliterate } from "./transliterator.js";
 import type {
   LanguagePack,
+  NormalizeOptions,
   ProcessOptions,
   ProcessResult,
   SentimentResult,
@@ -26,8 +27,11 @@ type CoreNativeModule = {
     charMap: Record<string, string>,
     labializedMap: Record<string, string>,
     geminationThreshold: number | undefined,
+    expandLabialized?: boolean,
+    geminationCollapseTo?: number,
   ) => {
     normalize(text: string): string;
+    normalize_with_options?(text: string, expandLabialized?: boolean): string;
     normalize_batch(texts: string[]): string[];
   };
   WasmTransliterator?: new (
@@ -107,6 +111,8 @@ export class Pipeline {
           pack.normalization.char_map || {},
           pack.normalization.labialized_map || {},
           pack.normalization.gemination_threshold,
+          pack.normalization.expand_labialized,
+          pack.normalization.gemination_collapse_to,
         );
       } catch {
         this.wasmNormalizer = null;
@@ -182,16 +188,24 @@ export class Pipeline {
     return this.pack.stopwords || [];
   }
 
-  normalize(text: string): string {
+  normalize(text: string, options?: NormalizeOptions): string {
     if (!text) return "";
     if (this.wasmNormalizer) {
       try {
-        return this.wasmNormalizer.normalize(text);
+        if (
+          options?.expandLabialized !== undefined &&
+          typeof this.wasmNormalizer.normalize_with_options === "function"
+        ) {
+          return this.wasmNormalizer.normalize_with_options(text, options.expandLabialized);
+        }
+        if (options?.expandLabialized === undefined) {
+          return this.wasmNormalizer.normalize(text);
+        }
       } catch {
         // fallback
       }
     }
-    return normalize(text, this.pack);
+    return normalize(text, this.pack, options);
   }
 
   normalizeBatch(texts: string[]): string[] {

@@ -98,10 +98,10 @@ def is_punctuation_or_space(char: str) -> bool:
     return is_preserved_char(char)
 
 # Individual processing functions
-def normalize(text: str, pack: dict) -> str:
+def normalize(text: str, pack: dict, expand_labialized: bool | None = None) -> str:
     """
     Normalizes Amharic text by applying character mapping,
-    labialized sequence normalization, and gemination collapse.
+    optional labialized sequence expansion (opt-in), and gemination collapse.
     """
     if not text:
         return ""
@@ -112,21 +112,28 @@ def normalize(text: str, pack: dict) -> str:
 
     char_map = norm_config.get("char_map") or {}
     labialized_map = norm_config.get("labialized_map") or {}
+    do_expand = norm_config.get("expand_labialized", False) if expand_labialized is None else expand_labialized
+    apply_labialized = bool(do_expand and labialized_map)
 
-    if char_map or labialized_map:
+    if char_map or apply_labialized:
         chars = list(text)
         for i, char in enumerate(chars):
             if char in char_map:
                 char = char_map[char]
-            if char in labialized_map:
+            if apply_labialized and char in labialized_map:
                 char = labialized_map[char]
             chars[i] = char
         text = "".join(chars)
 
     threshold = norm_config.get("gemination_threshold")
+    collapse_to = norm_config.get("gemination_collapse_to")
     if threshold is not None and threshold > 0:
-        pattern = re.compile(r"([^\s])\1{" + str(threshold) + r",}")
-        text = pattern.sub(lambda m: m.group(1) * threshold, text)
+        if collapse_to is not None and collapse_to > 0:
+            pattern = re.compile(r"([^\s])\1{" + str(threshold - 1) + r",}")
+            text = pattern.sub(lambda m: m.group(1) * collapse_to, text)
+        else:
+            pattern = re.compile(r"([^\s])\1{" + str(threshold) + r",}")
+            text = pattern.sub(lambda m: m.group(1) * threshold, text)
 
     return text
 
@@ -924,6 +931,8 @@ class Pipeline:
                     char_map,
                     norm_cfg.get("labialized_map") or {},
                     norm_cfg.get("gemination_threshold"),
+                    norm_cfg.get("expand_labialized"),
+                    norm_cfg.get("gemination_collapse_to"),
                 )
             except Exception:
                 self.wasm_normalizer = None
@@ -990,15 +999,15 @@ class Pipeline:
         return self.pack.get("stopwords") or []
 
     # JS/CamelCase API
-    def normalize(self, text: str) -> str:
+    def normalize(self, text: str, expand_labialized: bool | None = None) -> str:
         if not text:
             return ""
         if self.wasm_normalizer:
             try:
-                return self.wasm_normalizer.normalize(text)
+                return self.wasm_normalizer.normalize(text, expand_labialized)
             except Exception:
                 pass
-        return normalize(text, self.pack)
+        return normalize(text, self.pack, expand_labialized)
 
     def normalizeBatch(self, texts: list[str]) -> list[str]:
         if not texts:

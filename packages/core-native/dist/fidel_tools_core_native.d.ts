@@ -11,9 +11,10 @@ export class WasmLexicalAnalyzer {
 export class WasmNormalizer {
     free(): void;
     [Symbol.dispose](): void;
-    constructor(char_map_val: any, labialized_map_val: any, gemination_threshold_val: any);
+    constructor(char_map_val: any, labialized_map_val: any, gemination_threshold_val: any, expand_labialized_val: any, gemination_collapse_to_val: any);
     normalize(text: string): string;
     normalize_batch(texts_val: any): any;
+    normalize_with_options(text: string, expand_labialized?: boolean | null): string;
 }
 
 export class WasmSentenceTokenizer {
@@ -51,9 +52,10 @@ export interface InitOutput {
     readonly __wbg_wasmtransliterator_free: (a: number, b: number) => void;
     readonly wasmlexicalanalyzer_analyze: (a: number, b: number, c: number) => [number, number];
     readonly wasmlexicalanalyzer_new: (a: any) => [number, number, number];
-    readonly wasmnormalizer_new: (a: any, b: any, c: any) => [number, number, number];
+    readonly wasmnormalizer_new: (a: any, b: any, c: any, d: any, e: any) => [number, number, number];
     readonly wasmnormalizer_normalize: (a: number, b: number, c: number) => [number, number];
     readonly wasmnormalizer_normalize_batch: (a: number, b: any) => [number, number, number];
+    readonly wasmnormalizer_normalize_with_options: (a: number, b: number, c: number, d: number) => [number, number];
     readonly wasmsentencetokenizer_new: (a: any, b: any, c: any) => [number, number, number];
     readonly wasmsentencetokenizer_tokenize: (a: number, b: number, c: number) => [number, number, number];
     readonly wasmstemmer_new: (a: any, b: any, c: any, d: any, e: any, f: any, g: any) => [number, number, number];

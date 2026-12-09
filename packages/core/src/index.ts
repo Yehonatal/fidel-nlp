@@ -21,6 +21,7 @@ export type {
   LanguagePackMeta,
   NERConfig,
   NormalizationConfig,
+  NormalizeOptions,
   NumbersConfig,
   ProcessOptions,
   ProcessResult,

@@ -67,9 +67,11 @@ class WasmNormalizer {
    * @param {any} char_map_val
    * @param {any} labialized_map_val
    * @param {any} gemination_threshold_val
+   * @param {any} expand_labialized_val
+   * @param {any} gemination_collapse_to_val
    */
-  constructor(char_map_val, labialized_map_val, gemination_threshold_val) {
-    const ret = wasm.wasmnormalizer_new(char_map_val, labialized_map_val, gemination_threshold_val);
+  constructor(char_map_val, labialized_map_val, gemination_threshold_val, expand_labialized_val, gemination_collapse_to_val) {
+    const ret = wasm.wasmnormalizer_new(char_map_val, labialized_map_val, gemination_threshold_val, expand_labialized_val, gemination_collapse_to_val);
     if (ret[2]) {
       throw takeFromExternrefTable0(ret[1]);
     }
@@ -105,6 +107,25 @@ class WasmNormalizer {
       throw takeFromExternrefTable0(ret[1]);
     }
     return takeFromExternrefTable0(ret[0]);
+  }
+  /**
+   * @param {string} text
+   * @param {boolean | null} [expand_labialized]
+   * @returns {string}
+   */
+  normalize_with_options(text, expand_labialized) {
+    let deferred2_0;
+    let deferred2_1;
+    try {
+      const ptr0 = passStringToWasm0(text, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+      const len0 = WASM_VECTOR_LEN;
+      const ret = wasm.wasmnormalizer_normalize_with_options(this.__wbg_ptr, ptr0, len0, isLikeNone(expand_labialized) ? 0xFFFFFF : expand_labialized ? 1 : 0);
+      deferred2_0 = ret[0];
+      deferred2_1 = ret[1];
+      return getStringFromWasm0(ret[0], ret[1]);
+    } finally {
+      wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+    }
   }
 }
 exports.WasmNormalizer = WasmNormalizer;
@@ -363,9 +384,17 @@ function __wbg_get_imports() {
       const ret = typeof arg0 === 'function';
       return ret;
     },
+    __wbg___wbindgen_is_null_ea9085d691f535d3: function (arg0) {
+      const ret = arg0 === null;
+      return ret;
+    },
     __wbg___wbindgen_is_object_a27215656b807791: function (arg0) {
       const val = arg0;
       const ret = typeof val === 'object' && val !== null;
+      return ret;
+    },
+    __wbg___wbindgen_is_undefined_c05833b95a3cf397: function (arg0) {
+      const ret = arg0 === undefined;
       return ret;
     },
     __wbg___wbindgen_jsval_eq_e659fcf7b0e32763: function (arg0, arg1) {

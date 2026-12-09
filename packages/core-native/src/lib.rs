@@ -10,6 +10,8 @@ pub struct Normalizer {
     char_map: HashMap<char, char>,
     labialized_map: HashMap<char, String>,
     gemination_threshold: Option<usize>,
+    gemination_collapse_to: Option<usize>,
+    default_expand_labialized: bool,
 }
 
 impl Normalizer {
@@ -18,44 +20,69 @@ impl Normalizer {
         labialized_map: HashMap<char, String>,
         gemination_threshold: Option<usize>,
     ) -> Self {
+        Self::with_options(char_map, labialized_map, gemination_threshold, None, true)
+    }
+
+    pub fn with_options(
+        char_map: HashMap<char, char>,
+        labialized_map: HashMap<char, String>,
+        gemination_threshold: Option<usize>,
+        gemination_collapse_to: Option<usize>,
+        default_expand_labialized: bool,
+    ) -> Self {
         Normalizer {
             char_map,
             labialized_map,
             gemination_threshold,
+            gemination_collapse_to,
+            default_expand_labialized,
         }
     }
 
     pub fn normalize(&self, text: &str) -> String {
+        self.normalize_with_options(text, None)
+    }
+
+    pub fn normalize_with_options(&self, text: &str, expand_labialized: Option<bool>) -> String {
         if text.is_empty() {
             return String::new();
         }
 
-        // 1 & 2. Apply char_map and labialized_map in a single pass over characters
+        let apply_labialized =
+            expand_labialized.unwrap_or(self.default_expand_labialized) && !self.labialized_map.is_empty();
+
+        // 1 & 2. Apply char_map and (if enabled) labialized_map in a single pass
         let mut normalized = String::with_capacity(text.len());
-        if self.char_map.is_empty() && self.labialized_map.is_empty() {
+        if self.char_map.is_empty() && !apply_labialized {
             normalized.push_str(text);
         } else {
             for mut c in text.chars() {
                 if let Some(&mapped) = self.char_map.get(&c) {
                     c = mapped;
                 }
-                if let Some(mapped_str) = self.labialized_map.get(&c) {
-                    normalized.push_str(mapped_str);
-                } else {
-                    normalized.push(c);
+                if apply_labialized {
+                    if let Some(mapped_str) = self.labialized_map.get(&c) {
+                        normalized.push_str(mapped_str);
+                        continue;
+                    }
                 }
+                normalized.push(c);
             }
         }
 
         // 3. Collapse gemination (skip pass completely when threshold is None or 0)
         if let Some(threshold) = self.gemination_threshold {
             if threshold > 0 {
+                let (min_run, collapse_to) = match self.gemination_collapse_to {
+                    Some(ct) if ct > 0 => (threshold, ct),
+                    _ => (threshold + 1, threshold),
+                };
+
                 let mut collapsed = String::with_capacity(normalized.len());
                 let mut chars_iter = normalized.chars().peekable();
 
                 while let Some(c) = chars_iter.next() {
                     collapsed.push(c);
-                    // Don't collapse whitespace (matching regex `([^\s])`)
                     if c.is_whitespace() {
                         continue;
                     }
@@ -70,8 +97,8 @@ impl Normalizer {
                         }
                     }
 
-                    let repeat_extra = if count > threshold {
-                        threshold - 1
+                    let repeat_extra = if count >= min_run {
+                        collapse_to.saturating_sub(1)
                     } else {
                         count - 1
                     };
@@ -103,12 +130,25 @@ impl WasmNormalizer {
         char_map_val: JsValue,
         labialized_map_val: JsValue,
         gemination_threshold_val: JsValue,
+        expand_labialized_val: JsValue,
+        gemination_collapse_to_val: JsValue,
     ) -> Result<WasmNormalizer, JsValue> {
         let char_map: HashMap<String, String> = serde_wasm_bindgen::from_value(char_map_val)?;
         let labialized_map: HashMap<String, String> =
             serde_wasm_bindgen::from_value(labialized_map_val)?;
         let gemination_threshold: Option<usize> =
             serde_wasm_bindgen::from_value(gemination_threshold_val)?;
+        let expand_labialized: Option<bool> = if expand_labialized_val.is_undefined() || expand_labialized_val.is_null() {
+            None
+        } else {
+            serde_wasm_bindgen::from_value(expand_labialized_val)?
+        };
+        let gemination_collapse_to: Option<usize> =
+            if gemination_collapse_to_val.is_undefined() || gemination_collapse_to_val.is_null() {
+                None
+            } else {
+                serde_wasm_bindgen::from_value(gemination_collapse_to_val)?
+            };
 
         let mut rust_char_map = HashMap::new();
         for (k, v) in char_map {
@@ -125,12 +165,22 @@ impl WasmNormalizer {
         }
 
         Ok(WasmNormalizer {
-            inner: Normalizer::new(rust_char_map, rust_labialized_map, gemination_threshold),
+            inner: Normalizer::with_options(
+                rust_char_map,
+                rust_labialized_map,
+                gemination_threshold,
+                gemination_collapse_to,
+                expand_labialized.unwrap_or(false),
+            ),
         })
     }
 
     pub fn normalize(&self, text: &str) -> String {
         self.inner.normalize(text)
+    }
+
+    pub fn normalize_with_options(&self, text: &str, expand_labialized: Option<bool>) -> String {
+        self.inner.normalize_with_options(text, expand_labialized)
     }
 
     pub fn normalize_batch(&self, texts_val: JsValue) -> Result<JsValue, JsValue> {
@@ -1087,6 +1137,18 @@ mod tests {
         assert_eq!(
             normalizer.normalize("ሐኪም ኀይሉ በልቷል ሟች"),
             "ሃኪም ሃይሉ በልቱዋል ሙዋች"
+        );
+
+        let mut cm = HashMap::new();
+        cm.insert('ሐ', 'ሀ');
+        cm.insert('ፅ', 'ጽ');
+        let mut lm = HashMap::new();
+        lm.insert('ቷ', "ቱዋ".to_string());
+        let opt_in = Normalizer::with_options(cm, lm, Some(3), Some(1), false);
+        assert_eq!(opt_in.normalize("መፅሐፍ በልቷል ሰላምምምም"), "መጽሀፍ በልቷል ሰላም");
+        assert_eq!(
+            opt_in.normalize_with_options("በልቷል", Some(true)),
+            "በልቱዋል"
         );
     }
 

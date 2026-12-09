@@ -37,3 +37,18 @@ Tracking before/after metrics, unit test counts, and conformance pass/fail count
   - After: **8/8 passed (0 failed)** across TS, WASM, PY-PURE, and PY-NATIVE
 - **Unit tests**: Rust 11 passed, `@fidel-tools/core` 46 passed, `@fidel-tools/lang-am` 4 passed, `@fidel-tools/validate-pack` 8 passed, Python 15 passed (1 skipped).
 
+---
+
+## Phase 2: Normalizer
+
+- **Changes**:
+  - Generated `normalization.char_map` (39 entries covering all 7 orders of `ሐ/ኀ/ሃ→ሀ`, `ሠ→ሰ`, `ዐ/ኣ→አ`, `ፀ→ጸ`, keeping `ኸ` unmapped) and `normalization.labialized_map` (25 entries including `ጓ/ኳ/ቈ/ኰ/ጐ`) in `scripts/generate-am-pack.mjs`.
+  - Made labialized expansion opt-in (`expand_labialized: false` default, `{ expandLabialized: true }` per-call override) across TS, Rust/WASM, and Python.
+  - Configured gemination collapse of 3+ identical non-whitespace characters down to 1 (`gemination_threshold: 3`, `gemination_collapse_to: 1`).
+  - Added idempotence and length-invariant property tests.
+- **Conformance (`normalize`)**:
+  - Before: 3/14 passed (11 failed) per runtime
+  - After: **14/14 passed (0 failed)** across TS, WASM, PY-PURE, and PY-NATIVE (`transliterate`: 8/8 passed)
+- **Unit tests**: Rust 11 passed, `@fidel-tools/core` 48 passed, `@fidel-tools/lang-am` 4 passed, `@fidel-tools/validate-pack` 8 passed, Python 15 passed (1 skipped).
+
+

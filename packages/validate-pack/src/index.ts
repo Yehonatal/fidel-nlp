@@ -83,7 +83,13 @@ export function validatePack(pack: any, options: ValidationOptions = {}): Valida
     ) {
       errors.push("normalization block must be an object.");
     } else {
-      const { char_map, labialized_map, gemination_threshold } = pack.normalization;
+      const {
+        char_map,
+        labialized_map,
+        expand_labialized,
+        gemination_threshold,
+        gemination_collapse_to,
+      } = pack.normalization;
 
       if (char_map !== undefined) {
         if (!char_map || typeof char_map !== "object" || Array.isArray(char_map)) {
@@ -110,6 +116,10 @@ export function validatePack(pack: any, options: ValidationOptions = {}): Valida
         }
       }
 
+      if (expand_labialized !== undefined && typeof expand_labialized !== "boolean") {
+        errors.push("normalization.expand_labialized must be a boolean.");
+      }
+
       if (
         gemination_threshold !== undefined &&
         (typeof gemination_threshold !== "number" ||
@@ -117,6 +127,16 @@ export function validatePack(pack: any, options: ValidationOptions = {}): Valida
           gemination_threshold < 0)
       ) {
         errors.push("normalization.gemination_threshold must be a non-negative number.");
+      }
+
+      if (
+        gemination_collapse_to !== undefined &&
+        (typeof gemination_collapse_to !== "number" ||
+          !Number.isFinite(gemination_collapse_to) ||
+          gemination_collapse_to < 1 ||
+          !Number.isInteger(gemination_collapse_to))
+      ) {
+        errors.push("normalization.gemination_collapse_to must be a positive integer.");
       }
     }
   }

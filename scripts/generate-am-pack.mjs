@@ -91,8 +91,81 @@ function buildTransliterationMaps() {
   return { seraMap, feligMap };
 }
 
+function buildNormalizationConfig() {
+  const charMap = {};
+  const mapOrders = (sources, targets) => {
+    sources.forEach((src, i) => {
+      if (src !== targets[i]) {
+        charMap[src] = targets[i];
+      }
+    });
+  };
+
+  // Canonical targets: ሀ, ሰ, አ, ጸ (all 7 orders + labialized where applicable)
+  const hTarget = ["ሀ", "ሁ", "ሂ", "ሀ", "ሄ", "ህ", "ሆ"];
+  mapOrders(["ሐ", "ሑ", "ሒ", "ሓ", "ሔ", "ሕ", "ሖ"], hTarget);
+  mapOrders(["ኀ", "ኁ", "ኂ", "ኃ", "ኄ", "ኅ", "ኆ"], hTarget);
+  charMap["ሃ"] = "ሀ";
+  charMap["ሗ"] = "ኋ";
+
+  mapOrders(
+    ["ሠ", "ሡ", "ሢ", "ሣ", "ሤ", "ሥ", "ሦ", "ሧ"],
+    ["ሰ", "ሱ", "ሲ", "ሳ", "ሴ", "ስ", "ሶ", "ሷ"],
+  );
+
+  mapOrders(
+    ["ዐ", "ዑ", "ዒ", "ዓ", "ዔ", "ዕ", "ዖ"],
+    ["አ", "ኡ", "ኢ", "አ", "ኤ", "እ", "ኦ"],
+  );
+  charMap["ኣ"] = "አ";
+
+  mapOrders(
+    ["ፀ", "ፁ", "ፂ", "ፃ", "ፄ", "ፅ", "ፆ"],
+    ["ጸ", "ጹ", "ጺ", "ጻ", "ጼ", "ጽ", "ጾ"],
+  );
+
+  // Note: ኸ family is intentionally NOT mapped to ሀ
+
+  const labializedMap = {
+    ሏ: "ሉዋ",
+    ሟ: "ሙዋ",
+    ሯ: "ሩዋ",
+    ሷ: "ሱዋ",
+    ሿ: "ሹዋ",
+    ቋ: "ቁዋ",
+    ቧ: "ቡዋ",
+    ቷ: "ቱዋ",
+    ቿ: "ቹዋ",
+    ኗ: "ኑዋ",
+    ዟ: "ዙዋ",
+    ዧ: "ዡዋ",
+    ዷ: "ዱዋ",
+    ጇ: "ጁዋ",
+    ጧ: "ጡዋ",
+    ጯ: "ጩዋ",
+    ጿ: "ጹዋ",
+    ፏ: "ፉዋ",
+    ኋ: "ሁዋ",
+    ሗ: "ሁዋ",
+    ጓ: "ጉዋ",
+    ኳ: "ኩዋ",
+    ቈ: "ቁወ",
+    ኰ: "ኩወ",
+    ጐ: "ጉወ",
+  };
+
+  return {
+    char_map: charMap,
+    labialized_map: labializedMap,
+    expand_labialized: false,
+    gemination_threshold: 3,
+    gemination_collapse_to: 1,
+  };
+}
+
 const pack = JSON.parse(fs.readFileSync(amJsonPath, "utf8"));
 const { seraMap, feligMap } = buildTransliterationMaps();
+pack.normalization = buildNormalizationConfig();
 pack.transliteration.sera.map = seraMap;
 pack.transliteration.felig.map = feligMap;
 
@@ -100,4 +173,6 @@ const serialized = JSON.stringify(pack, null, 2) + "\n";
 fs.writeFileSync(amJsonPath, serialized, "utf8");
 fs.writeFileSync(pyAmJsonPath, serialized, "utf8");
 
-console.log(`Generated transliteration maps (sera: ${Object.keys(seraMap).length}, felig: ${Object.keys(feligMap).length}) into am.json and synced to py-fidel-tools.`);
+console.log(
+  `Generated normalization (char_map: ${Object.keys(pack.normalization.char_map).length}, labialized_map: ${Object.keys(pack.normalization.labialized_map).length}) and transliteration maps (sera: ${Object.keys(seraMap).length}, felig: ${Object.keys(feligMap).length}) into am.json.`,
+);

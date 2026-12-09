@@ -14,10 +14,13 @@ pub struct PyNormalizer {
 #[pymethods]
 impl PyNormalizer {
     #[new]
+    #[pyo3(signature = (char_map, labialized_map, gemination_threshold=None, expand_labialized=None, gemination_collapse_to=None))]
     pub fn new(
         char_map: HashMap<String, String>,
         labialized_map: HashMap<String, String>,
         gemination_threshold: Option<usize>,
+        expand_labialized: Option<bool>,
+        gemination_collapse_to: Option<usize>,
     ) -> Self {
         let mut rust_char_map = HashMap::new();
         for (k, v) in char_map {
@@ -34,12 +37,19 @@ impl PyNormalizer {
         }
 
         PyNormalizer {
-            inner: CoreNormalizer::new(rust_char_map, rust_labialized_map, gemination_threshold),
+            inner: CoreNormalizer::with_options(
+                rust_char_map,
+                rust_labialized_map,
+                gemination_threshold,
+                gemination_collapse_to,
+                expand_labialized.unwrap_or(false),
+            ),
         }
     }
 
-    pub fn normalize(&self, text: &str) -> String {
-        self.inner.normalize(text)
+    #[pyo3(signature = (text, expand_labialized=None))]
+    pub fn normalize(&self, text: &str, expand_labialized: Option<bool>) -> String {
+        self.inner.normalize_with_options(text, expand_labialized)
     }
 
     pub fn normalize_batch(&self, texts: Vec<String>) -> Vec<String> {

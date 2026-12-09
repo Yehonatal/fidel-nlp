@@ -32,22 +32,24 @@ def test_has_native(pipeline):
     assert pipeline.is_native_enabled == _HAS_NATIVE
 
 def test_normalization_char_map(am_pack, pipeline):
-    input_text = "ሐኪም ኀይሉ"
-    expected = "ሃኪም ሃይሉ"
+    input_text = "ሐኪም ኀይሉ መፅሐፍ ኣዲስ ኸረ"
+    expected = "ሀኪም ሀይሉ መጽሀፍ አዲስ ኸረ"
     assert normalize(input_text, am_pack) == expected
     assert pipeline.normalize(input_text) == expected
 
 def test_normalization_labialized(am_pack, pipeline):
-    input_text = "በልቷል ሟች"
-    expected = "በልቱዋል ሙዋች"
-    assert normalize(input_text, am_pack) == expected
-    assert pipeline.normalize(input_text) == expected
+    input_text = "በልቷል ሟች ቋንቋ"
+    assert normalize(input_text, am_pack) == "በልቷል ሟች ቋንቋ"
+    assert pipeline.normalize(input_text) == "በልቷል ሟች ቋንቋ"
+    assert normalize("በልቷል ሟች ጓደኛ", am_pack, expand_labialized=True) == "በልቱዋል ሙዋች ጉዋደኛ"
+    assert pipeline.normalize("በልቷል ሟች", expand_labialized=True) == "በልቱዋል ሙዋች"
 
 def test_normalization_gemination(am_pack, pipeline):
-    input_text = "እባክህህህህ በጣምምምምም"
-    expected = "እባክህህ በጣምም"
+    input_text = "እባክህህህህ በጣምምምምም አበበ"
+    expected = "እባክህ በጣም አበበ"
     assert normalize(input_text, am_pack) == expected
     assert pipeline.normalize(input_text) == expected
+    assert normalize(expected, am_pack) == expected
 
 def test_normalize_batch(am_pack, pipeline):
     batch = ["ሐኪም ኀይሉ", "በልቷል", "", "እባክህህህህ"]
@@ -134,7 +136,7 @@ def test_lex_analyze(am_pack, pipeline):
 
 def test_process_and_indexing(am_pack, pipeline):
     res = pipeline.process("ሐኪም ኀይሉ እና ፳፫ ልጆቻቸውን", convert_numbers=True)
-    assert res["normalized"] == "ሃኪም ሃይሉ እና 23 ልጆቻቸውን"
+    assert res["normalized"] == "ሀኪም ሀይሉ እና 23 ልጆቻቸውን"
     assert "ልጅ" in res["stems"]
 
     docs = [
@@ -143,8 +145,8 @@ def test_process_and_indexing(am_pack, pipeline):
     ]
     doc_index = pipeline.indexDocuments(docs)
     assert doc_index["corpus_size"] == 2
-    assert "መጽሃፍ" in doc_index["words"]
-    assert len(doc_index["words"]["ሃኪ"]) == 2
+    assert "መጽሀፍ" in doc_index["words"]
+    assert len(doc_index["words"]["ሀኪ"]) == 2
 
     weights = pipeline.weighTerms(doc_index, "doc")
     assert isinstance(weights, dict)

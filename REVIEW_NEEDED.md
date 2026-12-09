@@ -25,3 +25,32 @@ Each item records the default chosen during the NLP correctness pass, the altern
    - **Default chosen**: `onUnmapped: "passthrough"` (preserves Latin, quotes, hyphens, Ethiopic numerals `፩-፼`, punctuation).
    - **Alternative**: `"strip"` (legacy behavior, which silently deleted Latin words, hyphens, and Ethiopic numerals).
    - **Rationale**: Silently dropping characters loses data in mixed-script text; `"strip"` and `"error"` remain available as explicit options.
+
+---
+
+## Phase 2: Normalizer
+
+1. **Canonical homophone targets (`char_map`)**:
+   - **Default chosen**: Standard Amharic NLP convention across all 7 orders:
+     - `ሐ/ኀ/ሃ → ሀ` (e.g. `ሐሑሒሓሔሕሖሗ → ሀሁሂሀሄህሆኋ`)
+     - `ሠ → ሰ` (`ሠሡሢሣሤሥሦሧ → ሰሱሲሳሴስሶሷ`)
+     - `ዐ/ኣ → አ` (`ዐዑዒዓዔዕዖ → አኡኢአኤእኦ`, `ኣ → አ`)
+     - `ፀ → ጸ` (`ፀፁፂፃፄፅፆ → ጸጹጺጻጼጽጾ`)
+   - **Alternative**: Legacy `ሀ → ሃ` and `ጸ → ፀ` (which were inverted from standard convention and missing orders 2–7 of `ጸ`).
+   - **Rationale**: Standardizing on 1st-order `ሀ`, `ሰ`, `አ`, `ጸ` across all 7 orders ensures `መጽሐፍ` and `መፅሐፍ` normalize identically (`መጽሀፍ`) and `ኣዲስ ኣበባ` → `አዲስ አበባ`.
+
+2. **`ኸ` family (`ኸ ኹ ኺ ኻ ኼ ኽ ኾ`)**:
+   - **Default chosen**: **Not mapped** in `char_map`.
+   - **Alternative**: Map `ኸ → ሀ`.
+   - **Question for native-speaker review**: Should `ኸ` remain unmapped (distinct phoneme), or are there search scenarios where `ኸ/ሀ` should equate?
+
+3. **Labialized expansion (`labialized_map`)**:
+   - **Default chosen**: `expand_labialized: false` (opt-in via `{ expandLabialized: true }`), with missing `ጓ`, `ኳ`, `ቈ`, `ኰ`, `ጐ` added to the opt-in table.
+   - **Alternative**: Expand `ቋንቋ → ቁዋንቁዋ` by default.
+   - **Rationale**: Expanding standard labialized glyphs mutates valid Amharic orthography and breaks downstream stemming (`ልጅቷ` → `ልጅቱዋ` → `ልጅቱ`).
+
+4. **Gemination / repetition collapse**:
+   - **Default chosen**: Collapse runs of 3+ identical non-whitespace characters down to **1** (`gemination_threshold: 3`, `gemination_collapse_to: 1`), so `ሰላምምምም → ሰላም` while `አበበ` (2) is preserved.
+   - **Alternative**: Collapse runs of 3+ down to 2 (`ሰላምም`).
+   - **Rationale**: Ethiopic does not write gemination by doubling fidel characters; `ሰላምም` is invalid orthography.
+

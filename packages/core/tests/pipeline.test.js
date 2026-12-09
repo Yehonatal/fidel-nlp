@@ -19,21 +19,22 @@ describe("Amharic Pipeline Normalizer, Tokenizers & Native Parity", () => {
 
   test("normalizes characters using char_map", () => {
     const input = "ሐኪም ኀይሉ";
-    const expected = "ሃኪም ሃይሉ";
+    const expected = "ሀኪም ሀይሉ";
     expect(normalize(input, amPack)).toBe(expected);
     expect(pipeline.normalize(input)).toBe(expected);
   });
 
-  test("normalizes labialized characters", () => {
+  test("preserves labialized characters by default and expands when opted in", () => {
     const input = "በልቷል ሟች";
-    const expected = "በልቱዋል ሙዋች";
-    expect(normalize(input, amPack)).toBe(expected);
-    expect(pipeline.normalize(input)).toBe(expected);
+    expect(normalize(input, amPack)).toBe("በልቷል ሟች");
+    expect(pipeline.normalize(input)).toBe("በልቷል ሟች");
+    expect(normalize(input, amPack, { expandLabialized: true })).toBe("በልቱዋል ሙዋች");
+    expect(pipeline.normalize(input, { expandLabialized: true })).toBe("በልቱዋል ሙዋች");
   });
 
-  test("collapses gemination based on threshold", () => {
-    const input = "እባክህህህህ በጣምምምምም";
-    const expected = "እባክህህ በጣምም";
+  test("collapses gemination runs of 3+ down to 1", () => {
+    const input = "እባክህህህህ በጣምምምምም አበበ";
+    const expected = "እባክህ በጣም አበበ";
     expect(normalize(input, amPack)).toBe(expected);
     expect(pipeline.normalize(input)).toBe(expected);
   });
@@ -75,8 +76,8 @@ describe("Amharic Pipeline Normalizer, Tokenizers & Native Parity", () => {
       removeStopwords: true,
       stem: true,
     });
-    expect(res.normalized).toBe("ሃኪም ሃይሉ እና 23 ልጆቻቸውን");
-    expect(res.tokens).toEqual(["ሃኪም", "ሃይሉ", "እና", "23", "ልጆቻቸውን"]);
+    expect(res.normalized).toBe("ሀኪም ሀይሉ እና 23 ልጆቻቸውን");
+    expect(res.tokens).toEqual(["ሀኪም", "ሀይሉ", "እና", "23", "ልጆቻቸውን"]);
     expect(res.filteredTokens).not.toContain("እና");
     expect(res.stems).toContain("ልጅ");
 
