@@ -1,0 +1,86 @@
+[
+  {
+    "fn": "normalize",
+    "input": "መጽሐፍ",
+    "expected": "መጽሀፍ",
+    "note": "ሐ->ሀ (order 1)"
+  },
+  {
+    "fn": "normalize",
+    "input": "መፅሐፍ",
+    "expected": "መጽሀፍ",
+    "note": "ፅ->ጽ (order 6) and ሐ->ሀ; መጽሐፍ and መፅሐፍ must match"
+  },
+  {
+    "fn": "normalize",
+    "input": "ኣዲስ ኣበባ",
+    "expected": "አዲስ አበባ",
+    "note": "ኣ->አ"
+  },
+  {
+    "fn": "normalize",
+    "input": "ሐሑሒሓሔሕሖሗ",
+    "expected": "ሀሁሂሀሄህሆኋ",
+    "note": "ሐ family all 7 orders + labialized -> ሀ family"
+  },
+  {
+    "fn": "normalize",
+    "input": "ኀኁኂኃኄኅኆ",
+    "expected": "ሀሁሂሀሄህሆ",
+    "note": "ኀ family all 7 orders -> ሀ family"
+  },
+  {
+    "fn": "normalize",
+    "input": "ሃገር",
+    "expected": "ሀገር",
+    "note": "ሃ->ሀ (4th order to 1st order canonical)"
+  },
+  {
+    "fn": "normalize",
+    "input": "ሠሡሢሣሤሥሦሧ",
+    "expected": "ሰሱሲሳሴስሶሷ",
+    "note": "ሠ family all 7 orders + labialized -> ሰ family"
+  },
+  {
+    "fn": "normalize",
+    "input": "ዐዑዒዓዔዕዖ",
+    "expected": "አኡኢአኤእኦ",
+    "note": "ዐ family all 7 orders -> አ family"
+  },
+  {
+    "fn": "normalize",
+    "input": "ፀፁፂፃፄፅፆ",
+    "expected": "ጸጹጺጻጼጽጾ",
+    "note": "ፀ family all 7 orders -> ጸ family"
+  },
+  {
+    "fn": "normalize",
+    "input": "ቋንቋ",
+    "expected": "ቋንቋ",
+    "note": "Labialized characters remain intact by default"
+  },
+  {
+    "fn": "normalize",
+    "input": "በልቷል",
+    "expected": "በልቷል",
+    "note": "Labialized characters remain intact by default"
+  },
+  {
+    "fn": "normalize",
+    "input": "ሰላምምምም",
+    "expected": "ሰላም",
+    "note": "Runs of 3+ identical characters collapse to 1"
+  },
+  {
+    "fn": "normalize",
+    "input": "አበበ",
+    "expected": "አበበ",
+    "note": "Runs of 2 identical characters are preserved"
+  },
+  {
+    "fn": "normalize",
+    "input": "ኸረ",
+    "expected": "ኸረ",
+    "note": "ኸ family is not a homophone of ሀ and must not be mapped"
+  }
+]

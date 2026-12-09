@@ -1,0 +1,12 @@
+{"input":"እንዴት ነህ? ደህና ነኝ!","expected":["እንዴት ነህ","ደህና ነኝ"],"category":"standard"}
+{"input":"የመጀመሪያው ክፍል አለቀ፨ ሁለተኛው ይቀጥላል።","expected":["የመጀመሪያው ክፍል አለቀ","ሁለተኛው ይቀጥላል"],"category":"standard"}
+{"input":"ሰላም ለሁሉም። ፍቅር ያሸንፋል።","expected":["ሰላም ለሁሉም","ፍቅር ያሸንፋል"],"category":"standard"}
+{"input":"ተማሪዎች ወደ ክፍል ገቡ። መምህሩ ትምህርቱን ጀመረ።","expected":["ተማሪዎች ወደ ክፍል ገቡ","መምህሩ ትምህርቱን ጀመረ"],"category":"standard"}
+{"input":"ማን መጣ? አበበ መጣ።","expected":["ማን መጣ","አበበ መጣ"],"category":"standard"}
+{"input":"ይህ ድንቅ ነው! በጣም ደስ ይላል።","expected":["ይህ ድንቅ ነው","በጣም ደስ ይላል"],"category":"standard"}
+{"input":"አዲስ፡ አበባ፡ ውብ፡ ከተማ፡ ናት።","expected":["አዲስ፡ አበባ፡ ውብ፡ ከተማ፡ ናት"],"category":"word_separator"}
+{"input":"ቀኑ፡ ረጅም፡ ነበር፡፡ አሁን፡ ግን፡ መሽቷል።","expected":["ቀኑ፡ ረጅም፡ ነበር","አሁን፡ ግን፡ መሽቷል"],"category":"word_separator"}
+{"input":"ሐኪም፡ ኀይሉ፡ መጡ።","expected":["ሐኪም፡ ኀይሉ፡ መጡ"],"category":"word_separator"}
+{"input":"ዶ/ር አበበ እና ወ/ሮ አልማዝ ተገኙ። ስብሰባው ተሳካ።","expected":["ዶ/ር አበበ እና ወ/ሮ አልማዝ ተገኙ","ስብሰባው ተሳካ"],"category":"abbreviation"}
+{"input":"ፕ/ር ካሳ በአ.አ. ዩኒቨርሲቲ ያስተምራሉ።","expected":["ፕ/ር ካሳ በአ.አ. ዩኒቨርሲቲ ያስተምራሉ"],"category":"abbreviation"}
+{"input":"ዓምና በ2015 ዓ.ም. ተመረቁ። አሁን ይሰራሉ።","expected":["ዓምና በ2015 ዓ.ም. ተመረቁ","አሁን ይሰራሉ"],"category":"abbreviation"}

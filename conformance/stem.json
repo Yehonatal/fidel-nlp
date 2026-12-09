@@ -1,0 +1,116 @@
+[
+  {
+    "fn": "stem",
+    "input": "አዲስ",
+    "expected": "አዲስ",
+    "note": "Should not over-strip initial አ-"
+  },
+  {
+    "fn": "stem",
+    "input": "አበባ",
+    "expected": "አበባ",
+    "note": "Should not over-strip initial አ-"
+  },
+  {
+    "fn": "stem",
+    "input": "ከተማ",
+    "expected": "ከተማ",
+    "note": "Should not over-strip initial ከ-"
+  },
+  {
+    "fn": "stem",
+    "input": "መኪና",
+    "expected": "መኪና",
+    "note": "Should not over-strip final -ና"
+  },
+  {
+    "fn": "stem",
+    "input": "ጊዜ",
+    "expected": "ጊዜ",
+    "note": "Should not over-strip final -ኤ"
+  },
+  {
+    "fn": "stem",
+    "input": "ዓለም",
+    "expected": "አለም",
+    "note": "Should not over-strip initial ዓ- or final -ም"
+  },
+  {
+    "fn": "stem",
+    "input": "ሐኪም",
+    "expected": "ሀኪም",
+    "note": "Should not over-strip final -ም"
+  },
+  {
+    "fn": "stem",
+    "input": "በጣም",
+    "expected": "በጣም",
+    "note": "Should not over-strip initial በ- or final -ም"
+  },
+  {
+    "fn": "stem",
+    "input": "እንጀራ",
+    "expected": "እንጀራ",
+    "note": "Should not over-strip initial እን-"
+  },
+  {
+    "fn": "stem",
+    "input": "ከተማችን",
+    "expected": "ከተማ",
+    "note": "Vowel elision: -ኣችን must preserve root final -a"
+  },
+  {
+    "fn": "stem",
+    "input": "ስራችን",
+    "expected": "ስራ",
+    "note": "Vowel elision: -ኣችን must preserve root final -a"
+  },
+  {
+    "fn": "stem",
+    "input": "ትሄዳለች",
+    "expected": "ሄድ",
+    "note": "Multi-affix verb: prefix ት- and suffix -ኣለች"
+  },
+  {
+    "fn": "stem",
+    "input": "ተናግረዋል",
+    "expected": "ናግር",
+    "note": "Multi-affix verb: prefix ተ- and suffix -እዋል"
+  },
+  {
+    "fn": "stem",
+    "input": "በላሁ",
+    "expected": "በላ",
+    "note": "Verb with 1sg suffix -ሁ (must not strip በ-)"
+  },
+  {
+    "fn": "stem",
+    "input": "ልጅቷ",
+    "expected": "ልጅ",
+    "note": "Normalized consistency: ልጅቷ and normalize(ልጅቷ) must both stem to ልጅ"
+  },
+  {
+    "fn": "stem",
+    "input": "ልጆቻቸውን",
+    "expected": "ልጅ",
+    "note": "Plural + possessive + accusative"
+  },
+  {
+    "fn": "stem",
+    "input": "አነበበ",
+    "expected": "አነበበ",
+    "note": "Parity & no bogus reduplication corruption"
+  },
+  {
+    "fn": "stem",
+    "input": "ተስተካከለ",
+    "expected": "ስተከለ",
+    "note": "Parity across TS, WASM, and Python (must not produce ስስትከለ)"
+  },
+  {
+    "fn": "stem",
+    "input": "ፈላለገ",
+    "expected": "ፈለገ",
+    "note": "Frequentative reduplication"
+  }
+]

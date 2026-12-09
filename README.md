@@ -41,10 +41,10 @@ Fidel NLP is managed as a monorepo workspace. Check the individual package direc
 
 | Package | Description | Version | Changelog |
 | :--- | :--- | :--- | :--- |
-| [`@fidel-tools/core`](./packages/core) | Core processing pipeline and NLP engine | `0.3.1` | [Changelog](./packages/core/CHANGELOG.md) |
-| [`@fidel-tools/lang-am`](./packages/lang-am) | Amharic language pack & schema configurations | `0.3.1` | [Changelog](./packages/lang-am/CHANGELOG.md) |
-| [`@fidel-tools/validate-pack`](./packages/validate-pack) | CLI tool to validate & fix language packs | `0.3.1` | [Changelog](./packages/validate-pack/CHANGELOG.md) |
-| [`fidel-tools` (Python)](./packages/py-fidel-tools) | Python bindings for the core native Rust engine | `0.3.1` | [README](./packages/py-fidel-tools/README.md) |
+| [`@fidel-tools/core`](./packages/core) | Core processing pipeline and NLP engine | `0.4.0` | [Changelog](./packages/core/CHANGELOG.md) |
+| [`@fidel-tools/lang-am`](./packages/lang-am) | Amharic language pack & schema configurations | `0.4.0` | [Changelog](./packages/lang-am/CHANGELOG.md) |
+| [`@fidel-tools/validate-pack`](./packages/validate-pack) | CLI tool to validate & fix language packs | `0.4.0` | [Changelog](./packages/validate-pack/CHANGELOG.md) |
+| [`fidel-tools` (Python)](./packages/py-fidel-tools) | Python bindings for the core native Rust engine | `0.4.0` | [README](./packages/py-fidel-tools/README.md) |
 
 ---
 
@@ -71,13 +71,13 @@ import amPack from '@fidel-tools/lang-am'
 
 const nlp = new Pipeline(amPack)
 
-// Normalize homophones, labialization, and gemination
+// Normalize homophones and gemination (labialized glyphs preserved by default)
 const text = nlp.normalize("ሐኪም ኀይሉ በልቷልልል!")
-console.log(text) // "ሃኪም ሃይሉ በልቱዋልል!"
+console.log(text) // "ሀኪም ሀይሉ በልቷል!"
 
-// Remove stopwords using boundary rules
+// Remove stopwords without leaving orphaned affixes
 const cleaned = nlp.removeStopwords("ያወጣውን የተጨማሪ እሴት")
-console.log(cleaned) // "ያወጣውን የ እሴት"
+console.log(cleaned) // "ያወጣውን የተጨማሪ እሴት"
 
 // Stem Amharic words
 const stem = nlp.stem("ልጆቻቸውን")
@@ -94,13 +94,13 @@ am_pack = fidel.get_amharic_pack()
 # Initialize pipeline
 nlp = fidel.Pipeline(am_pack)
 
-# Normalize homophones, labialization, and gemination
+# Normalize homophones and gemination (labialized glyphs preserved by default)
 text = nlp.normalize("ሐኪም ኀይሉ በልቷልልል!")
-print(text)  # "ሃኪም ሃይሉ በልቱዋልል!"
+print(text)  # "ሀኪም ሀይሉ በልቷል!"
 
-# Remove stopwords using boundary rules
+# Remove stopwords without leaving orphaned affixes
 cleaned = nlp.remove_stopwords("ያወጣውን የተጨማሪ እሴት")
-print(cleaned)  # "ያወጣውን የ እሴት"
+print(cleaned)  # "ያወጣውን የተጨማሪ እሴት"
 
 # Stem Amharic words
 stem = nlp.stem("ልጆቻቸውን")
@@ -110,6 +110,9 @@ print(stem)  # "ልጅ"
 ---
 
 ## Performance & Benchmarks
+
+> [!NOTE]
+> **Experimental Modules**: `analyzeSentiment` / `analyze_sentiment` is currently **experimental** (lexicon-based, not yet benchmarked on a large annotated corpus). See [docs/limitations.md](./docs/limitations.md) for details.
 
 Fidel NLP prioritizes execution speed and scalability. We measure throughput and latencies across three different target environments: pure JavaScript, compiled WebAssembly (Rust), and native Python bindings (via PyO3).
 

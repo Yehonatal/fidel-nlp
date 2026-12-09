@@ -32,22 +32,24 @@ def test_has_native(pipeline):
     assert pipeline.is_native_enabled == _HAS_NATIVE
 
 def test_normalization_char_map(am_pack, pipeline):
-    input_text = "ሐኪም ኀይሉ"
-    expected = "ሃኪም ሃይሉ"
+    input_text = "ሐኪም ኀይሉ መፅሐፍ ኣዲስ ኸረ"
+    expected = "ሀኪም ሀይሉ መጽሀፍ አዲስ ኸረ"
     assert normalize(input_text, am_pack) == expected
     assert pipeline.normalize(input_text) == expected
 
 def test_normalization_labialized(am_pack, pipeline):
-    input_text = "በልቷል ሟች"
-    expected = "በልቱዋል ሙዋች"
-    assert normalize(input_text, am_pack) == expected
-    assert pipeline.normalize(input_text) == expected
+    input_text = "በልቷል ሟች ቋንቋ"
+    assert normalize(input_text, am_pack) == "በልቷል ሟች ቋንቋ"
+    assert pipeline.normalize(input_text) == "በልቷል ሟች ቋንቋ"
+    assert normalize("በልቷል ሟች ጓደኛ", am_pack, expand_labialized=True) == "በልቱዋል ሙዋች ጉዋደኛ"
+    assert pipeline.normalize("በልቷል ሟች", expand_labialized=True) == "በልቱዋል ሙዋች"
 
 def test_normalization_gemination(am_pack, pipeline):
-    input_text = "እባክህህህህ በጣምምምምም"
-    expected = "እባክህህ በጣምም"
+    input_text = "እባክህህህህ በጣምምምምም አበበ"
+    expected = "እባክህ በጣም አበበ"
     assert normalize(input_text, am_pack) == expected
     assert pipeline.normalize(input_text) == expected
+    assert normalize(expected, am_pack) == expected
 
 def test_normalize_batch(am_pack, pipeline):
     batch = ["ሐኪም ኀይሉ", "በልቷል", "", "እባክህህህህ"]
@@ -81,6 +83,10 @@ def test_word_tokenization(am_pack, pipeline):
 def test_number_conversion(am_pack, pipeline):
     assert ethiopic_to_arabic_number("፲፱፻፹፯", am_pack) == 1987
     assert ethiopic_to_arabic_number("፪፼", am_pack) == 20000
+    assert ethiopic_to_arabic_number("፩፼፼", am_pack) == 100000000
+    assert ethiopic_to_arabic_number("፪፼፼", am_pack) == 200000000
+    assert ethiopic_to_arabic_number("፼፼", am_pack) == 100000000
+    assert ethiopic_to_arabic_number("፩፼፼፫፻", am_pack) == 100000300
     assert ethiopic_to_arabic_number("ሰላም", am_pack) is None
     text = "በ፲፱፻፹፯ ዓ.ም. ፳፫ ሰዎች እና ፪፼ ብር።"
     expected = "በ1987 ዓ.ም. 23 ሰዎች እና 20000 ብር።"
@@ -94,9 +100,15 @@ def test_stemming_and_native_parity(am_pack, pipeline):
         ("በአፍሪካችን", "አፍሪካ"),
         ("ከኢትዮጵያችን", "ኢትዮጵያ"),
         ("ኢትዮጵያቸው", "ኢትዮጵያ"),
+        ("አዲስ", "አዲስ"),
+        ("ከተማችን", "ከተማ"),
+        ("ትሄዳለች", "ሄድ"),
+        ("ተስተካከለ", "ስተከለ"),
     ]:
         assert stem(word, am_pack) == expected
         assert pipeline.stem(word) == expected
+    assert stem("ጊዜ", am_pack, mode="light") == "ጊዜ"
+    assert stem("ጊዜ", am_pack, mode="aggressive") == "ጊዝ"
 
 def test_transliteration_round_trip(am_pack, pipeline):
     assert felig_transliterate("ወንበር", "am", am_pack) == "wenber"
@@ -104,6 +116,16 @@ def test_transliteration_round_trip(am_pack, pipeline):
     assert pipeline.feligTransliterate("ልጆቻቸውን", "am") == "ljocacewn"
     assert pipeline.feligTransliterate("ljocacewn", "en") == "ልጆቻቸውን"
     assert pipeline.sera_transliterate("ወንበር", "am") == sera_transliterate("ወንበር", "am", am_pack)
+
+    # Phase 1: fixed felig mappings + unmapped passthrough/strip/error
+    assert felig_transliterate("ሃኪም", "am", am_pack) == "hakim"
+    assert felig_transliterate("ዓለም", "am", am_pack) == "alem"
+    assert felig_transliterate("alem", "en", am_pack) == "አለም"
+    assert felig_transliterate("ዕድሜ", "am", am_pack) == "IdmE"
+    assert felig_transliterate("ሰላም hello-world «2016» ፳፫", "am", am_pack) == "selam hello-world «2016» ፳፫"
+    assert felig_transliterate("ሰላም hello", "am", am_pack, on_unmapped="strip") == "selam "
+    with pytest.raises(ValueError):
+        felig_transliterate("hello", "am", am_pack, on_unmapped="error")
 
 def test_stopwords_removal(am_pack, pipeline):
     res = remove_stopwords("ይህ ሞባይል እና ኮምፒዩተር", am_pack)
@@ -114,6 +136,24 @@ def test_stopwords_removal(am_pack, pipeline):
     res_pipeline = pipeline.removeStopwords("ይህ ሞባይል እና ኮምፒዩተር")
     assert "እና" not in res_pipeline
 
+    # Phase 5: no orphaned affixes, content words preserved, homophone agreement
+    assert word_tokenize(remove_stopwords("የተጨማሪ እሴት ለተማሪዎች የመንግስት", am_pack), am_pack) == [
+        "የተጨማሪ",
+        "እሴት",
+        "ለተማሪዎች",
+        "የመንግስት",
+    ]
+    assert word_tokenize(remove_stopwords("ከእነዚህ ጋር ሀገር ህዝብ ልጅ ሰው ጥሩ መልካም", am_pack), am_pack) == [
+        "ሀገር",
+        "ህዝብ",
+        "ልጅ",
+        "ሰው",
+        "ጥሩ",
+        "መልካም",
+    ]
+    assert word_tokenize(remove_stopwords("ሥለዚህ ጉዳይ", am_pack), am_pack) == ["ጉዳይ"]
+    assert pipeline.process("ሥለዚህ ጉዳይ")["filtered_tokens"] == ["ጉዳይ"]
+
 def test_lex_analyze(am_pack, pipeline):
     input_text = "ሰላም ፣ እንዴት ነህ 123?"
     res = pipeline.lexAnalyze(input_text)
@@ -122,9 +162,16 @@ def test_lex_analyze(am_pack, pipeline):
     assert res.strip() == "ሰላም እንዴት ነህ"
     assert res == lex_analyze(input_text, am_pack)
 
+    # Phase 4: token-boundary exceptions and new punctuation
+    assert lex_analyze("ዓምና ዝናብ ዘነበ።", am_pack).strip() == "ዓምና ዝናብ ዘነበ"
+    assert pipeline.lex_analyze("«ሰላም» ምን ሆነ፧ አንድ፨").strip() == "ሰላም ምን ሆነ አንድ"
+    assert word_tokenize("«ሰላም»፣ እንዴት ነህ፧", am_pack) == ["ሰላም", "እንዴት", "ነህ"]
+    assert sentence_tokenize("ሰላም፡፡ እንዴት ነህ፧", am_pack) == ["ሰላም", "እንዴት ነህ"]
+    assert pipeline.sentence_tokenize("ሰላም፡፡ አንድ፨ ሁለት።") == ["ሰላም", "አንድ", "ሁለት"]
+
 def test_process_and_indexing(am_pack, pipeline):
     res = pipeline.process("ሐኪም ኀይሉ እና ፳፫ ልጆቻቸውን", convert_numbers=True)
-    assert res["normalized"] == "ሃኪም ሃይሉ እና 23 ልጆቻቸውን"
+    assert res["normalized"] == "ሀኪም ሀይሉ እና 23 ልጆቻቸውን"
     assert "ልጅ" in res["stems"]
 
     docs = [
@@ -133,11 +180,13 @@ def test_process_and_indexing(am_pack, pipeline):
     ]
     doc_index = pipeline.indexDocuments(docs)
     assert doc_index["corpus_size"] == 2
-    assert "መጽሃፍ" in doc_index["words"]
-    assert len(doc_index["words"]["ሃኪ"]) == 2
+    assert "መጽሀፍ" in doc_index["words"]
+    assert len(doc_index["words"]["ሀኪም"]) == 2
 
     weights = pipeline.weighTerms(doc_index, "doc")
     assert isinstance(weights, dict)
+    # Smoothed IDF: ln((2 + 1) / (2 + 1)) + 1 = 1.0 > 0 even when df == N
+    assert weights["ሀኪም"][0]["doc1"] == pytest.approx(1.0 * (1 / 3))
 
 def test_pack_driven_ranges_and_disabled_amharic_rules(am_pack):
     custom_pack = {
@@ -176,6 +225,13 @@ def test_sentiment_analysis(am_pack, pipeline):
 
     neu = pipeline.analyze_sentiment("ዛሬ ወደ ትምህርት ቤት ሄደ።")
     assert neu["label"] == "neutral"
+
+    # Phase 6: negation window, decay, and conjugated negatives
+    assert pipeline.analyze_sentiment("መልካም ዜና የለም።")["label"] == "negative"
+    assert pipeline.analyze_sentiment("አልተደሰትኩም።")["label"] == "negative"
+    assert pipeline.analyze_sentiment("አይጠቅምም።")["label"] == "negative"
+    assert pipeline.analyze_sentiment("በጣም ዛሬ ወደ ቤት ጥሩ")["raw_score"] == 1.0
+    assert pipeline.analyze_sentiment("አይደለም ዛሬ ወደ ቤት ጥሩ")["label"] == "positive"
 
 
 def test_spacy_tokenizer_wrapper(pipeline):

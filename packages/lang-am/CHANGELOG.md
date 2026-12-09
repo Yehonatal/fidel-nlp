@@ -4,6 +4,14 @@ All notable changes to this package will be documented in this file.
 
 ---
 
+## [0.4.0] - 2026-12-09
+
+### Changed
+- Generated canonical `transliteration.felig.map`, `transliteration.sera.map`, 39-entry 7-order `normalization.char_map`, and 25-entry `labialized_map` via `scripts/generate-am-pack.mjs`.
+- Fixed `ሃ/ሓ/ኃ → ha`, `ኻ → Ka`, `ዐ/ዓ/ዕ → a/I` (no `ኧ` collision), and inverted normalization mappings (`ሀ→ሃ`, `ጸ→ፀ` fixed to `ሐ/ኀ/ሃ→ሀ`, `ፀ→ጸ`; `ኸ` unmapped).
+- Rebuilt `stopwords` to 180 function words only; audited `tokenization.exceptions`; trimmed `protected_words` to 4 and added 52-word `stemmer.lexicon`.
+- Synchronized `am.json` into `packages/py-fidel-tools/fidel_tools/lang_am/am.json` and bumped `meta.version` to `0.4.0`.
+
 ## [0.3.0] - 2026-12-05
 
 ### Added

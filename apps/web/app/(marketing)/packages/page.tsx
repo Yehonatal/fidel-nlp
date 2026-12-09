@@ -60,18 +60,18 @@ const batch = normalizer.normalize_batch(['ሐኪም ኀይሉ', 'በልቷል']
       lang: "TypeScript",
       installCmd: "npm install @fidel-tools/lang-am",
       description:
-        "The comprehensive Amharic language pack. Outlines character mapping tables, labialized vowel expansions, 578 abbreviation expansions, 435 stopwords, Ethiopic numerals (1–10,000), and stemming rules.",
+        "The comprehensive Amharic language pack. Outlines 7-order character mapping tables, opt-in labialized expansions, curated abbreviation expansions, 180 function-word stopwords, Ethiopic numerals (1–10,000), and stemming rules.",
       features: [
-        "435 Amharic stopwords & 578 abbreviation expansions",
-        "29 curated protected_words with zero stopword overlap",
+        "180 function-word Amharic stopwords & audited abbreviation expansions",
+        "4 curated protected_words + 52-word lexicon with zero stopword overlap",
         "Complete Ethiopic-to-Arabic numeral table including ፼ (10,000)",
         "Cycle-free normalization maps & Felig/SERA transliteration tables",
       ],
       codeExample: `import amPack from '@fidel-tools/lang-am';
 
 console.log(amPack.numbers.ethiopic_to_arabic['፼']); // -> '10000'
-console.log(amPack.stemmer.protected_words.length); // -> 29
-console.log(amPack.normalization.char_map['ሐ']); // -> 'ሃ'`,
+console.log(amPack.stemmer.protected_words.length); // -> 4
+console.log(amPack.normalization.char_map['ሐ']); // -> 'ሀ'`,
     },
     {
       name: "fidel-tools",
@@ -82,7 +82,7 @@ console.log(amPack.normalization.char_map['ሐ']); // -> 'ሃ'`,
       features: [
         "All 5 native Rust engines via PyO3 (up to 2.54x faster than JS)",
         "Includes word_tokenize, convert_numbers & normalize_batch",
-        "1:1 parity with TypeScript & WASM SDKs (snake_case & camelCase)",
+        "Conformance-tested parity with TypeScript & WASM SDKs (snake_case & camelCase)",
         "Drop-in spaCy tokenizer wrapper & Python >= 3.8 wheels",
       ],
       codeExample: `from fidel_tools import Pipeline, get_amharic_pack

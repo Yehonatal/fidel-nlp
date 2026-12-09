@@ -14,10 +14,13 @@ pub struct PyNormalizer {
 #[pymethods]
 impl PyNormalizer {
     #[new]
+    #[pyo3(signature = (char_map, labialized_map, gemination_threshold=None, expand_labialized=None, gemination_collapse_to=None))]
     pub fn new(
         char_map: HashMap<String, String>,
         labialized_map: HashMap<String, String>,
         gemination_threshold: Option<usize>,
+        expand_labialized: Option<bool>,
+        gemination_collapse_to: Option<usize>,
     ) -> Self {
         let mut rust_char_map = HashMap::new();
         for (k, v) in char_map {
@@ -34,12 +37,19 @@ impl PyNormalizer {
         }
 
         PyNormalizer {
-            inner: CoreNormalizer::new(rust_char_map, rust_labialized_map, gemination_threshold),
+            inner: CoreNormalizer::with_options(
+                rust_char_map,
+                rust_labialized_map,
+                gemination_threshold,
+                gemination_collapse_to,
+                expand_labialized.unwrap_or(false),
+            ),
         }
     }
 
-    pub fn normalize(&self, text: &str) -> String {
-        self.inner.normalize(text)
+    #[pyo3(signature = (text, expand_labialized=None))]
+    pub fn normalize(&self, text: &str, expand_labialized: Option<bool>) -> String {
+        self.inner.normalize_with_options(text, expand_labialized)
     }
 
     pub fn normalize_batch(&self, texts: Vec<String>) -> Vec<String> {
@@ -71,6 +81,18 @@ impl PyTransliterator {
 
     pub fn from_latin(&self, text: &str) -> String {
         self.inner.from_latin(text)
+    }
+
+    pub fn to_latin_with_mode(&self, text: &str, mode: &str) -> PyResult<String> {
+        self.inner
+            .to_latin_with_mode(text, mode)
+            .map_err(pyo3::exceptions::PyValueError::new_err)
+    }
+
+    pub fn from_latin_with_mode(&self, text: &str, mode: &str) -> PyResult<String> {
+        self.inner
+            .from_latin_with_mode(text, mode)
+            .map_err(pyo3::exceptions::PyValueError::new_err)
     }
 }
 
@@ -125,7 +147,7 @@ pub struct PyStemmer {
 #[pymethods]
 impl PyStemmer {
     #[new]
-    #[pyo3(signature = (prefixes, suffixes, protected_words, felig_map, char_map=None, suffix_rewrites=None, extra_cv_suffixes=None))]
+    #[pyo3(signature = (prefixes, suffixes, protected_words, felig_map, char_map=None, suffix_rewrites=None, extra_cv_suffixes=None, lexicon=None, min_single_affix_stem_length=None))]
     pub fn new(
         prefixes: Vec<String>,
         suffixes: Vec<String>,
@@ -134,9 +156,11 @@ impl PyStemmer {
         char_map: Option<HashMap<String, String>>,
         suffix_rewrites: Option<HashMap<String, String>>,
         extra_cv_suffixes: Option<Vec<String>>,
+        lexicon: Option<Vec<String>>,
+        min_single_affix_stem_length: Option<usize>,
     ) -> Self {
         PyStemmer {
-            inner: CoreStemmer::new(
+            inner: CoreStemmer::with_lexicon(
                 prefixes,
                 suffixes,
                 protected_words,
@@ -144,12 +168,21 @@ impl PyStemmer {
                 char_map,
                 suffix_rewrites,
                 extra_cv_suffixes,
+                lexicon,
+                min_single_affix_stem_length,
             ),
         }
     }
 
-    pub fn stem(&self, word: &str) -> String {
-        self.inner.stem(word)
+    #[pyo3(signature = (word, mode="light", min_single_affix_stem_length=None))]
+    pub fn stem(
+        &self,
+        word: &str,
+        mode: &str,
+        min_single_affix_stem_length: Option<usize>,
+    ) -> String {
+        self.inner
+            .stem_with_mode(word, mode, min_single_affix_stem_length)
     }
 }
 

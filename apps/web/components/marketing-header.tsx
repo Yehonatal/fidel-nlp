@@ -14,9 +14,11 @@ export default function MarketingHeader() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navLinks = [
+    { label: "Install", href: "/install" },
     { label: "Docs", href: "/docs" },
     { label: "Packages", href: "/packages" },
     { label: "Benchmarks", href: "/benchmarks" },
+    { label: "Limitations", href: "/docs/limitations" },
     { label: "Changelog", href: "/changelog" },
   ];
 
@@ -137,10 +139,10 @@ export default function MarketingHeader() {
                   href="/sign-in"
                   className="text-[13px] font-medium text-[#666661] dark:text-[#8e8e93] hover:text-[#111110] dark:hover:text-[#f4f4f5] transition-colors"
                 >
-                  Sign In
+                  Cloud API / Sign In
                 </Link>
                 <Link
-                  href="/sign-up"
+                  href="/install"
                   className="text-[13px] font-medium px-3.5 py-1.5 rounded bg-[#111110] text-[#fafaf9] dark:bg-[#f4f4f5] dark:text-[#080809] hover:opacity-90 transition-opacity"
                 >
                   Get Started
@@ -220,10 +222,10 @@ export default function MarketingHeader() {
                   onClick={() => setMobileMenuOpen(false)}
                   className="flex-1 text-center py-2.5 rounded text-sm font-medium text-[#111110] dark:text-[#f4f4f5] border border-black/[0.12] dark:border-white/[0.12]"
                 >
-                  Sign In
+                  Cloud API / Sign In
                 </Link>
                 <Link
-                  href="/sign-up"
+                  href="/install"
                   onClick={() => setMobileMenuOpen(false)}
                   className="flex-1 text-center py-2.5 rounded text-sm font-medium bg-[#111110] text-[#fafaf9] dark:bg-[#f4f4f5] dark:text-[#080809]"
                 >

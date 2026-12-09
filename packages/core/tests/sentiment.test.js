@@ -14,6 +14,7 @@ const testPack = {
       ጥሩ: 1.0,
       መልካም: 1.0,
       ደስ: 1.0,
+      ተደሰተ: 1.2,
       ወደደ: 1.0,
       ጠቃሚ: 1.0,
     },
@@ -69,5 +70,20 @@ describe("Schema-Driven Sentiment Analyzer", () => {
 
     const emptyPack = { ...amPack, sentiment: { model: "m", lexicon: "l" } };
     expect(analyzeSentiment("ጥሩ", emptyPack).label).toBe("neutral");
+  });
+
+  test("Phase 6: handles SOV negation window, TTL decay, and conjugated negatives", () => {
+    expect(pipeline.analyzeSentiment("መልካም ዜና የለም።").label).toBe("negative");
+    expect(pipeline.analyzeSentiment("ጥሩ ዜና የለም።").label).toBe("negative");
+    expect(pipeline.analyzeSentiment("አልተደሰትኩም።").label).toBe("negative");
+    expect(pipeline.analyzeSentiment("አይጠቅምም።").label).toBe("negative");
+    expect(pipeline.analyzeSentiment("አልወደድኩም።").label).toBe("negative");
+
+    // Decay: intensifier and negator expire after 2 intervening non-polarity tokens
+    const distantIntensifier = pipeline.analyzeSentiment("በጣም ዛሬ ወደ ቤት ጥሩ");
+    expect(distantIntensifier.rawScore).toBe(1.0);
+
+    const distantNegator = pipeline.analyzeSentiment("አይደለም ዛሬ ወደ ቤት ጥሩ");
+    expect(distantNegator.label).toBe("positive");
   });
 });

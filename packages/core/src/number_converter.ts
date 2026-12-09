@@ -80,7 +80,11 @@ export function ethiopicToArabicNumber(token: string, pack?: LanguagePack): numb
 
     if (val === 10000) {
       const mult = section + current;
-      total += (mult === 0 ? 1 : mult) * 10000;
+      if (mult === 0 && total > 0) {
+        total *= 10000;
+      } else {
+        total += (mult === 0 ? 1 : mult) * 10000;
+      }
       section = 0;
       current = 0;
     } else if (val === 100) {

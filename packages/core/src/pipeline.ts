@@ -10,7 +10,15 @@ import { stem } from "./stemmer.js";
 import { removeStopwords } from "./stopword_remover.js";
 import { weighTerms } from "./term_weighter.js";
 import { felig_transliterate, sera_transliterate } from "./transliterator.js";
-import type { LanguagePack, ProcessOptions, ProcessResult, SentimentResult } from "./types.js";
+import type {
+  LanguagePack,
+  NormalizeOptions,
+  ProcessOptions,
+  ProcessResult,
+  SentimentResult,
+  StemOptions,
+  TransliterateOptions,
+} from "./types.js";
 import { wordTokenize } from "./word_tokenizer.js";
 
 type CoreNativeModule = {
@@ -20,8 +28,11 @@ type CoreNativeModule = {
     charMap: Record<string, string>,
     labializedMap: Record<string, string>,
     geminationThreshold: number | undefined,
+    expandLabialized?: boolean,
+    geminationCollapseTo?: number,
   ) => {
     normalize(text: string): string;
+    normalize_with_options?(text: string, expandLabialized?: boolean): string;
     normalize_batch(texts: string[]): string[];
   };
   WasmTransliterator?: new (
@@ -30,6 +41,8 @@ type CoreNativeModule = {
   ) => {
     to_latin(text: string): string;
     from_latin(text: string): string;
+    to_latin_with_mode?(text: string, mode: string): string;
+    from_latin_with_mode?(text: string, mode: string): string;
   };
   WasmSentenceTokenizer?: new (
     boundaries: string[],
@@ -51,8 +64,11 @@ type CoreNativeModule = {
     charMap: Record<string, string> | undefined,
     suffixRewrites?: Record<string, string>,
     extraCvSuffixes?: string[],
+    lexicon?: string[],
+    minSingleAffixStemLength?: number,
   ) => {
     stem(word: string): string;
+    stem_with_mode?(word: string, mode: string, minSingleLen?: number): string;
   };
 };
 
@@ -99,6 +115,8 @@ export class Pipeline {
           pack.normalization.char_map || {},
           pack.normalization.labialized_map || {},
           pack.normalization.gemination_threshold,
+          pack.normalization.expand_labialized,
+          pack.normalization.gemination_collapse_to,
         );
       } catch {
         this.wasmNormalizer = null;
@@ -151,6 +169,13 @@ export class Pipeline {
 
     if (pack.stemmer && pack.transliteration?.felig?.map && coreNative.WasmStemmer) {
       try {
+        const mergedLexicon = Array.from(
+          new Set([
+            ...(pack.stemmer.lexicon || []),
+            ...Object.keys(pack.sentiment?.positive_words || {}),
+            ...Object.keys(pack.sentiment?.negative_words || {}),
+          ]),
+        );
         this.wasmStemmer = new coreNative.WasmStemmer(
           pack.stemmer.prefixes || [],
           pack.stemmer.suffixes || [],
@@ -159,6 +184,8 @@ export class Pipeline {
           pack.normalization?.char_map,
           pack.stemmer.suffix_rewrites,
           pack.stemmer.extra_cv_suffixes,
+          mergedLexicon,
+          pack.stemmer.min_single_affix_stem_length,
         );
       } catch {
         this.wasmStemmer = null;
@@ -174,16 +201,24 @@ export class Pipeline {
     return this.pack.stopwords || [];
   }
 
-  normalize(text: string): string {
+  normalize(text: string, options?: NormalizeOptions): string {
     if (!text) return "";
     if (this.wasmNormalizer) {
       try {
-        return this.wasmNormalizer.normalize(text);
+        if (
+          options?.expandLabialized !== undefined &&
+          typeof this.wasmNormalizer.normalize_with_options === "function"
+        ) {
+          return this.wasmNormalizer.normalize_with_options(text, options.expandLabialized);
+        }
+        if (options?.expandLabialized === undefined) {
+          return this.wasmNormalizer.normalize(text);
+        }
       } catch {
         // fallback
       }
     }
-    return normalize(text, this.pack);
+    return normalize(text, this.pack, options);
   }
 
   normalizeBatch(texts: string[]): string[] {
@@ -224,16 +259,28 @@ export class Pipeline {
     return analyzeSentiment(text, this.pack);
   }
 
-  stem(word: string): string {
+  stem(word: string, options?: StemOptions): string {
     if (!word) return "";
     if (this.wasmStemmer) {
       try {
-        return this.wasmStemmer.stem(word);
+        if (
+          (options?.mode !== undefined || options?.minSingleAffixStemLength !== undefined) &&
+          typeof this.wasmStemmer.stem_with_mode === "function"
+        ) {
+          return this.wasmStemmer.stem_with_mode(
+            word,
+            options?.mode ?? "light",
+            options?.minSingleAffixStemLength,
+          );
+        }
+        if (options === undefined) {
+          return this.wasmStemmer.stem(word);
+        }
       } catch {
         // fallback
       }
     }
-    return stem(word, this.pack);
+    return stem(word, this.pack, options);
   }
 
   removeStopwords(corpus: string): string {
@@ -253,33 +300,49 @@ export class Pipeline {
     return lexAnalyze(corpus, this.pack);
   }
 
-  feligTransliterate(word: string, lang: "am" | "en"): string {
+  feligTransliterate(word: string, lang: "am" | "en", options?: TransliterateOptions): string {
     if (!word) return "";
+    const mode = options?.onUnmapped ?? "passthrough";
     if (this.wasmFeligTransliterator) {
-      try {
+      if (mode !== "passthrough" && typeof this.wasmFeligTransliterator.to_latin_with_mode === "function") {
         return lang === "am"
-          ? this.wasmFeligTransliterator.to_latin(word)
-          : this.wasmFeligTransliterator.from_latin(word);
-      } catch {
-        // fallback
+          ? this.wasmFeligTransliterator.to_latin_with_mode(word, mode)
+          : this.wasmFeligTransliterator.from_latin_with_mode!(word, mode);
+      }
+      if (mode === "passthrough") {
+        try {
+          return lang === "am"
+            ? this.wasmFeligTransliterator.to_latin(word)
+            : this.wasmFeligTransliterator.from_latin(word);
+        } catch {
+          // fallback
+        }
       }
     }
-    return felig_transliterate(word, lang, this.pack);
+    return felig_transliterate(word, lang, this.pack, options);
   }
 
   // Deprecated: Not used across our toolset (kept for backwards compatibility)
-  seraTransliterate(word: string, lang: "am" | "en"): string {
+  seraTransliterate(word: string, lang: "am" | "en", options?: TransliterateOptions): string {
     if (!word) return "";
+    const mode = options?.onUnmapped ?? "passthrough";
     if (this.wasmSeraTransliterator) {
-      try {
+      if (mode !== "passthrough" && typeof this.wasmSeraTransliterator.to_latin_with_mode === "function") {
         return lang === "am"
-          ? this.wasmSeraTransliterator.to_latin(word)
-          : this.wasmSeraTransliterator.from_latin(word);
-      } catch {
-        // fallback
+          ? this.wasmSeraTransliterator.to_latin_with_mode(word, mode)
+          : this.wasmSeraTransliterator.from_latin_with_mode!(word, mode);
+      }
+      if (mode === "passthrough") {
+        try {
+          return lang === "am"
+            ? this.wasmSeraTransliterator.to_latin(word)
+            : this.wasmSeraTransliterator.from_latin(word);
+        } catch {
+          // fallback
+        }
       }
     }
-    return sera_transliterate(word, lang, this.pack);
+    return sera_transliterate(word, lang, this.pack, options);
   }
 
   process(text: string, options: ProcessOptions = {}): ProcessResult {

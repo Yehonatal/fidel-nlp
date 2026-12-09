@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { Pipeline } from "@fidel-tools/core";
 import amPack from "@fidel-tools/lang-am/am.json";
 import accuracyData from "../../../../../benchmark/accuracy_results.json";
+import searchRecallData from "../../../../../benchmark/search_recall_results.json";
 import speedData from "../../../../../benchmark/speed_results.json";
 import pySpeedData from "../../../../../benchmark/python_speed_results.json";
 import { Play } from "lucide-react";
@@ -41,7 +42,7 @@ const benchmarks = {
   },
   medium: {
     label: "Medium Paragraphs (~200 chars)",
-    payload: "የገንዘብ ሚኒስቴር ምክር ቤተ ከሃያ ዓመታት በፊት ያወጣውን የ ተጨማሪ እሴት ታክስ ቫት አዋጅን የሚተካ ረቂቅ ተዘጋጀ።",
+    payload: "የገንዘብ ሚኒስቴር ምክር ቤት ከሃያ ዓመታት በፊት ያወጣውን የ ተጨማሪ እሴት ታክስ ቫት አዋጅን የሚተካ ረቂቅ ተዘጋጀ።",
     js: {
       throughput: speedData.medium.js.throughput,
       latency: speedData.medium.js.p50,
@@ -70,7 +71,7 @@ const benchmarks = {
   large: {
     label: "Large Documents (~2000 chars)",
     payload:
-      "የገንዘብ ሚኒስቴር ምክር ቤተ ከሃያ ዓመታት በፊት ያወጣውን የ ተጨማሪ እሴት ታክስ ቫት አዋጅን የሚተካ ረቂቅ ተዘጋጀ። ት/ቤት እና መስሪያ ቤት...",
+      "የገንዘብ ሚኒስቴር ምክር ቤት ከሃያ ዓመታት በፊት ያወጣውን የ ተጨማሪ እሴት ታክስ ቫት አዋጅን የሚተካ ረቂቅ ተዘጋጀ። ት/ቤት እና መስሪያ ቤት...",
     js: {
       throughput: speedData.large.js.throughput,
       latency: speedData.large.js.p50,
@@ -100,7 +101,7 @@ const benchmarks = {
 
 export default function BenchmarksPage() {
   const [inputText, setInputText] = useState(
-    "የገንዘብ ሚኒስቴር ምክር ቤተ ከሃያ ዓመታት በፊት ያወጣውን የ ተጨማሪ እሴት ታክስ ቫት አዋጅን የሚተካ ረቂቅ ተዘጋጀ። ት/ቤት እና መስሪያ ቤት",
+    "የገንዘብ ሚኒስቴር ምክር ቤት ከሃያ ዓመታት በፊት ያወጣውን የ ተጨማሪ እሴት ታክስ ቫት አዋጅን የሚተካ ረቂቅ ተዘጋጀ። ት/ቤት እና መስሪያ ቤት",
   );
 
   const [benchmarking, setBenchmarking] = useState(false);
@@ -161,7 +162,7 @@ export default function BenchmarksPage() {
       "JS Fallback finished normalization. Recording metrics.",
       "Rust WebAssembly core compilation execution triggered...",
       "WASM loop checks complete. Memory page boundary validation successful.",
-      "Maturin Python C-extension overhead ratio scaling simulation configured...",
+      "Maturin Python Rust extension (PyO3) overhead ratio scaling simulation configured...",
       "Evaluating p50 latency thresholds... Perfect regression match.",
       "Comparing profile performance maps... Execution completed.",
     ];
@@ -248,7 +249,7 @@ export default function BenchmarksPage() {
             </h1>
             <p className="text-sm text-[#666661] dark:text-[#8e8e93] leading-relaxed">
               Compiler and accuracy benchmarks comparing WebAssembly (Rust), JavaScript runtimes,
-              and native Python C-extensions.
+              and native Python Rust extensions (PyO3).
             </p>
           </div>
           <div className="text-xs font-mono text-[#9a9a94] dark:text-[#52525b] shrink-0">
@@ -733,25 +734,22 @@ const CorpusDetail = () => (
         Test Corpus Accuracy
       </h2>
       <p className="text-[13px] text-[#666661] dark:text-[#8e8e93]">
-        Evaluated across 2,000 hand-labeled cases per category.
+        Evaluated on the held-out test split (benchmark/data/test/) including{" "}
+        {accuracyData.metadata.goldStemsCount} real inflected Amharic words.
       </p>
     </div>
 
     <div className="border-y border-black/[0.09] dark:border-white/[0.09] grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-black/[0.09] dark:divide-white/[0.09]">
       <div className="py-5 sm:pr-5 space-y-1">
         <span className="text-[10px] font-mono uppercase text-[#9a9a94] dark:text-[#52525b] block">
-          Homophones
+          Normalization (Overall)
         </span>
         <div className="text-2xl font-medium font-mono text-[#111110] dark:text-[#f4f4f5]">
-          {(
-            (accuracyData.normalization.categories.homophones.jsMatches /
-              accuracyData.normalization.categories.homophones.total) *
-            100
-          ).toFixed(2)}
-          %
+          {accuracyData.normalization.jsAcc.toFixed(2)}%
         </div>
         <span className="text-xs text-[#666661] dark:text-[#8e8e93] block">
-          Target 98.00% (Exact {accuracyData.normalization.wasmAcc.toFixed(2)}%)
+          No-op baseline {accuracyData.baselines.normalizationNoOpAcc.toFixed(2)}% (WASM{" "}
+          {accuracyData.normalization.wasmAcc.toFixed(2)}%)
         </span>
       </div>
 
@@ -1012,22 +1010,17 @@ const QualityTargetsTable = () => (
         <tbody className="divide-y divide-black/[0.08] dark:divide-white/[0.08] text-[#666661] dark:text-[#8e8e93]">
           <tr>
             <td className="py-3 pr-4 font-sans font-medium text-[#111110] dark:text-[#f4f4f5]">
-              Normalizer
+              Normalizer (Overall)
             </td>
-            <td className="py-3 px-3">Homophone recall</td>
+            <td className="py-3 px-3">Exact Match</td>
             <td className="py-3 px-3 text-center text-[#111110] dark:text-[#f4f4f5]">
-              {(
-                (accuracyData.normalization.categories.homophones.jsMatches /
-                  accuracyData.normalization.categories.homophones.total) *
-                100
-              ).toFixed(1)}
-              %
+              {accuracyData.normalization.jsAcc.toFixed(1)}%
             </td>
             <td className="py-3 px-3 text-center">95%</td>
             <td className="py-3 px-3 text-center">98%</td>
             <td className="py-3 px-3 text-center">99.5%</td>
             <td className="py-3 pl-3 text-right text-emerald-600 dark:text-emerald-400">
-              Exceeded
+              {accuracyData.normalization.jsAcc >= 95 ? "Met Minimum" : "In Progress"}
             </td>
           </tr>
           <tr>
@@ -1163,7 +1156,7 @@ const QualityTargetsTable = () => (
           </tr>
           <tr>
             <td className="py-3 pr-4 font-sans font-medium text-[#111110] dark:text-[#f4f4f5]">
-              Sentiment
+              Sentiment <span className="text-[11px] font-normal text-[#9a9a94]">(Experimental)</span>
             </td>
             <td className="py-3 px-3">Macro F1</td>
             <td className="py-3 px-3 text-center text-[#111110] dark:text-[#f4f4f5]">
@@ -1216,6 +1209,89 @@ const QualityTargetsTable = () => (
           </tr>
         </tbody>
       </table>
+    </div>
+
+    {/* Search Recall & Methodology */}
+    <div className="border-y border-black/[0.09] dark:border-white/[0.09] grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-black/[0.09] dark:divide-white/[0.09]">
+      <div className="py-6 md:pr-6 space-y-2">
+        <span className="text-[10px] font-mono uppercase tracking-[0.08em] text-[#9a9a94] dark:text-[#52525b] block">
+          Search Recall ({searchRecallData.documentCount} docs &middot; {searchRecallData.queryCount} queries)
+        </span>
+        <div className="flex items-baseline gap-6 font-mono pt-1">
+          <div>
+            <span className="text-[11px] text-[#666661] dark:text-[#8e8e93] block">
+              Without Fidel NLP
+            </span>
+            <span className="text-lg font-medium text-[#666661] dark:text-[#8e8e93]">
+              {searchRecallData.baselineRecall.toFixed(1)}%
+            </span>
+          </div>
+          <div>
+            <span className="text-[11px] text-[#666661] dark:text-[#8e8e93] block">
+              With Fidel NLP
+            </span>
+            <span className="text-xl font-medium text-emerald-600 dark:text-emerald-400">
+              {searchRecallData.fidelRecall.toFixed(1)}% (+{searchRecallData.absoluteGain.toFixed(1)}%)
+            </span>
+          </div>
+        </div>
+        <p className="text-xs text-[#666661] dark:text-[#8e8e93] leading-relaxed">
+          Measures retrieval recall across Ethiopic homophone variants and inflected forms vs. raw
+          token matching.
+        </p>
+      </div>
+
+      <div className="py-6 md:pl-6 space-y-2">
+        <span className="text-[10px] font-mono uppercase tracking-[0.08em] text-[#9a9a94] dark:text-[#52525b] block">
+          Methodology, Hardware &amp; Scripts
+        </span>
+        <ul className="text-xs text-[#666661] dark:text-[#8e8e93] space-y-1 font-mono">
+          <li>
+            OS / CPU: {speedData.metadata.os} &middot; {speedData.metadata.cores} cores
+          </li>
+          <li>
+            Runtimes: Node {speedData.metadata.nodeVersion} &middot; Python{" "}
+            {pySpeedData.metadata.pythonVersion} (PyO3:{" "}
+            {pySpeedData.metadata.nativeEnabled ? "on" : "off"})
+          </li>
+          <li>
+            Gold Stems: {accuracyData.metadata.goldStemsCount} words (split:{" "}
+            {accuracyData.metadata.split}; stem identity baseline:{" "}
+            {accuracyData.baselines.stemmingIdentityAcc.toFixed(1)}%)
+          </li>
+          <li>
+            Speed Runs: {speedData.metadata.warmupIterations} warm-up &middot;{" "}
+            {speedData.short.iterations}/{speedData.medium.iterations}/{speedData.large.iterations}{" "}
+            iterations
+          </li>
+        </ul>
+        <div className="flex flex-wrap gap-4 pt-1 text-[11px] font-mono">
+          <a
+            href="https://github.com/Yehonatal/fidel-nlp/blob/main/benchmark/run-all.js"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline underline-offset-4 text-[#111110] dark:text-[#f4f4f5]"
+          >
+            benchmark/run-all.js
+          </a>
+          <a
+            href="https://github.com/Yehonatal/fidel-nlp/blob/main/benchmark/accuracy.js"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline underline-offset-4 text-[#111110] dark:text-[#f4f4f5]"
+          >
+            benchmark/accuracy.js
+          </a>
+          <a
+            href="https://github.com/Yehonatal/fidel-nlp/blob/main/benchmark/search_recall.js"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline underline-offset-4 text-[#111110] dark:text-[#f4f4f5]"
+          >
+            benchmark/search_recall.js
+          </a>
+        </div>
+      </div>
     </div>
   </section>
 );

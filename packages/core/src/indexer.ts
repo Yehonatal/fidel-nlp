@@ -17,7 +17,11 @@ export interface QueryIndexData {
   words: Record<string, number>;
 }
 
-// Pure functions — no fs dependency
+/**
+ * Builds an inverted term-frequency index for a document corpus.
+ * `corpus_word_count[docId]` records the raw whitespace-split token count before stopword
+ * removal and stemming, which `weighTerms` uses as the TF denominator (`freq / corpus_word_count`).
+ */
 export function indexDocuments(
   docs: Array<{ id: string; content: string }>,
   pack: LanguagePack,
@@ -62,6 +66,10 @@ export function indexDocuments(
   return indexData;
 }
 
+/**
+ * Preprocesses and indexes a single search query string.
+ * `corpus_word_count` records the raw whitespace-split token count before stopword removal.
+ */
 export function indexQuery(query: string, pack: LanguagePack): QueryIndexData {
   const tokens = query.trim() ? query.trim().split(/\s+/) : [];
   const indexData: QueryIndexData = {

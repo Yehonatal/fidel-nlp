@@ -3,6 +3,13 @@ import type { DocIndexData, QueryIndexData } from "./indexer.js";
 export type DocWeightedTerms = Record<string, Array<Record<string, number>>>;
 export type QueryWeightedTerms = Record<string, number>;
 
+/**
+ * Calculates smoothed TF-IDF weights for a document or query index.
+ *
+ * - Document IDF: `ln((N + 1) / (df + 1)) + 1` (smoothed so terms in all documents stay non-zero).
+ * - Term Frequency (TF): `freq / corpus_word_count`, where `corpus_word_count` is the raw
+ *   whitespace-split token count of the original text before stopword removal.
+ */
 export function weighTerms(index: DocIndexData, type: "doc"): DocWeightedTerms;
 export function weighTerms(index: QueryIndexData, type: "query"): QueryWeightedTerms;
 export function weighTerms(
@@ -25,7 +32,7 @@ export function weighTerms(
       const postings = dataset.words[word];
       if (!postings || postings.length === 0) continue;
 
-      const idf = Math.log2(dataset.corpus_size / postings.length);
+      const idf = Math.log((dataset.corpus_size + 1) / (postings.length + 1)) + 1;
       const entries: Array<Record<string, number>> = [];
 
       for (const filePathObj of postings) {

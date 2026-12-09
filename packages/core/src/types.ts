@@ -11,7 +11,13 @@ export interface LanguagePackMeta {
 export interface NormalizationConfig {
   char_map: Record<string, string>;
   labialized_map: Record<string, string>;
+  expand_labialized?: boolean;
   gemination_threshold: number;
+  gemination_collapse_to?: number;
+}
+
+export interface NormalizeOptions {
+  expandLabialized?: boolean;
 }
 
 export interface TokenizationConfig {
@@ -30,8 +36,17 @@ export interface StemmerConfig {
   prefixes: string[];
   suffixes: string[];
   protected_words: string[];
+  lexicon?: string[];
+  min_single_affix_stem_length?: number;
   suffix_rewrites?: Record<string, string>;
   extra_cv_suffixes?: string[];
+}
+
+export type StemMode = "light" | "aggressive";
+
+export interface StemOptions {
+  mode?: StemMode;
+  minSingleAffixStemLength?: number;
 }
 
 export interface TransliterationSchemeConfig {
@@ -90,6 +105,12 @@ export interface LanguagePack {
   numbers?: NumbersConfig;
   sentiment?: SentimentConfig;
   ner?: NERConfig;
+}
+
+export type UnmappedBehavior = "passthrough" | "strip" | "error";
+
+export interface TransliterateOptions {
+  onUnmapped?: UnmappedBehavior;
 }
 
 export interface ProcessOptions {

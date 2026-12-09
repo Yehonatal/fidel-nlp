@@ -25,7 +25,7 @@ export default function HomePage() {
   const benchmarkRows = [
     {
       name: "Python PyO3",
-      runtime: "Native C-extension",
+      runtime: "Rust extension (PyO3)",
       ops: pyOps,
       latency: pySpeedData.medium.avg,
     },
@@ -53,8 +53,8 @@ export default function HomePage() {
       desc: "Strips inflected prefixes, suffixes, and infixes using morphological rules and protected roots.",
     },
     {
-      title: "Lossless Transliteration",
-      desc: "Bidirectional phonetic mapping between ASCII SERA strings and native Ge'ez script.",
+      title: "Bidirectional Transliteration",
+      desc: "Phonetic Felig and SERA mapping between ASCII strings and Ethiopic script. See /docs/limitations for homophones.",
     },
     {
       title: "Boundary Tokenization",
@@ -66,14 +66,14 @@ export default function HomePage() {
     },
     {
       title: "Cross-Runtime Bindings",
-      desc: "1:1 parity across TypeScript, Rust WASM, Python PyO3, and MCP server tools.",
+      desc: "Conformance-tested parity across TypeScript, Rust WASM, and Python PyO3.",
     },
   ];
 
   const architecturePoints = [
     {
       title: "Schema-First (JSON vs. Code)",
-      desc: "Define new regional languages as JSON packs instead of writing custom parser classes—opening support for Tigrinya, Oromo, and Ge'ez.",
+      desc: "Amharic is production-ready today. Tigrinya and Ge'ez packs are on the roadmap, and Oromo (primarily written in Latin script / Qubee) is planned as a dedicated Latin-script pack.",
     },
     {
       title: "Normalization-First Pipeline",
@@ -109,15 +109,22 @@ export default function HomePage() {
       <section className="pt-16 pb-20 sm:pt-24 sm:pb-28 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-start">
         <div className="lg:col-span-6 space-y-6">
           <p className="text-[11px] font-mono uppercase tracking-[0.08em] text-[#9a9a94] dark:text-[#52525b]">
-            Fidel Tools &middot; v0.3.0
+            Fidel NLP &middot; v0.4.0
           </p>
           <h1 className="text-4xl sm:text-[46px] font-medium tracking-[-0.035em] leading-[1.08] text-[#111110] dark:text-[#f4f4f5]">
             Schema-driven NLP for Amharic and Ethiopic scripts.
           </h1>
           <p className="text-[15px] sm:text-base leading-[1.65] text-[#666661] dark:text-[#8e8e93] max-w-lg">
             Local-first stemmers, lexical normalizers, tokenizers, Ge&apos;ez numeral converters,
-            and lossless SERA transliteration—powered by a 5-engine Rust core in TypeScript,
-            WebAssembly, and Python.
+            and bidirectional ASCII transliteration (see{" "}
+            <Link href="/docs/limitations" className="underline underline-offset-4 hover:text-[#111110] dark:hover:text-[#f4f4f5]">
+              known limitations
+            </Link>
+            )—powered by a Rust core in TypeScript, WebAssembly, and Python (PyO3), verified by a{" "}
+            <Link href="/benchmarks" className="underline underline-offset-4 hover:text-[#111110] dark:hover:text-[#f4f4f5]">
+              cross-runtime conformance suite
+            </Link>
+            .
           </p>
           <div className="flex flex-wrap items-center gap-6 pt-2">
             {session ? (
@@ -130,10 +137,10 @@ export default function HomePage() {
               </Link>
             ) : (
               <Link
-                href="/sign-up"
+                href="/install"
                 className="px-4 py-2 rounded text-[13px] font-medium bg-[#111110] text-[#fafaf9] dark:bg-[#f4f4f5] dark:text-[#080809] hover:opacity-90 transition-opacity inline-flex items-center gap-1.5"
               >
-                <span>Start building</span>
+                <span>Get started</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             )}

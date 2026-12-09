@@ -1,0 +1,18 @@
+{"input":"ስኬታማ ልማት እና ሰላም ለሃገራችን።","expected":"positive"}
+{"input":"ይህ ውብ እና አስደሳች ቀን ነው።","expected":"positive"}
+{"input":"እጅግ ምርጥ ውጤት አመጡ።","expected":"positive"}
+{"input":"ጎበዝ ተማሪ ስኬት አገኘ።","expected":"positive"}
+{"input":"በፍቅር እና በክብር ተቀበሉን።","expected":"positive"}
+{"input":"ተደሰተ እና ድል አሸነፈ።","expected":"positive"}
+{"input":"ይህ ጥሩ አይደለም።","expected":"negative"}
+{"input":"ከባድ ኪሳራ እና ውድቀት ደረሰ።","expected":"negative"}
+{"input":"ሙስና እና ድህነት ትልቅ አደጋ ናቸው።","expected":"negative"}
+{"input":"ክፉ ስህተት እና ጉዳት አመጣ።","expected":"negative"}
+{"input":"አሰልቺ እና ደካማ ዝግጅት ነው።","expected":"negative"}
+{"input":"አልተደሰትኩም።","expected":"negative"}
+{"input":"መጽሃፉ ጠረጴዛ ላይ ተቀምጧል።","expected":"neutral"}
+{"input":"ተማሪዎች ወደ ክፍል ገቡ።","expected":"neutral"}
+{"input":"አዲስ አበባ የኢትዮጵያ ዋና ከተማ ናት።","expected":"neutral"}
+{"input":"ነገ ጠዋት ስብሰባ ይኖራል።","expected":"neutral"}
+{"input":"መንገዱ በዚህ ዓመት ተጠናቀቀ።","expected":"neutral"}
+{"input":"ዜናው በራዲዮ ተሰማ።","expected":"neutral"}

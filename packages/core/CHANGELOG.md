@@ -4,6 +4,17 @@ All notable changes to this package will be documented in this file.
 
 ---
 
+## [0.4.0] - 2026-12-09
+
+### Fixed
+- **Transliterator**: Added `onUnmapped` (`"passthrough"` default, `"strip"`, `"error"`) so Latin, punctuation, and Ethiopic numerals pass through unchanged by default.
+- **Normalizer**: Made `labialized_map` opt-in (`expandLabialized: false` default) and collapsed 3+ repeated characters to `gemination_collapse_to` (1).
+- **Stemmer**: Fixed reduplication parity with Rust (`XaX` + `CaCe`), added `minSingleAffixStemLength` (3) + `lexicon` guard, fixed `-a` vowel elision (`ከተማችን → ከተማ`), added 2-pass multi-affix stripping and `mode: "light" | "aggressive"`.
+- **Lexical Analyzer & Tokenizers**: Replaced unanchored `replaceAll` with token-boundary exception matching; added `« »`, `፧`, `፨`, `፡፡` handling.
+- **Stopword Remover**: Normalized stopwords/tokens at match time and dropped whole tokens without orphaned affixes.
+- **Sentiment *(Experimental)***: Added 3-token trailing negation lookahead, 2-token TTL decay, and conjugated negative verb handling.
+- **Number Converter & Term Weighter**: Fixed stacked `፼` (`፩፼፼ → 100000000`), switched to smoothed IDF (`ln((N + 1) / (df + 1)) + 1`), and documented TF normalization.
+
 ## [0.3.0] - 2026-12-05
 
 ### Added

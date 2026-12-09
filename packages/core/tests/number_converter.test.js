@@ -16,6 +16,10 @@ describe("Ethiopic Number Converter", () => {
     expect(ethiopicToArabicNumber("፲፱፻፹፯", amPack)).toBe(1987);
     expect(ethiopicToArabicNumber("፪፼", amPack)).toBe(20000);
     expect(ethiopicToArabicNumber("፩፼፪፻፴፬", amPack)).toBe(10234);
+    expect(ethiopicToArabicNumber("፩፼፼", amPack)).toBe(100000000);
+    expect(ethiopicToArabicNumber("፪፼፼", amPack)).toBe(200000000);
+    expect(ethiopicToArabicNumber("፼፼", amPack)).toBe(100000000);
+    expect(ethiopicToArabicNumber("፩፼፼፫፻", amPack)).toBe(100000300);
   });
 
   test("returns null for non-numeral strings", () => {

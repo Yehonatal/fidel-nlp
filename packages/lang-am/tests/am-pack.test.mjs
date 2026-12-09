@@ -21,12 +21,14 @@ test("am.json includes complete Ethiopic numbers including 10000 (፼)", () => {
   assert.equal(Object.keys(amPack.numbers?.ethiopic_to_arabic ?? {}).length, 20);
 });
 
-test("am.json has expanded protected_words with zero stopword overlap", () => {
+test("am.json has protected_words and lexicon with zero stopword overlap", () => {
   const protectedWords = amPack.stemmer?.protected_words ?? [];
-  assert.ok(protectedWords.length >= 25);
+  const lexicon = amPack.stemmer?.lexicon ?? [];
+  assert.ok(protectedWords.length >= 3);
+  assert.ok(lexicon.length >= 20);
 
   const stopwordSet = new Set(amPack.stopwords ?? []);
-  const overlaps = protectedWords.filter((w) => stopwordSet.has(w));
+  const overlaps = [...protectedWords, ...lexicon].filter((w) => stopwordSet.has(w));
   assert.deepEqual(overlaps, []);
 });
 

@@ -1,0 +1,79 @@
+{
+  "documentCount": 10,
+  "queryCount": 10,
+  "baselineRecall": 10,
+  "fidelRecall": 90,
+  "absoluteGain": 80,
+  "perQuery": [
+    {
+      "query": "ሃኪም ሃይሉ",
+      "note": "Homophone variant (ሐ/ሃ, ኀ/ሃ)",
+      "relevant": 1,
+      "baselineRecall": 0,
+      "fidelRecall": 100
+    },
+    {
+      "query": "መፅሃፍ",
+      "note": "Homophone variant (ጽ/ፅ, ሐ/ሃ) + plural መጽሐፎችን",
+      "relevant": 2,
+      "baselineRecall": 0,
+      "fidelRecall": 100
+    },
+    {
+      "query": "ተማሪ",
+      "note": "Plural stem match (ተማሪዎች)",
+      "relevant": 1,
+      "baselineRecall": 0,
+      "fidelRecall": 100
+    },
+    {
+      "query": "ከተማ",
+      "note": "Possessive/preposition stem match (የከተማችን)",
+      "relevant": 1,
+      "baselineRecall": 0,
+      "fidelRecall": 0
+    },
+    {
+      "query": "ገበሬ",
+      "note": "Plural stem match (ገበሬዎች)",
+      "relevant": 1,
+      "baselineRecall": 0,
+      "fidelRecall": 100
+    },
+    {
+      "query": "ጸሀይ አለም",
+      "note": "Homophone variants (ፀ/ጸ, ሐ/ሀ, ዓ/አ)",
+      "relevant": 1,
+      "baselineRecall": 0,
+      "fidelRecall": 100
+    },
+    {
+      "query": "ልጅ",
+      "note": "Possessive plural stem match (ልጆቻችን)",
+      "relevant": 1,
+      "baselineRecall": 0,
+      "fidelRecall": 100
+    },
+    {
+      "query": "ሰላም አገር",
+      "note": "Exact + homophone/variant context",
+      "relevant": 1,
+      "baselineRecall": 100,
+      "fidelRecall": 100
+    },
+    {
+      "query": "ሰራተኛ",
+      "note": "Homophone + plural match (ሠራተኞች)",
+      "relevant": 1,
+      "baselineRecall": 0,
+      "fidelRecall": 100
+    },
+    {
+      "query": "መንገድ",
+      "note": "Plural stem match (መንገዶች)",
+      "relevant": 1,
+      "baselineRecall": 0,
+      "fidelRecall": 100
+    }
+  ]
+}

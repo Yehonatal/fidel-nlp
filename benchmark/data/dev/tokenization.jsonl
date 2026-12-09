@@ -1,0 +1,10 @@
+{"input":"ዛሬ ጠዋት ዝናብ ዘነበ። ነገ ፀሐይ ይወጣል።","expected":["ዛሬ ጠዋት ዝናብ ዘነበ","ነገ ፀሐይ ይወጣል"],"category":"standard"}
+{"input":"ስብሰባው መቼ ይጀመራል፧ በሦስት ሰዓት ይጀመራል።","expected":["ስብሰባው መቼ ይጀመራል","በሦስት ሰዓት ይጀመራል"],"category":"standard"}
+{"input":"መጽሐፉ ጠረጴዛ ላይ ነው። እባክህ አምጣው!","expected":["መጽሐፉ ጠረጴዛ ላይ ነው","እባክህ አምጣው"],"category":"standard"}
+{"input":"ቡናው ጣፋጭ ነው። እንጀራውም ትኩስ ነው።","expected":["ቡናው ጣፋጭ ነው","እንጀራውም ትኩስ ነው"],"category":"standard"}
+{"input":"ሰላም፡ ዓለም። እንደምን፡ አለህ?","expected":["ሰላም፡ ዓለም","እንደምን፡ አለህ"],"category":"word_separator"}
+{"input":"ልጁ፡ መጽሐፍ፡ አነበበ። እህቱም፡ ጻፈች።","expected":["ልጁ፡ መጽሐፍ፡ አነበበ","እህቱም፡ ጻፈች"],"category":"word_separator"}
+{"input":"ስራ፡ ክቡር፡ ነው። ሰው፡ በስራው፡ ይከበራል።","expected":["ስራ፡ ክቡር፡ ነው","ሰው፡ በስራው፡ ይከበራል"],"category":"word_separator"}
+{"input":"በ2016 ዓ.ም. ት/ቤት ሄዱ። ጉዞው ጥሩ ነበር።","expected":["በ2016 ዓ.ም. ት/ቤት ሄዱ","ጉዞው ጥሩ ነበር"],"category":"abbreviation"}
+{"input":"ጠ/ሚሩ አዲስ መግለጫ ሰጡ።","expected":["ጠ/ሚሩ አዲስ መግለጫ ሰጡ"],"category":"abbreviation"}
+{"input":"የዓምደ ጽዮን ታሪክ በምዕ. 3 ተጽፏል።","expected":["የዓምደ ጽዮን ታሪክ በምዕ. 3 ተጽፏል"],"category":"abbreviation"}

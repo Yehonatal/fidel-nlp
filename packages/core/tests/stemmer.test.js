@@ -106,9 +106,9 @@ const amh_testWords_output = [
   "ትቢተ",
   "ፎከረ",
   "መሰለ",
-  "ስስትከለ",
+  "ስተከለ",
   "ንከባከበ",
-  "ተከል",
+  "ካከል",
   "መንከባከብ",
   "ጠቢብ",
   "ጠባብ",
@@ -134,4 +134,30 @@ test("Handles -a vowel elision on protected words and empty input", () => {
   expect(stem("ከኢትዮጵያችን", amPack)).toBe("ኢትዮጵያ");
   expect(stem("ኢትዮጵያቸው", amPack)).toBe("ኢትዮጵያ");
   expect(stem("ስለኢትዮጵያቸው", amPack)).toBe("ኢትዮጵያ");
+});
+
+test("Phase 3: guards single-char affixes, restores vowel elision, supports multi-affix and modes", () => {
+  // No over-stripping on common words
+  expect(stem("አዲስ", amPack)).toBe("አዲስ");
+  expect(stem("አበባ", amPack)).toBe("አበባ");
+  expect(stem("ከተማ", amPack)).toBe("ከተማ");
+  expect(stem("መኪና", amPack)).toBe("መኪና");
+  expect(stem("ጊዜ", amPack)).toBe("ጊዜ");
+  expect(stem("ዓለም", amPack)).toBe("አለም");
+  expect(stem("ሐኪም", amPack)).toBe("ሀኪም");
+  expect(stem("በጣም", amPack)).toBe("በጣም");
+  expect(stem("እንጀራ", amPack)).toBe("እንጀራ");
+
+  // Vowel elision on non-protected lexicon roots
+  expect(stem("ከተማችን", amPack)).toBe("ከተማ");
+  expect(stem("ስራችን", amPack)).toBe("ስራ");
+
+  // Multi-affix verbs
+  expect(stem("ትሄዳለች", amPack)).toBe("ሄድ");
+  expect(stem("ተናግረዋል", amPack)).toBe("ናግር");
+  expect(stem("በላሁ", amPack)).toBe("በላ");
+
+  // Aggressive mode strips more aggressively than light mode
+  expect(stem("ጊዜ", amPack, { mode: "light" })).toBe("ጊዜ");
+  expect(stem("ጊዜ", amPack, { mode: "aggressive" })).toBe("ጊዝ");
 });

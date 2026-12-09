@@ -83,7 +83,13 @@ export function validatePack(pack: any, options: ValidationOptions = {}): Valida
     ) {
       errors.push("normalization block must be an object.");
     } else {
-      const { char_map, labialized_map, gemination_threshold } = pack.normalization;
+      const {
+        char_map,
+        labialized_map,
+        expand_labialized,
+        gemination_threshold,
+        gemination_collapse_to,
+      } = pack.normalization;
 
       if (char_map !== undefined) {
         if (!char_map || typeof char_map !== "object" || Array.isArray(char_map)) {
@@ -110,6 +116,10 @@ export function validatePack(pack: any, options: ValidationOptions = {}): Valida
         }
       }
 
+      if (expand_labialized !== undefined && typeof expand_labialized !== "boolean") {
+        errors.push("normalization.expand_labialized must be a boolean.");
+      }
+
       if (
         gemination_threshold !== undefined &&
         (typeof gemination_threshold !== "number" ||
@@ -117,6 +127,16 @@ export function validatePack(pack: any, options: ValidationOptions = {}): Valida
           gemination_threshold < 0)
       ) {
         errors.push("normalization.gemination_threshold must be a non-negative number.");
+      }
+
+      if (
+        gemination_collapse_to !== undefined &&
+        (typeof gemination_collapse_to !== "number" ||
+          !Number.isFinite(gemination_collapse_to) ||
+          gemination_collapse_to < 1 ||
+          !Number.isInteger(gemination_collapse_to))
+      ) {
+        errors.push("normalization.gemination_collapse_to must be a positive integer.");
       }
     }
   }
@@ -164,6 +184,26 @@ export function validatePack(pack: any, options: ValidationOptions = {}): Valida
               });
               if (val.length === 0) {
                 warnings.push(`tokenization.exceptions['${key}'] maps to an empty array.`);
+              } else {
+                const charMap =
+                  pack.normalization?.char_map && typeof pack.normalization.char_map === "object"
+                    ? (pack.normalization.char_map as Record<string, string>)
+                    : {};
+                const normChar = (c: string) => charMap[c] ?? c;
+                if (!/[./-]/.test(key)) {
+                  errors.push(
+                    `tokenization.exceptions['${key}'] must contain an abbreviation separator ('.', '/', or '-').`,
+                  );
+                } else {
+                  const keyChars = Array.from(key).slice(0, 3).map(normChar);
+                  const firstWord = typeof val[0] === "string" ? Array.from(val[0])[0] : "";
+                  const expFirst = firstWord ? normChar(firstWord) : "";
+                  if (expFirst && !keyChars.includes(expFirst)) {
+                    errors.push(
+                      `tokenization.exceptions['${key}'] expansion '${val.join(" ")}' does not resemble the abbreviation key.`,
+                    );
+                  }
+                }
               }
             }
           }
@@ -194,8 +234,15 @@ export function validatePack(pack: any, options: ValidationOptions = {}): Valida
   if (!pack.stemmer || typeof pack.stemmer !== "object" || Array.isArray(pack.stemmer)) {
     errors.push("Missing or invalid stemmer block.");
   } else {
-    const { prefixes, suffixes, protected_words, suffix_rewrites, extra_cv_suffixes } =
-      pack.stemmer;
+    const {
+      prefixes,
+      suffixes,
+      protected_words,
+      lexicon,
+      min_single_affix_stem_length,
+      suffix_rewrites,
+      extra_cv_suffixes,
+    } = pack.stemmer;
 
     if (!Array.isArray(prefixes)) {
       errors.push("stemmer.prefixes must be an array of strings.");
@@ -216,6 +263,20 @@ export function validatePack(pack: any, options: ValidationOptions = {}): Valida
     } else {
       validateStringArray("stemmer.protected_words", protected_words, errors);
       detectDuplicates("stemmer.protected_words", protected_words, warnings);
+    }
+
+    if (lexicon !== undefined) {
+      validateStringArray("stemmer.lexicon", lexicon, errors);
+      detectDuplicates("stemmer.lexicon", lexicon, warnings);
+    }
+
+    if (
+      min_single_affix_stem_length !== undefined &&
+      (typeof min_single_affix_stem_length !== "number" ||
+        !Number.isInteger(min_single_affix_stem_length) ||
+        min_single_affix_stem_length < 1)
+    ) {
+      errors.push("stemmer.min_single_affix_stem_length must be a positive integer.");
     }
 
     if (suffix_rewrites !== undefined) {

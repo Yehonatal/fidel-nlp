@@ -22,7 +22,7 @@ type TransLang = "am" | "en";
 
 export default function LandingPlayground() {
   const [inputText, setInputText] = useState(
-    "የገንዘብ ሚኒስቴር ምክር ቤተ ከሃያ ዓመታት በፊት ያወጣውን የ ተጨማሪ እሴት ታክስ ቫት አዋጅን የሚተካ ረቂቅ ተዘጋጀ። ት/ቤት እና መስሪያ ቤት",
+    "የገንዘብ ሚኒስቴር ምክር ቤት ከሃያ ዓመታት በፊት ያወጣውን የ ተጨማሪ እሴት ታክስ ቫት አዋጅን የሚተካ ረቂቅ ተዘጋጀ። ት/ቤት እና መስሪያ ቤት",
   );
   const [activeTab, setActiveTab] = useState<TabId>("pipeline");
   const [transLang, setTransLang] = useState<TransLang>("am");
@@ -186,14 +186,35 @@ const normalized = nlp.normalize("ሐኪም ኀይሉ");`,
                 {cleaned}
               </p>
             </div>
-            <div className="pt-3.5 space-y-2">
+            <div className="pt-3.5 space-y-2.5">
               <span className="block text-[10px] font-mono uppercase tracking-[0.08em] text-[#9a9a94] dark:text-[#52525b]">
-                3. Stemmed Roots
+                3. Stemmed Output (Space-Separated)
               </span>
-              <div className="flex flex-wrap gap-x-2.5 gap-y-1 font-mono text-xs text-[#111110] dark:text-[#f4f4f5]">
-                {stems.map((s, i) => (
-                  <span key={i}>{s}</span>
-                ))}
+              <p className="text-xs font-mono text-[#111110] dark:text-[#f4f4f5] leading-relaxed break-words">
+                {stems.join(" ")}
+              </p>
+              <div className="max-h-[96px] overflow-y-auto border-t border-black/[0.06] dark:border-white/[0.06] pt-2">
+                <table className="w-full text-[11px] font-mono">
+                  <thead>
+                    <tr className="text-left text-[#9a9a94] dark:text-[#52525b]">
+                      <th className="pb-1 pr-3 font-medium">Input</th>
+                      <th className="pb-1 font-medium">Stem</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {cleaned
+                      .split(/\s+/)
+                      .filter(Boolean)
+                      .map((word, i) => (
+                        <tr key={i} className="border-t border-black/[0.05] dark:border-white/[0.05]">
+                        <td className="py-0.5 pr-3 text-[#666661] dark:text-[#8e8e93]">{word}</td>
+                        <td className="py-0.5 text-[#111110] dark:text-[#f4f4f5] font-medium">
+                          {stems[i] ?? word}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             </div>
           </div>

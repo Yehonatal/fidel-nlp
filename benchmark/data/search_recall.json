@@ -1,0 +1,26 @@
+{
+  "documents": [
+    { "id": "d1", "text": "ሐኪም ኀይሉ በአዲስ አበባ ሆስፒታል ውስጥ ታካሚዎችን ይረዳል።" },
+    { "id": "d2", "text": "አዲሱ መጽሐፍ ስለ ኢትዮጵያ ታሪክ እና ባህል ይናገራል።" },
+    { "id": "d3", "text": "ተማሪዎች በትምህርት ቤቱ ውስጥ ቋንቋ እና ሳይንስ ይማራሉ።" },
+    { "id": "d4", "text": "የከተማችን መንገዶች እና ድልድዮች በዚህ ዓመት ተጠናቅቀዋል።" },
+    { "id": "d5", "text": "ገበሬዎች በዝናብ ወቅት ጥሩ ምርት ለማግኘት ይሰራሉ።" },
+    { "id": "d6", "text": "ፀሐይ ስትወጣ ዓለም በብርሃን ትሞላለች።" },
+    { "id": "d7", "text": "ልጆቻችን መጽሐፎችን በማንበብ እውቀት ያገኛሉ።" },
+    { "id": "d8", "text": "የመንግስት ባለስልጣናት ስለ ሀገር ሰላም እና ልማት ተወያዩ።" },
+    { "id": "d9", "text": "ሠራተኞች በፋብሪካው ውስጥ አዳዲስ ምርቶችን ያመርታሉ።" },
+    { "id": "d10", "text": "በገበያው ውስጥ የፍራፍሬ እና የአትክልት ዋጋ ቀንሷል።" }
+  ],
+  "queries": [
+    { "query": "ሃኪም ሃይሉ", "relevant_ids": ["d1"], "note": "Homophone variant (ሐ/ሃ, ኀ/ሃ)" },
+    { "query": "መፅሃፍ", "relevant_ids": ["d2", "d7"], "note": "Homophone variant (ጽ/ፅ, ሐ/ሃ) + plural መጽሐፎችን" },
+    { "query": "ተማሪ", "relevant_ids": ["d3"], "note": "Plural stem match (ተማሪዎች)" },
+    { "query": "ከተማ", "relevant_ids": ["d4"], "note": "Possessive/preposition stem match (የከተማችን)" },
+    { "query": "ገበሬ", "relevant_ids": ["d5"], "note": "Plural stem match (ገበሬዎች)" },
+    { "query": "ጸሀይ አለም", "relevant_ids": ["d6"], "note": "Homophone variants (ፀ/ጸ, ሐ/ሀ, ዓ/አ)" },
+    { "query": "ልጅ", "relevant_ids": ["d7"], "note": "Possessive plural stem match (ልጆቻችን)" },
+    { "query": "ሰላም አገር", "relevant_ids": ["d8"], "note": "Exact + homophone/variant context" },
+    { "query": "ሰራተኛ", "relevant_ids": ["d9"], "note": "Homophone + plural match (ሠራተኞች)" },
+    { "query": "መንገድ", "relevant_ids": ["d4"], "note": "Plural stem match (መንገዶች)" }
+  ]
+}

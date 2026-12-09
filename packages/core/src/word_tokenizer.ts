@@ -1,8 +1,8 @@
 import { getScriptCharClass } from "./script_ranges.js";
 import type { LanguagePack } from "./types.js";
 
-const DEFAULT_BOUNDARIES = ["።", "?", "!", "."];
-const DEFAULT_PUNCTUATION = ["፣", "፤", "፥", "፦", ",", "(", ")", '"', "'", ";", ":"];
+const DEFAULT_BOUNDARIES = ["።", "፧", "፨", "፡፡", "?", "!", "."];
+const DEFAULT_PUNCTUATION = ["፣", "፤", "፥", "፦", "«", "»", ",", "(", ")", '"', "'", ";", ":"];
 
 interface CachedWordTokenizer {
   sortedExceptionKeys: string[];
@@ -17,6 +17,45 @@ function escapeRegExp(str: string): string {
   return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+function isTokenLetter(cp: number): boolean {
+  if (cp >= 0x1200 && cp <= 0x135f) return true;
+  if (cp >= 0x1380 && cp <= 0x139f) return true;
+  if (cp >= 0x2d80 && cp <= 0x2ddf) return true;
+  if (cp >= 0xab00 && cp <= 0xab2f) return true;
+  if ((cp >= 0x30 && cp <= 0x39) || (cp >= 0x41 && cp <= 0x5a) || (cp >= 0x61 && cp <= 0x7a)) {
+    return true;
+  }
+  return false;
+}
+
+function replaceAtTokenBoundaries(
+  text: string,
+  key: string,
+  makeReplacement: (match: string) => string,
+): string {
+  let pos = 0;
+  let idx = text.indexOf(key, pos);
+  if (idx === -1) return text;
+
+  let out = "";
+  while (idx !== -1) {
+    const prevOk = idx === 0 || !isTokenLetter(text.codePointAt(idx - 1) ?? 0);
+    const endIdx = idx + key.length;
+    const nextOk = endIdx >= text.length || !isTokenLetter(text.codePointAt(endIdx) ?? 0);
+
+    if (prevOk && nextOk) {
+      out += text.slice(pos, idx) + makeReplacement(key);
+      pos = endIdx;
+    } else {
+      out += text.slice(pos, idx + 1);
+      pos = idx + 1;
+    }
+    idx = text.indexOf(key, pos);
+  }
+  out += text.slice(pos);
+  return out;
+}
+
 function getCachedWordTokenizer(pack: LanguagePack): CachedWordTokenizer {
   let cached = wordTokenizerCache.get(pack);
   if (!cached) {
@@ -29,15 +68,24 @@ function getCachedWordTokenizer(pack: LanguagePack): CachedWordTokenizer {
     const punctuation = pack.tokenization?.punctuation ?? DEFAULT_PUNCTUATION;
     const splitOnSpaces = pack.tokenization?.split_on_spaces ?? true;
 
-    const delims = new Set<string>(["፡", ...boundaries, ...punctuation]);
-    const escapedChars = Array.from(delims).filter(Boolean).map(escapeRegExp).join("");
+    const allDelims = Array.from(new Set<string>(["፡", ...boundaries, ...punctuation, "፧", "፨", "«", "»"])).filter(
+      Boolean,
+    );
+    const multiDelims = allDelims.filter((d) => d.length > 1).sort((a, b) => b.length - a.length);
+    const singleDelims = allDelims.filter((d) => d.length === 1);
 
     const spaceClass = splitOnSpaces ? "\\s" : "";
-    const pattern = `[${spaceClass}${escapedChars}]+`;
+    const charClass = `[${spaceClass}${singleDelims.map(escapeRegExp).join("")}]`;
+    const parts: string[] = [];
+    if (multiDelims.length > 0) {
+      parts.push(...multiDelims.map(escapeRegExp));
+    }
+    parts.push(charClass);
+    const pattern = `(?:${parts.join("|")})+`;
 
     const scriptClass = getScriptCharClass(pack);
     const initialismRegex = new RegExp(
-      `(^|\\s)([${scriptClass}](?:\\.[${scriptClass}])+\\.?)(?=\\s|[።?!]|$)`,
+      `(^|\\s)([${scriptClass}](?:\\.[${scriptClass}])+\\.?)(?=\\s|[።፧፨?!]|$)`,
       "gu",
     );
 
@@ -45,7 +93,7 @@ function getCachedWordTokenizer(pack: LanguagePack): CachedWordTokenizer {
       sortedExceptionKeys,
       splitRegex: new RegExp(pattern, "g"),
       initialismRegex,
-      protectsDot: delims.has("."),
+      protectsDot: allDelims.includes("."),
     };
     wordTokenizerCache.set(pack, cached);
   }
@@ -77,10 +125,10 @@ export function wordTokenize(text: string, pack: LanguagePack): string[] {
     return `\uE100${idx}\uE101`;
   };
 
-  // 1. Protect known abbreviations longest-first
+  // 1. Protect known abbreviations longest-first at token boundaries
   for (const abbr of sortedExceptionKeys) {
     if (prepared.includes(abbr)) {
-      prepared = prepared.replaceAll(abbr, stash(abbr));
+      prepared = replaceAtTokenBoundaries(prepared, abbr, (m) => stash(m));
     }
   }
 

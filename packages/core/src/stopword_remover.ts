@@ -1,4 +1,5 @@
 // Removes stop words
+import { normalize } from "./normalizer.js";
 import { getScriptCharClass } from "./script_ranges.js";
 import type { LanguagePack } from "./types.js";
 
@@ -9,65 +10,85 @@ function escapeRegExp(string: string): string {
   return string.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-const stopwordRegexCache = new WeakMap<LanguagePack, RegExp | null>();
+interface CachedStopwordMatcher {
+  tokenScanRegex: RegExp;
+  stopwordMatchRegex: RegExp;
+}
 
-function getStopwordRegex(pack: LanguagePack): RegExp | null {
-  if (stopwordRegexCache.has(pack)) {
-    return stopwordRegexCache.get(pack) ?? null;
+const stopwordMatcherCache = new WeakMap<LanguagePack, CachedStopwordMatcher | null>();
+
+function getStopwordMatcher(pack: LanguagePack): CachedStopwordMatcher | null {
+  if (stopwordMatcherCache.has(pack)) {
+    return stopwordMatcherCache.get(pack) ?? null;
   }
 
-  const stopwords = Array.from(new Set((pack.stopwords || []).filter(Boolean))).sort(
-    (a, b) => b.length - a.length,
-  );
+  const normalizedStopwords = Array.from(
+    new Set(
+      (pack.stopwords || [])
+        .filter(Boolean)
+        .map((w) => normalize(w, pack))
+        .filter(Boolean),
+    ),
+  ).sort((a, b) => b.length - a.length);
 
-  if (stopwords.length === 0) {
-    stopwordRegexCache.set(pack, null);
+  if (normalizedStopwords.length === 0) {
+    stopwordMatcherCache.set(pack, null);
     return null;
   }
 
-  const prefixes = (pack.stopword_affixes?.prefixes ?? DEFAULT_STOPWORD_PREFIXES)
-    .filter(Boolean)
-    .sort((a, b) => b.length - a.length);
-  const suffixes = (pack.stopword_affixes?.suffixes ?? DEFAULT_STOPWORD_SUFFIXES)
-    .filter(Boolean)
-    .sort((a, b) => b.length - a.length);
+  const prefixes = Array.from(
+    new Set(
+      (pack.stopword_affixes?.prefixes ?? DEFAULT_STOPWORD_PREFIXES)
+        .filter(Boolean)
+        .map((p) => normalize(p, pack))
+        .filter(Boolean),
+    ),
+  ).sort((a, b) => b.length - a.length);
 
-  const alternation = stopwords.map(escapeRegExp).join("|");
-  const prefixGroup = prefixes.length > 0 ? `(${prefixes.map(escapeRegExp).join("|")})?` : "()";
-  const suffixGroup = suffixes.length > 0 ? `(${suffixes.map(escapeRegExp).join("|")})?` : "()";
+  const suffixes = Array.from(
+    new Set(
+      (pack.stopword_affixes?.suffixes ?? DEFAULT_STOPWORD_SUFFIXES)
+        .filter(Boolean)
+        .map((s) => normalize(s, pack))
+        .filter(Boolean),
+    ),
+  ).sort((a, b) => b.length - a.length);
 
-  // Group 1: Leading boundary (non-script char or start of string)
-  // Group 2: Optional prefix (configurable, defaults to standard Amharic prepositions)
-  // Group 3: Optional suffix (configurable, defaults to standard Amharic markers)
-  // Followed by lookahead for trailing boundary (non-script char or end of string)
+  const alternation = normalizedStopwords.map(escapeRegExp).join("|");
+  const prefixGroup = prefixes.length > 0 ? `(?:${prefixes.map(escapeRegExp).join("|")})?` : "";
+  const suffixGroup = suffixes.length > 0 ? `(?:${suffixes.map(escapeRegExp).join("|")})?` : "";
+
   const scriptClass = getScriptCharClass(pack);
-  const regex = new RegExp(
-    `(^|[^${scriptClass}])${prefixGroup}(?:${alternation})${suffixGroup}(?=[^${scriptClass}]|$)`,
-    "gu",
-  );
-  stopwordRegexCache.set(pack, regex);
-  return regex;
+  const matcher: CachedStopwordMatcher = {
+    tokenScanRegex: new RegExp(`[${scriptClass}]+`, "gu"),
+    stopwordMatchRegex: new RegExp(`^${prefixGroup}(?:${alternation})${suffixGroup}$`, "u"),
+  };
+  stopwordMatcherCache.set(pack, matcher);
+  return matcher;
 }
 
 /**
- * Removes commonly occuring words that have no contribution to the semantics of the corpus.
+ * Removes commonly occurring function stopwords (including optional affixes) from the corpus.
+ * Normalizes stopwords and candidate tokens at match time so `removeStopwords` and
+ * `Pipeline.process` agree, and drops the entire matched token without leaving orphaned affixes.
+ *
  * @param corpus : Amharic text
  * @param pack : language pack configuration
  * @returns : the corpus without stopwords listed on {@link LanguagePack.stopwords}
- *
- * @example {remove stopwords}
- * removeStopwords("ይህ ሞባይል እና ኮምፒዩተር", amPack) // returns "ሞባይል ኮምፒዩተር"
  */
 export function removeStopwords(corpus: string, pack: LanguagePack): string {
   if (!corpus) return "";
 
-  const regex = getStopwordRegex(pack);
-  if (!regex) return corpus;
+  const matcher = getStopwordMatcher(pack);
+  if (!matcher) return corpus;
 
-  regex.lastIndex = 0;
-  return corpus.replace(regex, (_match, p1: string, p2?: string, p3?: string) => {
-    // Keep boundary, prefix, and suffix, remove the stopword itself
-    return `${p1}${p2 || ""}${p3 || ""}`;
+  matcher.tokenScanRegex.lastIndex = 0;
+  return corpus.replace(matcher.tokenScanRegex, (token) => {
+    const normToken = normalize(token, pack);
+    if (matcher.stopwordMatchRegex.test(normToken)) {
+      return "";
+    }
+    return token;
   });
 }
 

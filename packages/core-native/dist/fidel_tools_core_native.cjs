@@ -67,9 +67,11 @@ class WasmNormalizer {
    * @param {any} char_map_val
    * @param {any} labialized_map_val
    * @param {any} gemination_threshold_val
+   * @param {any} expand_labialized_val
+   * @param {any} gemination_collapse_to_val
    */
-  constructor(char_map_val, labialized_map_val, gemination_threshold_val) {
-    const ret = wasm.wasmnormalizer_new(char_map_val, labialized_map_val, gemination_threshold_val);
+  constructor(char_map_val, labialized_map_val, gemination_threshold_val, expand_labialized_val, gemination_collapse_to_val) {
+    const ret = wasm.wasmnormalizer_new(char_map_val, labialized_map_val, gemination_threshold_val, expand_labialized_val, gemination_collapse_to_val);
     if (ret[2]) {
       throw takeFromExternrefTable0(ret[1]);
     }
@@ -105,6 +107,25 @@ class WasmNormalizer {
       throw takeFromExternrefTable0(ret[1]);
     }
     return takeFromExternrefTable0(ret[0]);
+  }
+  /**
+   * @param {string} text
+   * @param {boolean | null} [expand_labialized]
+   * @returns {string}
+   */
+  normalize_with_options(text, expand_labialized) {
+    let deferred2_0;
+    let deferred2_1;
+    try {
+      const ptr0 = passStringToWasm0(text, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+      const len0 = WASM_VECTOR_LEN;
+      const ret = wasm.wasmnormalizer_normalize_with_options(this.__wbg_ptr, ptr0, len0, isLikeNone(expand_labialized) ? 0xFFFFFF : expand_labialized ? 1 : 0);
+      deferred2_0 = ret[0];
+      deferred2_1 = ret[1];
+      return getStringFromWasm0(ret[0], ret[1]);
+    } finally {
+      wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+    }
   }
 }
 exports.WasmNormalizer = WasmNormalizer;
@@ -169,9 +190,11 @@ class WasmStemmer {
    * @param {any} char_map_val
    * @param {any} suffix_rewrites_val
    * @param {any} extra_cv_suffixes_val
+   * @param {any} lexicon_val
+   * @param {any} min_single_affix_stem_length_val
    */
-  constructor(prefixes_val, suffixes_val, protected_words_val, felig_map_val, char_map_val, suffix_rewrites_val, extra_cv_suffixes_val) {
-    const ret = wasm.wasmstemmer_new(prefixes_val, suffixes_val, protected_words_val, felig_map_val, char_map_val, suffix_rewrites_val, extra_cv_suffixes_val);
+  constructor(prefixes_val, suffixes_val, protected_words_val, felig_map_val, char_map_val, suffix_rewrites_val, extra_cv_suffixes_val, lexicon_val, min_single_affix_stem_length_val) {
+    const ret = wasm.wasmstemmer_new(prefixes_val, suffixes_val, protected_words_val, felig_map_val, char_map_val, suffix_rewrites_val, extra_cv_suffixes_val, lexicon_val, min_single_affix_stem_length_val);
     if (ret[2]) {
       throw takeFromExternrefTable0(ret[1]);
     }
@@ -195,6 +218,28 @@ class WasmStemmer {
       return getStringFromWasm0(ret[0], ret[1]);
     } finally {
       wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+    }
+  }
+  /**
+   * @param {string} word
+   * @param {string} mode
+   * @param {number | null} [min_single_affix_stem_length]
+   * @returns {string}
+   */
+  stem_with_mode(word, mode, min_single_affix_stem_length) {
+    let deferred3_0;
+    let deferred3_1;
+    try {
+      const ptr0 = passStringToWasm0(word, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+      const len0 = WASM_VECTOR_LEN;
+      const ptr1 = passStringToWasm0(mode, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+      const len1 = WASM_VECTOR_LEN;
+      const ret = wasm.wasmstemmer_stem_with_mode(this.__wbg_ptr, ptr0, len0, ptr1, len1, isLikeNone(min_single_affix_stem_length) ? Number.MAX_SAFE_INTEGER : min_single_affix_stem_length >>> 0);
+      deferred3_0 = ret[0];
+      deferred3_1 = ret[1];
+      return getStringFromWasm0(ret[0], ret[1]);
+    } finally {
+      wasm.__wbindgen_free(deferred3_0, deferred3_1, 1);
     }
   }
 }
@@ -230,6 +275,34 @@ class WasmTransliterator {
     }
   }
   /**
+   * @param {string} text
+   * @param {string} mode
+   * @returns {string}
+   */
+  from_latin_with_mode(text, mode) {
+    let deferred4_0;
+    let deferred4_1;
+    try {
+      const ptr0 = passStringToWasm0(text, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+      const len0 = WASM_VECTOR_LEN;
+      const ptr1 = passStringToWasm0(mode, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+      const len1 = WASM_VECTOR_LEN;
+      const ret = wasm.wasmtransliterator_from_latin_with_mode(this.__wbg_ptr, ptr0, len0, ptr1, len1);
+      var ptr3 = ret[0];
+      var len3 = ret[1];
+      if (ret[3]) {
+        ptr3 = 0;
+        len3 = 0;
+        throw takeFromExternrefTable0(ret[2]);
+      }
+      deferred4_0 = ptr3;
+      deferred4_1 = len3;
+      return getStringFromWasm0(ptr3, len3);
+    } finally {
+      wasm.__wbindgen_free(deferred4_0, deferred4_1, 1);
+    }
+  }
+  /**
    * @param {any} lookup_map_val
    * @param {any} char_map_val
    */
@@ -258,6 +331,34 @@ class WasmTransliterator {
       return getStringFromWasm0(ret[0], ret[1]);
     } finally {
       wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+    }
+  }
+  /**
+   * @param {string} text
+   * @param {string} mode
+   * @returns {string}
+   */
+  to_latin_with_mode(text, mode) {
+    let deferred4_0;
+    let deferred4_1;
+    try {
+      const ptr0 = passStringToWasm0(text, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+      const len0 = WASM_VECTOR_LEN;
+      const ptr1 = passStringToWasm0(mode, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+      const len1 = WASM_VECTOR_LEN;
+      const ret = wasm.wasmtransliterator_to_latin_with_mode(this.__wbg_ptr, ptr0, len0, ptr1, len1);
+      var ptr3 = ret[0];
+      var len3 = ret[1];
+      if (ret[3]) {
+        ptr3 = 0;
+        len3 = 0;
+        throw takeFromExternrefTable0(ret[2]);
+      }
+      deferred4_0 = ptr3;
+      deferred4_1 = len3;
+      return getStringFromWasm0(ptr3, len3);
+    } finally {
+      wasm.__wbindgen_free(deferred4_0, deferred4_1, 1);
     }
   }
 }
@@ -307,9 +408,17 @@ function __wbg_get_imports() {
       const ret = typeof arg0 === 'function';
       return ret;
     },
+    __wbg___wbindgen_is_null_ea9085d691f535d3: function (arg0) {
+      const ret = arg0 === null;
+      return ret;
+    },
     __wbg___wbindgen_is_object_a27215656b807791: function (arg0) {
       const val = arg0;
       const ret = typeof val === 'object' && val !== null;
+      return ret;
+    },
+    __wbg___wbindgen_is_undefined_c05833b95a3cf397: function (arg0) {
+      const ret = arg0 === undefined;
       return ret;
     },
     __wbg___wbindgen_jsval_eq_e659fcf7b0e32763: function (arg0, arg1) {

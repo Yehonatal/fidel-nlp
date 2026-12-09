@@ -12,10 +12,12 @@ describe("Term Weighter", () => {
     };
 
     const weights = weighTerms(docIndex, "doc");
-    // idf("ልጅ") = log2(2/1) = 1, tf = 2/4 = 0.5 -> 0.5
-    expect(weights["ልጅ"]).toEqual([{ doc1: 0.5 }]);
-    // idf("ቤት") = log2(2/2) = 0; doc2 has 0 word count -> no NaN/Infinity
-    expect(weights["ቤት"]).toEqual([{ doc1: 0 }, { doc2: 0 }]);
+    // Smoothed IDF: ln((N + 1) / (df + 1)) + 1
+    // idf("ልጅ") = ln(3/2) + 1, tf = 2/4 = 0.5
+    const expectedLij = (Math.log(3 / 2) + 1) * 0.5;
+    expect(weights["ልጅ"][0].doc1).toBeCloseTo(expectedLij, 10);
+    // idf("ቤት") = ln(3/3) + 1 = 1 > 0 even when df === N; doc2 has 0 word count -> 0
+    expect(weights["ቤት"]).toEqual([{ doc1: 0.25 }, { doc2: 0 }]);
   });
 
   test("computes TF weights for query index and guards zero word count", () => {

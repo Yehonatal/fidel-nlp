@@ -24,6 +24,7 @@
 - **Word Tokenization & Ethiopic Numerals**: `word_tokenize` (abbreviation-aware, hulet neteb `፡` support) and `convert_numbers` / `ethiopic_to_arabic_number` (`፲፱፻፹፯` -> `1987`).
 - **Pythonic & JS Symmetrical APIs**: Exposes both `snake_case` and `camelCase` methods on `Pipeline`, plus `Pipeline.process(...)` and `is_native_enabled`.
 - **spaCy Integration**: Drop-in `get_spacy_tokenizer(nlp, pipeline)` for `spacy.blank("am")`.
+- **Sentiment Analysis (Experimental)**: Lexicon-based, negation-aware sentiment scoring (`analyze_sentiment`). Experimental — not yet benchmarked on a large annotated corpus.
 - **Indexing & Term Weighting**: Normalized document/query indexing and guarded TF-IDF weighting.
 
 ---
@@ -52,7 +53,7 @@ arabic = nlp.convert_numbers("በ፲፱፻፹፯ ዓ.ም. ፪፼ ብር")
 cleaned = nlp.remove_stopwords("ያወጣውን የተጨማሪ እሴት")
 stemmed = nlp.stem("ልጆቻቸውን")
 
-print(normalized)  # "ሃኪም ሃይሉ በልቱዋልል!"
+print(normalized)  # "ሀኪም ሀይሉ በልቷል!"
 print(stemmed)     # "ልጅ"
 ```
 
@@ -82,6 +83,7 @@ Supports both `snake_case` and `camelCase` signatures:
 - `sentence_tokenize(text: str) -> list[str]`
 - `word_tokenize(text: str) -> list[str]`
 - `convert_numbers(text: str) -> str`
+- `analyze_sentiment(text: str) -> dict` *(Experimental)*
 - `stem(word: str) -> str`
 - `remove_stopwords(corpus: str) -> str`
 - `lex_analyze(corpus: str) -> str`

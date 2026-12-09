@@ -1,0 +1,38 @@
+[
+  {
+    "fn": "word_tokenize",
+    "input": "«ሰላም»፣ እንዴት ነህ፧",
+    "expected": ["ሰላም", "እንዴት", "ነህ"],
+    "note": "Guillemets and Ethiopic question mark ፧"
+  },
+  {
+    "fn": "word_tokenize",
+    "input": "በ2016 ዓ.ም. ት/ቤት እና ወ/ሮ አበበች 3.14 ነጥብ አመጡ።",
+    "expected": ["በ2016", "ዓ.ም.", "ት/ቤት", "እና", "ወ/ሮ", "አበበች", "3.14", "ነጥብ", "አመጡ"],
+    "note": "Preserves abbreviations and decimals"
+  },
+  {
+    "fn": "sentence_tokenize",
+    "input": "ምን ሆነ፧ ሄደ።",
+    "expected": ["ምን ሆነ", "ሄደ"],
+    "note": "Ethiopic question mark ፧ splits sentences"
+  },
+  {
+    "fn": "sentence_tokenize",
+    "input": "አንድ፨ ሁለት።",
+    "expected": ["አንድ", "ሁለት"],
+    "note": "Ethiopic section mark ፨ splits sentences"
+  },
+  {
+    "fn": "sentence_tokenize",
+    "input": "ሰላም፡፡ እንዴት ነህ?",
+    "expected": ["ሰላም", "እንዴት ነህ"],
+    "note": "Double hulet neteb ፡፡ splits sentences"
+  },
+  {
+    "fn": "sentence_tokenize",
+    "input": "ልጁ፡በልቷል፡ቤተሰብም፡አለ።",
+    "expected": ["ልጁ፡በልቷል፡ቤተሰብም፡አለ"],
+    "note": "Single hulet neteb ፡ does NOT split sentences"
+  }
+]

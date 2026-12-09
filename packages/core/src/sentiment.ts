@@ -1,13 +1,19 @@
 import { normalize } from "./normalizer.js";
 import { stem } from "./stemmer.js";
+import { felig_transliterate } from "./transliterator.js";
 import type { LanguagePack, SentimentLabel, SentimentResult } from "./types.js";
 import { wordTokenize } from "./word_tokenizer.js";
+
+const DEFAULT_CONJUGATED_NEG_PREFIXES = ["አለመ", "አል", "አይ", "አት", "አን"];
+const CONJUGATED_NEG_SUFFIXES = ["ኩም", "ሁም", "ችም", "ንም", "ውም", "ም", "ኩ", "ሁ", "ች", "ን", "ው"];
 
 interface CachedSentimentLexicon {
   positiveExact: Map<string, number>;
   negativeExact: Map<string, number>;
   positiveStemmed: Map<string, number>;
   negativeStemmed: Map<string, number>;
+  positiveSkeleton: Map<string, number>;
+  negativeSkeleton: Map<string, number>;
   stopwordSet: Set<string>;
   negatorSet: Set<string>;
   negationPrefixes: string[];
@@ -18,14 +24,20 @@ interface CachedSentimentLexicon {
 
 const sentimentCache = new WeakMap<LanguagePack, CachedSentimentLexicon>();
 
+function toConsonantSkeleton(word: string, pack: LanguagePack): string {
+  const latin = felig_transliterate(word, "am", pack);
+  return latin.replace(/[aeiuEoI]/g, "");
+}
+
 function populateWeightedMaps(
   entries: Record<string, number> | undefined,
   stopwordSet: Set<string>,
   pack: LanguagePack,
-): { exact: Map<string, number>; stemmed: Map<string, number> } {
+): { exact: Map<string, number>; stemmed: Map<string, number>; skeleton: Map<string, number> } {
   const exact = new Map<string, number>();
   const stemmed = new Map<string, number>();
-  if (!entries) return { exact, stemmed };
+  const skeleton = new Map<string, number>();
+  if (!entries) return { exact, stemmed, skeleton };
 
   for (const [rawKey, weight] of Object.entries(entries)) {
     if (!rawKey || !Number.isFinite(weight)) continue;
@@ -42,8 +54,14 @@ function populateWeightedMaps(
     ) {
       stemmed.set(stemmedKey, weight);
     }
+    if (normKey && !stopwordSet.has(normKey)) {
+      const skel = toConsonantSkeleton(normKey, pack);
+      if (skel.length >= 3 && !skeleton.has(skel)) {
+        skeleton.set(skel, weight);
+      }
+    }
   }
-  return { exact, stemmed };
+  return { exact, stemmed, skeleton };
 }
 
 function getCachedSentiment(pack: LanguagePack): CachedSentimentLexicon {
@@ -65,10 +83,13 @@ function getCachedSentiment(pack: LanguagePack): CachedSentimentLexicon {
       if (norm) negatorSet.add(norm);
     }
 
-    const negationPrefixes = (cfg?.negation_prefixes ?? [])
-      .map((p) => normalize(p, pack))
-      .filter(Boolean)
-      .sort((a, b) => b.length - a.length);
+    const rawNegPrefixes = [
+      ...(cfg?.negation_prefixes ?? []),
+      ...DEFAULT_CONJUGATED_NEG_PREFIXES,
+    ];
+    const negationPrefixes = Array.from(
+      new Set(rawNegPrefixes.map((p) => normalize(p, pack)).filter(Boolean)),
+    ).sort((a, b) => b.length - a.length);
 
     const trailingSuffixes = (pack.stopword_affixes?.suffixes ?? ["ም", "ን"])
       .map((s) => normalize(s, pack))
@@ -93,6 +114,8 @@ function getCachedSentiment(pack: LanguagePack): CachedSentimentLexicon {
       negativeExact: neg.exact,
       positiveStemmed: pos.stemmed,
       negativeStemmed: neg.stemmed,
+      positiveSkeleton: pos.skeleton,
+      negativeSkeleton: neg.skeleton,
       stopwordSet,
       negatorSet,
       negationPrefixes,
@@ -144,6 +167,14 @@ function lookupBasePolarity(
     const negStem = cache.negativeStemmed.get(stemmed);
     if (negStem !== undefined) return -negStem;
   }
+
+  const skel = toConsonantSkeleton(token, pack);
+  if (skel.length >= 3) {
+    const posSkel = cache.positiveSkeleton.get(skel);
+    if (posSkel !== undefined) return posSkel;
+    const negSkel = cache.negativeSkeleton.get(skel);
+    if (negSkel !== undefined) return -negSkel;
+  }
   return null;
 }
 
@@ -158,18 +189,34 @@ function lookupTokenPolarity(
     return { delta: direct, negatedByPrefix: false };
   }
 
-  // 2. Check morphological negation prefixes BEFORE stem() strips them (e.g. አልወደደም -> አል + ወደደም)
+  // 2. Check morphological negation prefixes (with optional passive ተ and negative suffixes)
+  //    BEFORE stem() strips them (e.g. አልተደሰትኩም -> አል + ተ + ደሰት + ኩም, አይጠቅምም -> አይ + ጠቅም + ም)
   for (const prefix of cache.negationPrefixes) {
     if (token.startsWith(prefix) && token.length > prefix.length + 1) {
       const remainder = token.slice(prefix.length);
-      const inner = lookupBasePolarity(remainder, cache, pack);
-      if (inner !== null) {
-        return { delta: -inner, negatedByPrefix: true };
+      const baseCandidates = [remainder];
+      if (remainder.startsWith("ተ") && remainder.length > 2) {
+        baseCandidates.push(remainder.slice(1));
+      }
+      for (const baseCand of baseCandidates) {
+        const inner = lookupBasePolarity(baseCand, cache, pack);
+        if (inner !== null) {
+          return { delta: -inner, negatedByPrefix: true };
+        }
+        for (const sfx of CONJUGATED_NEG_SUFFIXES) {
+          if (baseCand.endsWith(sfx) && baseCand.length > sfx.length + 1) {
+            const stripped = baseCand.slice(0, baseCand.length - sfx.length);
+            const strippedInner = lookupBasePolarity(stripped, cache, pack);
+            if (strippedInner !== null) {
+              return { delta: -strippedInner, negatedByPrefix: true };
+            }
+          }
+        }
       }
     }
   }
 
-  // 3. Fallback to stemmed token lookup (skipping stopwords)
+  // 3. Fallback to stemmed / consonant-skeleton lookup (skipping stopwords)
   const stemmedHit = lookupBasePolarity(token, cache, pack);
   if (stemmedHit !== null) {
     return { delta: stemmedHit, negatedByPrefix: false };
@@ -179,8 +226,10 @@ function lookupTokenPolarity(
 
 /**
  * Performs schema-driven, negation-aware lexicon sentiment analysis on Ethiopic/Amharic text.
- * Supports intensifiers, SOV trailing negators (e.g., `ጥሩ አይደለም`), and morphological
- * negation prefixes (e.g., `አልወደድኩም`).
+ * Supports intensifiers, SOV trailing negators within a 3-token window (e.g., `መልካም ዜና የለም`),
+ * TTL decay on forward negation/intensifiers, and conjugated negative verbs (e.g., `አልተደሰትኩም`).
+ *
+ * @experimental Lexicon-based; accuracy has not yet been benchmarked on a large annotated corpus.
  */
 export function analyzeSentiment(text: string, pack: LanguagePack): SentimentResult {
   if (!text) {
@@ -199,8 +248,10 @@ export function analyzeSentiment(text: string, pack: LanguagePack): SentimentRes
 
   let rawScore = 0;
   let pendingIntensifier = 1;
+  let intensifierTtl = 0;
   let negateNext = false;
-  let consumedNextAsTrailingNegator = false;
+  let negateNextTtl = 0;
+  const consumedNegators = new Set<number>();
 
   const positive: string[] = [];
   const negative: string[] = [];
@@ -211,10 +262,9 @@ export function analyzeSentiment(text: string, pack: LanguagePack): SentimentRes
 
     if (cache.negatorSet.has(tok)) {
       negators.push(tok);
-      if (consumedNextAsTrailingNegator) {
-        consumedNextAsTrailingNegator = false;
-      } else {
+      if (!consumedNegators.has(i)) {
         negateNext = true;
+        negateNextTtl = 2;
       }
       continue;
     }
@@ -222,19 +272,29 @@ export function analyzeSentiment(text: string, pack: LanguagePack): SentimentRes
     const mult = cache.intensifiers.get(tok);
     if (mult !== undefined) {
       pendingIntensifier = mult;
-      consumedNextAsTrailingNegator = false;
+      intensifierTtl = 2;
       continue;
     }
 
     const hit = lookupTokenPolarity(tok, cache, pack);
     if (hit !== null) {
-      const nextTok = i + 1 < tokens.length ? tokens[i + 1] : undefined;
-      const hasTrailingNegator = nextTok !== undefined && cache.negatorSet.has(nextTok);
-      const isNegated = negateNext || hasTrailingNegator;
-
-      if (hasTrailingNegator) {
-        consumedNextAsTrailingNegator = true;
+      let hasTrailingNegator = false;
+      const maxLookahead = Math.min(tokens.length - 1, i + 3);
+      for (let j = i + 1; j <= maxLookahead; j++) {
+        const ahead = tokens[j];
+        if (cache.negatorSet.has(ahead)) {
+          hasTrailingNegator = true;
+          consumedNegators.add(j);
+          break;
+        }
+        if (
+          cache.intensifiers.has(ahead) ||
+          lookupTokenPolarity(ahead, cache, pack) !== null
+        ) {
+          break;
+        }
       }
+      const isNegated = negateNext || hasTrailingNegator;
 
       const contribution = hit.delta * pendingIntensifier * (isNegated ? -1 : 1);
       rawScore += contribution;
@@ -249,9 +309,22 @@ export function analyzeSentiment(text: string, pack: LanguagePack): SentimentRes
       }
 
       pendingIntensifier = 1;
+      intensifierTtl = 0;
       negateNext = false;
+      negateNextTtl = 0;
     } else {
-      consumedNextAsTrailingNegator = false;
+      if (negateNext) {
+        negateNextTtl -= 1;
+        if (negateNextTtl <= 0) {
+          negateNext = false;
+        }
+      }
+      if (intensifierTtl > 0) {
+        intensifierTtl -= 1;
+        if (intensifierTtl <= 0) {
+          pendingIntensifier = 1;
+        }
+      }
     }
   }
 

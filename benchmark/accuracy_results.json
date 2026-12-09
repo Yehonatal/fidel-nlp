@@ -1,99 +1,154 @@
 {
   "normalization": {
-    "jsAcc": 67.05,
-    "wasmAcc": 67.05,
+    "jsAcc": 96.66666666666667,
+    "wasmAcc": 96.66666666666667,
+    "noOpBaselineAcc": 40,
+    "total": 30,
     "categories": {
       "homophones": {
-        "total": 751,
-        "jsMatches": 751,
-        "wasmMatches": 751
+        "total": 12,
+        "jsMatches": 12,
+        "wasmMatches": 12
       },
       "gemination": {
-        "total": 606,
-        "jsMatches": 32,
-        "wasmMatches": 32
+        "total": 6,
+        "jsMatches": 5,
+        "wasmMatches": 5
       },
       "labialization": {
-        "total": 186,
-        "jsMatches": 186,
-        "wasmMatches": 186
+        "total": 6,
+        "jsMatches": 6,
+        "wasmMatches": 6
       },
       "clean": {
-        "total": 457,
-        "jsMatches": 372,
-        "wasmMatches": 372
+        "total": 6,
+        "jsMatches": 6,
+        "wasmMatches": 6
       }
     }
   },
   "stemming": {
-    "acc": 95.6,
-    "wasmAcc": 95.6,
+    "acc": 66.66666666666666,
+    "wasmAcc": 66.66666666666666,
+    "identityBaselineAcc": 23.383084577114428,
+    "total": 201,
     "categories": {
       "regular": {
-        "total": 1038,
-        "matches": 952,
-        "wasmMatches": 952
+        "total": 156,
+        "matches": 96,
+        "wasmMatches": 96
       },
       "irregular": {
-        "total": 370,
-        "matches": 368,
-        "wasmMatches": 368
+        "total": 3,
+        "matches": 1,
+        "wasmMatches": 1
       },
       "ambiguous": {
-        "total": 592,
-        "matches": 592,
-        "wasmMatches": 592
+        "total": 42,
+        "matches": 37,
+        "wasmMatches": 37
+      }
+    },
+    "posBreakdown": {
+      "noun": {
+        "total": 146,
+        "matches": 109,
+        "wasmMatches": 109
+      },
+      "verb": {
+        "total": 45,
+        "matches": 16,
+        "wasmMatches": 16
+      },
+      "adj": {
+        "total": 9,
+        "matches": 8,
+        "wasmMatches": 8
+      },
+      "propn": {
+        "total": 1,
+        "matches": 1,
+        "wasmMatches": 1
       }
     }
   },
   "tokenization": {
-    "exactAcc": 100,
-    "wasmExactAcc": 100,
-    "f1": 100,
-    "wasmF1": 100,
+    "exactAcc": 91.66666666666666,
+    "wasmExactAcc": 91.66666666666666,
+    "f1": 90.90909090909089,
+    "wasmF1": 90.90909090909089,
+    "total": 12,
     "categories": {
       "standard": {
-        "total": 1158,
-        "exactMatches": 1158,
-        "generatedTokens": 2151,
-        "expectedTokens": 2151,
-        "correctTokens": 2151
+        "total": 6,
+        "exactMatches": 6,
+        "generatedTokens": 12,
+        "expectedTokens": 12,
+        "correctTokens": 12
       },
       "word_separator": {
-        "total": 342,
-        "exactMatches": 342,
-        "generatedTokens": 871,
-        "expectedTokens": 871,
-        "correctTokens": 871
+        "total": 3,
+        "exactMatches": 3,
+        "generatedTokens": 4,
+        "expectedTokens": 4,
+        "correctTokens": 4
       },
       "abbreviation": {
-        "total": 500,
-        "exactMatches": 500,
-        "generatedTokens": 1001,
-        "expectedTokens": 1001,
-        "correctTokens": 1001
+        "total": 3,
+        "exactMatches": 2,
+        "generatedTokens": 7,
+        "expectedTokens": 5,
+        "correctTokens": 4
       }
     }
   },
   "transliteration": {
-    "acc": 100,
-    "matches": 15,
-    "total": 15
+    "acc": 88.88888888888889,
+    "matches": 8,
+    "total": 9
   },
   "stopwords": {
     "acc": 100,
-    "passed": 16,
-    "total": 16
+    "passed": 25,
+    "total": 25
   },
   "wordTokenization": {
     "f1": 100,
     "exactAcc": 100,
-    "total": 5
+    "total": 4
   },
   "sentiment": {
-    "macroF1": 96.65831244778613,
-    "acc": 96.66666666666667,
-    "correct": 29,
-    "total": 30
+    "macroF1": 100,
+    "acc": 100,
+    "correct": 18,
+    "total": 18
+  },
+  "baselines": {
+    "normalizationNoOpAcc": 40,
+    "stemmingIdentityAcc": 23.383084577114428
+  },
+  "metadata": {
+    "split": "test",
+    "goldStemsCount": 340,
+    "goldStemsVerified": 0,
+    "devCounts": {
+      "normalization": 20,
+      "sentiment": 12,
+      "stemming": 139,
+      "stopwords": 4,
+      "tokenization": 10,
+      "transliteration": 7,
+      "word_tokenization": 4
+    },
+    "testCounts": {
+      "normalization": 30,
+      "sentiment": 18,
+      "stemming": 201,
+      "stopwords": 6,
+      "tokenization": 12,
+      "transliteration": 9,
+      "word_tokenization": 4
+    },
+    "generatedAt": "2026-12-09T07:38:42.827Z"
   }
 }
