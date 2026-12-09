@@ -59,6 +59,11 @@ jobs:
         node conformance/run_wasm.mjs
         packages/py-fidel-tools/.venv/bin/python conformance/run_py.py
 
+    - name: Verify Quickstart Snippets (Node/WASM & Python)
+      run: |
+        node scripts/verify-quickstart.mjs
+        packages/py-fidel-tools/.venv/bin/python scripts/verify-quickstart.py
+
     - name: Run Accuracy, Search Recall & Speed Benchmarks (Regression Gate)
       run: node benchmark/run-all.js
 

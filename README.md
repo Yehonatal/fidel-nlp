@@ -71,13 +71,13 @@ import amPack from '@fidel-tools/lang-am'
 
 const nlp = new Pipeline(amPack)
 
-// Normalize homophones, labialization, and gemination
+// Normalize homophones and gemination (labialized glyphs preserved by default)
 const text = nlp.normalize("ሐኪም ኀይሉ በልቷልልል!")
-console.log(text) // "ሃኪም ሃይሉ በልቱዋልል!"
+console.log(text) // "ሀኪም ሀይሉ በልቷል!"
 
-// Remove stopwords using boundary rules
+// Remove stopwords without leaving orphaned affixes
 const cleaned = nlp.removeStopwords("ያወጣውን የተጨማሪ እሴት")
-console.log(cleaned) // "ያወጣውን የ እሴት"
+console.log(cleaned) // "ያወጣውን የተጨማሪ እሴት"
 
 // Stem Amharic words
 const stem = nlp.stem("ልጆቻቸውን")
@@ -94,13 +94,13 @@ am_pack = fidel.get_amharic_pack()
 # Initialize pipeline
 nlp = fidel.Pipeline(am_pack)
 
-# Normalize homophones, labialization, and gemination
+# Normalize homophones and gemination (labialized glyphs preserved by default)
 text = nlp.normalize("ሐኪም ኀይሉ በልቷልልል!")
-print(text)  # "ሃኪም ሃይሉ በልቱዋልል!"
+print(text)  # "ሀኪም ሀይሉ በልቷል!"
 
-# Remove stopwords using boundary rules
+# Remove stopwords without leaving orphaned affixes
 cleaned = nlp.remove_stopwords("ያወጣውን የተጨማሪ እሴት")
-print(cleaned)  # "ያወጣውን የ እሴት"
+print(cleaned)  # "ያወጣውን የተጨማሪ እሴት"
 
 # Stem Amharic words
 stem = nlp.stem("ልጆቻቸውን")

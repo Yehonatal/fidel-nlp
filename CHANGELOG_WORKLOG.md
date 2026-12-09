@@ -143,6 +143,23 @@ Tracking before/after metrics, unit test counts, and conformance pass/fail count
   - **Sentiment *(Experimental)***: **100.00% Macro F1** (18/18)
   - **Search Recall**: **10.00%** without Fidel Tools → **90.00%** with Fidel Tools (**+80.00%**)
 
+---
+
+## Phase 9: Site and Docs
+
+- **Changes**:
+  - Merged latest `origin/main` (`f71fbc7`, minimal editorial redesign + `fidel-nlp` branding) into `fix/nlp-correctness-pass`, preserving styling and redirection.
+  - Updated `apps/web/app/(marketing)/page.tsx` and `apps/web/components/marketing-header.tsx`: removed unsupported "lossless"/"1:1 parity" claims, linked `/docs/limitations` and `/benchmarks`, updated Python label to `Rust extension (PyO3)`, marked Tigrinya/Ge'ez/Oromo (Latin Qubee) as roadmap, pointed "Get started" to `/install` (no account required), and separated `Cloud API / Sign In`.
+  - Updated `apps/web/components/landing-playground.tsx`: fixed `ቤተ → ቤት`, replaced stem pills with space-separated stem output and an `Input → Stem` table.
+  - Created `apps/web/app/(marketing)/install/page.tsx` (TypeScript, Python, Browser/WASM tabs, 4 recipes, troubleshooting) and `apps/web/app/(marketing)/docs/limitations/page.tsx`.
+  - Updated `apps/web/app/(marketing)/benchmarks/page.tsx`: replaced homophone slice headline with overall Normalization accuracy, fixed `ቤተ → ቤት` and PyO3 label, added Search Recall & Methodology/Hardware/Scripts cards.
+  - Updated `README.md` and `packages/py-fidel-tools/README.md` quickstart expected outputs, added `scripts/verify-quickstart.mjs` and `scripts/verify-quickstart.py`, and wired them into `.github/workflows/test.yml`.
+- **Verification**:
+  - `node scripts/verify-quickstart.mjs`: passed
+  - `packages/py-fidel-tools/.venv/bin/python scripts/verify-quickstart.py`: passed
+  - `pnpm --filter @fidel-tools/web build`: passed (28/28 static pages)
+
+
 
 
 

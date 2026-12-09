@@ -53,7 +53,7 @@ arabic = nlp.convert_numbers("በ፲፱፻፹፯ ዓ.ም. ፪፼ ብር")
 cleaned = nlp.remove_stopwords("ያወጣውን የተጨማሪ እሴት")
 stemmed = nlp.stem("ልጆቻቸውን")
 
-print(normalized)  # "ሃኪም ሃይሉ በልቱዋልል!"
+print(normalized)  # "ሀኪም ሀይሉ በልቷል!"
 print(stemmed)     # "ልጅ"
 ```
 
