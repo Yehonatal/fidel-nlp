@@ -73,4 +73,14 @@ Each item records the default chosen during the NLP correctness pass, the altern
    - **Alternative**: Unlimited iterative stripping or 1-pass only.
    - **Rationale**: 2 passes handle standard multi-affix verbs (`ትሄዳለች→ሄድ`, `ተናግረዋል→ናግር`, `ልጆቻቸውን→ልጅ`) without over-stripping compounds (`ስለማይለወጥ→ለወጥ`).
 
+---
+
+## Phase 4: Lexical Analyzer & Tokenizers
+
+1. **Tokenization `exceptions` cleanup**:
+   - **Fixed typos**: `ለዶ/ር → ለዶክተር` (was `ለዶክርተር`), `ቅ/ጽ/ቤት → ቅርንጫፍ ጽህፈት ቤት` (was `ቅርንጫር`), `ም/ቤት → ምክር ቤት` (was `ምክር ቤተ`), `አ/አ → አዲስ አበባ` (was `ኣዲስ ኣበባ`), `ጠ/ሚንስትር → ጠቅላይ ሚኒስትር` (was `ሚኒስተር`), `ጠ/ም/ቤታችን → ጠቅላይ ምክር ቤታችን` (was `ቤቶችን`).
+   - **Removed corrupted / non-abbreviation entries**: `ዓም` (plain word that corrupted `ዓምና` and `የዓምደ`), `ግርማ/ልምጭ → ኃይለ ልምጭ`, `ፌ/ደ/አ/ወ → ኃላፊነቱ የተወሰነ የግል ማህበር`, `አ/ኢ → አዲስ አበባ`, run-on OCR artifacts (`መርዕድጦቢያጋዜጣና/መጽ`, `ወ/ቂርቆስጦቢያጋዜጣና/መጽ`, `ፀጋዬጦቢያጋዜጣና/መጽ`, `ጠ/ሚኒስትሩአያይዘውም`, `የጅቡቲውየውጪ/ጉ/ሚ/ር`, `ይችላልው/ጉ/ሚ`, `ሰዓትም/ሊ/መንበር`), and slash-separated plain words (`ተሾሙ/ወረዱ`, `ነው/ናት`, `ሊማትድ/ካናዳ`).
+   - **Review needed**: Confirm no valid abbreviations were dropped by the `validate-pack` heuristic (`[./-]` separator required + key prefix resembles expansion).
+
+
 

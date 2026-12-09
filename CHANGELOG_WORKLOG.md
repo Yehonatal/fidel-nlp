@@ -67,5 +67,20 @@ Tracking before/after metrics, unit test counts, and conformance pass/fail count
   - After: **19/19 passed (0 failed)** across TS, WASM, PY-PURE, and PY-NATIVE (`normalize`: 14/14, `transliterate`: 8/8)
 - **Unit tests**: Rust 11 passed, `@fidel-tools/core` 49 passed, `@fidel-tools/lang-am` 4 passed, `@fidel-tools/validate-pack` 8 passed, Python 15 passed (1 skipped).
 
+---
+
+## Phase 4: Lexical Analyzer & Tokenizers
+
+- **Changes**:
+  - Replaced unanchored `replaceAll` abbreviation matching with token-boundary matching (allowing leading single-char prepositions `የ/በ/ከ/ለ` only when the key contains `/` or `.`) across TS, Rust/WASM, and Python (`ዓምና` and `የዓምደ ጽዮን` are no longer corrupted).
+  - Added missing Ethiopic punctuation (`«`, `»`, `፧`, `፨`, `፡፡`) to `am.json` and all 3 runtimes, splitting multi-char `፡፡` without splitting on single `፡`.
+  - Audited `tokenization.exceptions` in `am.json` (fixed typos `ለዶ/ር`, `ቅ/ጽ/ቤት`, `ም/ቤት`, `አ/አ`, etc.; removed `ዓም`, `ግርማ/ልምጭ`, `ፌ/ደ/አ/ወ`, `አ/ኢ`, and run-on OCR entries).
+  - Added `tokenization.exceptions` quality validation in `@fidel-tools/validate-pack`.
+- **Conformance (`lex_analyze`, `tokenize`)**:
+  - `lex_analyze`: 2/5 → **5/5 passed (0 failed)** across TS, WASM, PY-PURE, PY-NATIVE
+  - `tokenize`: 2/6 → **6/6 passed (0 failed)** across TS, WASM, PY-PURE, PY-NATIVE
+- **Unit tests**: Rust 12 passed, `@fidel-tools/core` 52 passed, `@fidel-tools/lang-am` 4 passed, `@fidel-tools/validate-pack` 9 passed, Python 15 passed (1 skipped).
+
+
 
 

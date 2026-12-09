@@ -250,9 +250,63 @@ function updateStemmerConfig(stemmer) {
   };
 }
 
+function updateTokenizationConfig(tok, charMap) {
+  const typoFixes = {
+    "ለዶ/ር": ["ለዶክተር"],
+    "ቅ/ጽ": ["ቅርንጫፍ", "ጽህፈት", "ቤቶች"],
+    "ቅ/ጽ/ቤቱን": ["ቅርንጫፍ", "ጽህፈት", "ቤቱን"],
+    "ቅ/ጽ/ቤት": ["ቅርንጫፍ", "ጽህፈት", "ቤት"],
+    "ቅ/ጽ/ቤቶች": ["ቅርንጫፍ", "ጽህፈት", "ቤቶች"],
+    "ቅ/ጽ/ቤቶችና": ["ቅርንጫፍ", "ጽህፈት", "ቤቶችና"],
+    "ም/ቤት": ["ምክር", "ቤት"],
+    "አ/አ": ["አዲስ", "አበባ"],
+    "ጠ/ሚንስትር": ["ጠቅላይ", "ሚኒስትር"],
+    "ጠ/ም/ቤታችን": ["ጠቅላይ", "ምክር", "ቤታችን"],
+  };
+
+  const removeKeys = new Set([
+    "ዓም",
+    "ግርማ/ልምጭ",
+    "ፌ/ደ/አ/ወ",
+    "አ/ኢ",
+    "መርዕድጦቢያጋዜጣና/መጽ",
+    "ወ/ቂርቆስጦቢያጋዜጣና/መጽ",
+    "ፀጋዬጦቢያጋዜጣና/መጽ",
+    "ጠ/ሚኒስትሩአያይዘውም",
+    "የጅቡቲውየውጪ/ጉ/ሚ/ር",
+    "ይችላልው/ጉ/ሚ",
+    "ሰዓትም/ሊ/መንበር",
+    "ተሾሙ/ወረዱ",
+    "ነው/ናት",
+    "ሊማትድ/ካናዳ",
+  ]);
+
+  const normChar = (c) => charMap[c] || c;
+  const cleanedExceptions = {};
+  for (const [k, v] of Object.entries(tok.exceptions || {})) {
+    if (removeKeys.has(k)) continue;
+    const val = typoFixes[k] || v;
+    // Must contain abbreviation separator
+    if (!/[./-]/.test(k)) continue;
+    // Key first 2 chars (normalized) must include first char of expansion[0]
+    const kChars = Array.from(k).slice(0, 3).map(normChar);
+    const expFirst = val[0] ? normChar(Array.from(val[0])[0]) : "";
+    if (!expFirst || !kChars.includes(expFirst)) continue;
+    cleanedExceptions[k] = val;
+  }
+
+  return {
+    split_on_spaces: true,
+    sentence_boundaries: ["።", "፧", "፨", "፡፡", "?", "!", "."],
+    punctuation: ["፣", "፤", "፥", "፦", "«", "»", ",", "(", ")", "\""],
+    exceptions: cleanedExceptions,
+  };
+}
+
 const pack = JSON.parse(fs.readFileSync(amJsonPath, "utf8"));
 const { seraMap, feligMap } = buildTransliterationMaps();
 pack.normalization = buildNormalizationConfig();
+pack.tokenization = updateTokenizationConfig(pack.tokenization || {}, pack.normalization.char_map);
 pack.stemmer = updateStemmerConfig(pack.stemmer || {});
 pack.transliteration.sera.map = seraMap;
 pack.transliteration.felig.map = feligMap;

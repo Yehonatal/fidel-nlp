@@ -10,7 +10,7 @@ function getInitialismRegex(pack: LanguagePack): RegExp {
   if (!cached) {
     const scriptClass = getScriptCharClass(pack);
     cached = new RegExp(
-      `(^|\\s)([${scriptClass}](?:\\.[${scriptClass}])+\\.?)(?=\\s|[።?!]|$)`,
+      `(^|\\s)([${scriptClass}](?:\\.[${scriptClass}])+\\.?)(?=\\s|[።፧፨?!]|$)`,
       "gu",
     );
     initialismRegexCache.set(pack, cached);
@@ -30,9 +30,49 @@ function getSortedExceptionKeys(pack: LanguagePack): string[] {
   return cached;
 }
 
+function isTokenLetter(cp: number): boolean {
+  if (cp >= 0x1200 && cp <= 0x135f) return true;
+  if (cp >= 0x1380 && cp <= 0x139f) return true;
+  if (cp >= 0x2d80 && cp <= 0x2ddf) return true;
+  if (cp >= 0xab00 && cp <= 0xab2f) return true;
+  if ((cp >= 0x30 && cp <= 0x39) || (cp >= 0x41 && cp <= 0x5a) || (cp >= 0x61 && cp <= 0x7a)) {
+    return true;
+  }
+  return false;
+}
+
+function replaceAtTokenBoundaries(text: string, key: string, replacement: string): string {
+  let pos = 0;
+  let idx = text.indexOf(key, pos);
+  if (idx === -1) return text;
+
+  let out = "";
+  while (idx !== -1) {
+    const prevOk = idx === 0 || !isTokenLetter(text.codePointAt(idx - 1) ?? 0);
+    const endIdx = idx + key.length;
+    const nextOk = endIdx >= text.length || !isTokenLetter(text.codePointAt(endIdx) ?? 0);
+
+    if (prevOk && nextOk) {
+      out += text.slice(pos, idx) + replacement;
+      pos = endIdx;
+    } else {
+      out += text.slice(pos, idx + 1);
+      pos = idx + 1;
+    }
+    idx = text.indexOf(key, pos);
+  }
+  out += text.slice(pos);
+  return out;
+}
+
+function escapeRegExp(str: string): string {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 /**
  * Tokenizes Amharic text into sentences using configured sentence boundaries.
- * Preserves dots inside decimal numbers and known abbreviations.
+ * Preserves dots inside decimal numbers and known abbreviations, and supports
+ * multi-character boundaries (e.g. `፡፡`) without splitting on single `፡`.
  *
  * @param text The input string to split into sentences.
  * @param pack The language pack containing tokenization configuration.
@@ -43,7 +83,7 @@ export function sentenceTokenize(text: string, pack: LanguagePack): string[] {
     return [];
   }
 
-  const boundaries = pack.tokenization?.sentence_boundaries || ["።", "?", "!", "."];
+  const boundaries = pack.tokenization?.sentence_boundaries || ["።", "፧", "፨", "፡፡", "?", "!", "."];
   if (boundaries.length === 0) {
     return [text];
   }
@@ -53,7 +93,11 @@ export function sentenceTokenize(text: string, pack: LanguagePack): string[] {
   if (protectsDot) {
     for (const abbr of getSortedExceptionKeys(pack)) {
       if (prepared.includes(abbr)) {
-        prepared = prepared.replaceAll(abbr, abbr.replaceAll(".", SENTENCE_DOT_PLACEHOLDER));
+        prepared = replaceAtTokenBoundaries(
+          prepared,
+          abbr,
+          abbr.replaceAll(".", SENTENCE_DOT_PLACEHOLDER),
+        );
       }
     }
     const initialismRegex = getInitialismRegex(pack);
@@ -66,9 +110,16 @@ export function sentenceTokenize(text: string, pack: LanguagePack): string[] {
     prepared = prepared.replace(/(\d)\.(\d)/g, `$1${SENTENCE_DOT_PLACEHOLDER}$2`);
   }
 
-  // Escape boundaries for Regex character class
-  const escaped = boundaries.map((b) => b.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("");
-  const regex = new RegExp(`[${escaped}]+`, "g");
+  const multiChar = boundaries.filter((b) => b.length > 1).sort((a, b) => b.length - a.length);
+  const singleChar = boundaries.filter((b) => b.length === 1);
+  const parts: string[] = [];
+  if (multiChar.length > 0) {
+    parts.push(...multiChar.map(escapeRegExp));
+  }
+  if (singleChar.length > 0) {
+    parts.push(`[${singleChar.map(escapeRegExp).join("")}]`);
+  }
+  const regex = new RegExp(`(?:${parts.join("|")})+`, "g");
 
   // Split on boundaries, restore protected dots, trim whitespace, filter out empty sentences
   return prepared

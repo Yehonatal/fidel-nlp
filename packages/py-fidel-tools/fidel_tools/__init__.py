@@ -137,17 +137,59 @@ def normalize(text: str, pack: dict, expand_labialized: bool | None = None) -> s
 
     return text
 
+def _is_token_letter(ch: str) -> bool:
+    cp = ord(ch)
+    if 0x1200 <= cp <= 0x135F or 0x1380 <= cp <= 0x139F or 0x2D80 <= cp <= 0x2DDF or 0xAB00 <= cp <= 0xAB2F:
+        return True
+    return ch.isascii() and ch.isalnum()
+
+
+def _replace_at_token_boundaries(text: str, key: str, make_repl) -> str:
+    if not key or key not in text:
+        return text
+    has_sep = "/" in key or "." in key
+    out = []
+    pos = 0
+    n = len(text)
+    klen = len(key)
+    while pos < n:
+        idx = text.find(key, pos)
+        if idx == -1:
+            out.append(text[pos:])
+            break
+        prev_ok = (
+            idx == 0
+            or not _is_token_letter(text[idx - 1])
+            or (
+                has_sep
+                and text[idx - 1] in ("የ", "በ", "ከ", "ለ")
+                and (idx - 1 == 0 or not _is_token_letter(text[idx - 2]))
+            )
+        )
+        end_idx = idx + klen
+        next_ok = end_idx >= n or not _is_token_letter(text[end_idx])
+        if prev_ok and next_ok:
+            out.append(text[pos:idx])
+            out.append(make_repl(key) if callable(make_repl) else make_repl)
+            pos = end_idx
+        else:
+            out.append(text[pos : idx + 1])
+            pos = idx + 1
+    return "".join(out)
+
+
 def sentence_tokenize(text: str, pack: dict) -> list:
     """
     Tokenizes Amharic text into sentences using configured sentence boundaries.
-    Preserves dots inside decimal numbers and known abbreviations.
+    Preserves dots inside decimal numbers and known abbreviations, and supports
+    multi-character boundaries (e.g. `፡፡`) without splitting on single `፡`.
     """
     if not text:
         return []
 
     boundaries = (pack.get("tokenization") or {}).get("sentence_boundaries")
     if boundaries is None:
-        boundaries = ["።", "?", "!", "."]
+        boundaries = ["።", "፧", "፨", "፡፡", "?", "!", "."]
 
     if not boundaries:
         return [text]
@@ -165,17 +207,24 @@ def sentence_tokenize(text: str, pack: dict) -> list:
             )
         for abbr in _EXCEPTION_KEYS_CACHE[pack_id]:
             if abbr in prepared:
-                prepared = prepared.replace(abbr, abbr.replace(".", _SENTENCE_DOT_PLACEHOLDER))
+                prepared = _replace_at_token_boundaries(
+                    prepared, abbr, abbr.replace(".", _SENTENCE_DOT_PLACEHOLDER)
+                )
         script_cls = _get_script_char_class(pack)
         prepared = re.sub(
-            rf"(^|\s)([{script_cls}](?:\.[{script_cls}])+\.?)(?=\s|[።?!]|$)",
+            rf"(^|\s)([{script_cls}](?:\.[{script_cls}])+\.?)(?=\s|[።፧፨?!]|$)",
             lambda m: m.group(1) + m.group(2).replace(".", _SENTENCE_DOT_PLACEHOLDER),
             prepared,
         )
         prepared = re.sub(r"(\d)\.(\d)", rf"\1{_SENTENCE_DOT_PLACEHOLDER}\2", prepared)
 
-    escaped = "".join(re.escape(b) for b in boundaries)
-    parts = re.split(rf"[{escaped}]+", prepared)
+    multi_char = sorted((b for b in boundaries if len(b) > 1), key=len, reverse=True)
+    single_char = [b for b in boundaries if len(b) == 1]
+    parts_pat = [re.escape(b) for b in multi_char]
+    if single_char:
+        parts_pat.append(f"[{''.join(re.escape(b) for b in single_char)}]")
+    split_pat = "(?:" + "|".join(parts_pat) + ")+"
+    parts = re.split(split_pat, prepared)
 
     result = []
     for s in parts:
@@ -203,16 +252,19 @@ def word_tokenize(text: str, pack: dict) -> list:
         sorted_keys = sorted((k for k in exceptions.keys() if k), key=len, reverse=True)
         boundaries = tok_cfg.get("sentence_boundaries")
         if boundaries is None:
-            boundaries = ["።", "?", "!", "."]
+            boundaries = ["።", "፧", "፨", "፡፡", "?", "!", "."]
         punctuation = tok_cfg.get("punctuation")
         if punctuation is None:
-            punctuation = ["፣", "፤", "፥", "፦", ",", "(", ")", "\"", "'", ";", ":"]
+            punctuation = ["፣", "፤", "፥", "፦", "«", "»", ",", "(", ")", "\"", "'", ";", ":"]
         split_on_spaces = tok_cfg.get("split_on_spaces", True)
 
-        delims = {"፡", *boundaries, *punctuation}
-        escaped = "".join(re.escape(d) for d in delims if d)
+        delims = {"፡", *boundaries, *punctuation, "፧", "፨", "«", "»"}
+        multi = sorted((d for d in delims if len(d) > 1), key=len, reverse=True)
+        single = [d for d in delims if len(d) == 1]
         space_cls = r"\s" if split_on_spaces else ""
-        split_regex = re.compile(rf"[{space_cls}{escaped}]+")
+        parts_pat = [re.escape(d) for d in multi]
+        parts_pat.append(f"[{space_cls}{''.join(re.escape(d) for d in single)}]")
+        split_regex = re.compile("(?:" + "|".join(parts_pat) + ")+")
         _WORD_TOKENIZER_CACHE[pack_id] = (sorted_keys, split_regex, "." in delims)
 
     sorted_keys, split_regex, protects_dot = _WORD_TOKENIZER_CACHE[pack_id]
@@ -226,12 +278,12 @@ def word_tokenize(text: str, pack: dict) -> list:
 
     for abbr in sorted_keys:
         if abbr in prepared:
-            prepared = prepared.replace(abbr, stash(abbr))
+            prepared = _replace_at_token_boundaries(prepared, abbr, stash)
 
     if protects_dot:
         script_cls = _get_script_char_class(pack)
         prepared = re.sub(
-            rf"(^|\s)([{script_cls}](?:\.[{script_cls}])+\.?)(?=\s|[።?!]|$)",
+            rf"(^|\s)([{script_cls}](?:\.[{script_cls}])+\.?)(?=\s|[።፧፨?!]|$)",
             lambda m: m.group(1) + stash(m.group(2)),
             prepared,
         )
@@ -710,9 +762,9 @@ def lex_analyze(corpus: str, pack: dict) -> str:
     if exceptions:
         for key in sorted(exceptions.keys(), key=len, reverse=True):
             if key in corpus:
-                corpus = corpus.replace(key, " ".join(exceptions[key]))
+                corpus = _replace_at_token_boundaries(corpus, key, " ".join(exceptions[key]))
 
-    corpus = re.sub(r"[.\?\"',/#!$%\^&\*;:፡፣፤።፦፨{}=\-_`~()]", " ", corpus)
+    corpus = re.sub(r"[.\?\"',/#!$%\^&\*;:«»፡፣፤።፥፦፧፨{}=\-_`~()]", " ", corpus)
     corpus = re.sub(r"[.፩፪፫፬፭፮፯፰፱፲፳፴፵፶፷፸፹፺፻፼0-9]", " ", corpus)
     corpus = re.sub(r"\s{2,}", " ", corpus)
 

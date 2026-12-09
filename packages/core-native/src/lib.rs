@@ -524,8 +524,62 @@ fn protect_decimal_dots(text: &str) -> String {
     out
 }
 
+fn is_token_letter(c: char) -> bool {
+    let cp = c as u32;
+    (0x1200..=0x135F).contains(&cp)
+        || (0x1380..=0x139F).contains(&cp)
+        || (0x2D80..=0x2DDF).contains(&cp)
+        || (0xAB00..=0xAB2F).contains(&cp)
+        || c.is_ascii_alphanumeric()
+}
+
+fn replace_at_token_boundaries(text: &str, key: &str, replacement: &str) -> String {
+    if key.is_empty() || !text.contains(key) {
+        return text.to_string();
+    }
+    let has_sep = key.contains('/') || key.contains('.');
+    let mut out = String::with_capacity(text.len());
+    let mut pos = 0;
+    while pos < text.len() {
+        if let Some(rel) = text[pos..].find(key) {
+            let start = pos + rel;
+            let end = start + key.len();
+            let prev_char = text[..start].chars().next_back();
+            let prev_ok = start == 0
+                || !prev_char.map(is_token_letter).unwrap_or(false)
+                || (has_sep
+                    && matches!(prev_char, Some('የ' | 'በ' | 'ከ' | 'ለ'))
+                    && text[..start - prev_char.unwrap().len_utf8()]
+                        .chars()
+                        .next_back()
+                        .map(|c| !is_token_letter(c))
+                        .unwrap_or(true));
+            let next_ok = end == text.len()
+                || !text[end..]
+                    .chars()
+                    .next()
+                    .map(is_token_letter)
+                    .unwrap_or(false);
+            if prev_ok && next_ok {
+                out.push_str(&text[pos..start]);
+                out.push_str(replacement);
+                pos = end;
+            } else {
+                let ch_len = text[start..].chars().next().map(|c| c.len_utf8()).unwrap_or(1);
+                out.push_str(&text[pos..start + ch_len]);
+                pos = start + ch_len;
+            }
+        } else {
+            out.push_str(&text[pos..]);
+            break;
+        }
+    }
+    out
+}
+
 pub struct SentenceTokenizer {
     boundary_chars: HashSet<char>,
+    multi_boundaries: Vec<String>,
     sorted_dot_exceptions: Vec<(String, String)>,
     unicode_ranges: Vec<(u32, u32)>,
     protects_dot: bool,
@@ -544,11 +598,15 @@ impl SentenceTokenizer {
         };
 
         let mut boundary_chars = HashSet::new();
+        let mut multi_boundaries = Vec::new();
         for b in &boundaries {
-            for c in b.chars() {
+            if b.chars().count() > 1 {
+                multi_boundaries.push(b.clone());
+            } else if let Some(c) = b.chars().next() {
                 boundary_chars.insert(c);
             }
         }
+        multi_boundaries.sort_by(|a, b| b.chars().count().cmp(&a.chars().count()));
         let protects_dot = boundary_chars.contains(&'.');
 
         let mut dot_keys: Vec<String> = exception_keys
@@ -567,6 +625,7 @@ impl SentenceTokenizer {
 
         SentenceTokenizer {
             boundary_chars,
+            multi_boundaries,
             sorted_dot_exceptions,
             unicode_ranges: parse_unicode_ranges(unicode_ranges),
             protects_dot,
@@ -577,7 +636,7 @@ impl SentenceTokenizer {
         if text.is_empty() {
             return Vec::new();
         }
-        if self.boundary_chars.is_empty() {
+        if self.boundary_chars.is_empty() && self.multi_boundaries.is_empty() {
             return vec![text.to_string()];
         }
 
@@ -585,16 +644,23 @@ impl SentenceTokenizer {
         if self.protects_dot {
             for (abbr, masked) in &self.sorted_dot_exceptions {
                 if prepared.contains(abbr.as_str()) {
-                    prepared = prepared.replace(abbr.as_str(), masked.as_str());
+                    prepared = replace_at_token_boundaries(&prepared, abbr.as_str(), masked.as_str());
                 }
             }
             prepared = protect_script_initialisms(&prepared, &self.unicode_ranges);
             prepared = protect_decimal_dots(&prepared);
         }
 
+        const MULTI_SENTENCE_SPLIT_MARKER: &str = "\u{E001}";
+        for mb in &self.multi_boundaries {
+            if prepared.contains(mb.as_str()) {
+                prepared = prepared.replace(mb.as_str(), MULTI_SENTENCE_SPLIT_MARKER);
+            }
+        }
+
         let placeholder_str = SENTENCE_DOT_PLACEHOLDER.to_string();
         prepared
-            .split(|c| self.boundary_chars.contains(&c))
+            .split(|c| c == '\u{E001}' || self.boundary_chars.contains(&c))
             .filter_map(|part| {
                 let restored = if self.protects_dot {
                     part.replace(&placeholder_str, ".")
@@ -663,8 +729,12 @@ fn is_lex_stripped_char(c: char) -> bool {
             | '፣'
             | '፤'
             | '።'
+            | '፥'
             | '፦'
+            | '፧'
             | '፨'
+            | '«'
+            | '»'
             | '{'
             | '}'
             | '='
@@ -723,7 +793,7 @@ impl LexicalAnalyzer {
         let mut text = corpus.to_string();
         for (key, expansion) in &self.sorted_exceptions {
             if text.contains(key.as_str()) {
-                text = text.replace(key.as_str(), expansion.as_str());
+                text = replace_at_token_boundaries(&text, key.as_str(), expansion.as_str());
             }
         }
 
@@ -1425,6 +1495,25 @@ mod tests {
             "ለምክር ቤቱ ሰላም"
         );
         assert_eq!(lex.analyze("ት/ቤት-አዲስ።"), "ትምህርት ቤት አዲስ ");
+        assert_eq!(lex.analyze("«ሰላም» ምን ሆነ፧ አንድ፨").trim(), "ሰላም ምን ሆነ አንድ");
+    }
+
+    #[test]
+    fn phase4_boundary_matching_and_double_hulet_neteb() {
+        let mut exceptions = HashMap::new();
+        exceptions.insert("ት/ቤት".into(), vec!["ትምህርት".into(), "ቤት".into()]);
+        exceptions.insert("ዓም".into(), vec!["ዓመተ".into(), "ምህረት".into()]);
+        let lex = LexicalAnalyzer::new(exceptions);
+        assert_eq!(lex.analyze("ዓምና ዝናብ ዘነበ።").trim(), "ዓምና ዝናብ ዘነበ");
+        assert_eq!(lex.analyze("ት/ቤት።").trim(), "ትምህርት ቤት");
+
+        let tok = SentenceTokenizer::new(
+            vec!["።".into(), "፧".into(), "፨".into(), "፡፡".into(), "?".into()],
+            vec![],
+            None,
+        );
+        assert_eq!(tok.tokenize("ሰላም፡፡ እንዴት ነህ፧"), vec!["ሰላም", "እንዴት ነህ"]);
+        assert_eq!(tok.tokenize("ልጁ፡በልቷል።"), vec!["ልጁ፡በልቷል"]);
     }
 
     #[test]

@@ -29,4 +29,14 @@ describe("Amharic Sentence Tokenizer", () => {
     expect(sentenceTokenize("", amPack)).toEqual([]);
     expect(pipeline.sentenceTokenize("")).toEqual([]);
   });
+
+  test("Phase 4: splits on ፧, ፨, and ፡፡ while preserving single ፡", () => {
+    expect(sentenceTokenize("ምን ሆነ፧ ሄደ።", amPack)).toEqual(["ምን ሆነ", "ሄደ"]);
+    expect(sentenceTokenize("አንድ፨ ሁለት።", amPack)).toEqual(["አንድ", "ሁለት"]);
+    expect(sentenceTokenize("ሰላም፡፡ እንዴት ነህ?", amPack)).toEqual(["ሰላም", "እንዴት ነህ"]);
+    expect(sentenceTokenize("ልጁ፡በልቷል፡ቤተሰብም፡አለ።", amPack)).toEqual([
+      "ልጁ፡በልቷል፡ቤተሰብም፡አለ",
+    ]);
+    expect(pipeline.sentenceTokenize("ሰላም፡፡ እንዴት ነህ፧")).toEqual(["ሰላም", "እንዴት ነህ"]);
+  });
 });

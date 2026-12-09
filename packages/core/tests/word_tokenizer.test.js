@@ -34,4 +34,23 @@ describe("Amharic Word Tokenizer", () => {
     expect(wordTokenize("", amPack)).toEqual([]);
     expect(pipeline.wordTokenize("")).toEqual([]);
   });
+
+  test("Phase 4: handles « », ፧, ፨, ፡፡ and never drops non-delimiter text", () => {
+    expect(wordTokenize("«ሰላም»፣ እንዴት ነህ፧ አንድ፨ ሁለት፡፡", amPack)).toEqual([
+      "ሰላም",
+      "እንዴት",
+      "ነህ",
+      "አንድ",
+      "ሁለት",
+    ]);
+
+    const sample = "በ2016 ዓ.ም. «ት/ቤት» እና ወ/ሮ አበበች 3.14 ነጥብ አመጡ፧";
+    const tokens = wordTokenize(sample, amPack);
+    const joined = tokens.join("");
+    for (const ch of sample) {
+      if (/[\u1200-\u135F0-9A-Za-z]/.test(ch)) {
+        expect(joined).toContain(ch);
+      }
+    }
+  });
 });

@@ -171,3 +171,16 @@ test("validates sentiment lexicon fields and neutral_threshold bounds", () => {
   assert.ok(bad.errors.some((e) => e.includes("neutral_threshold")));
   assert.ok(bad.errors.some((e) => e.includes("positive_words")));
 });
+
+test("Phase 4: rejects suspicious tokenization.exceptions entries", () => {
+  const pack = makeMinimalValidPack();
+  pack.tokenization.exceptions = {
+    "ት/ቤት": ["ትምህርት", "ቤት"],
+    "ዓም": ["ዓመተ", "ምህረት"],
+    "ግርማ/ልምጭ": ["ኃይለ", "ልምጭ"],
+  };
+  const res = validatePack(pack);
+  assert.equal(res.isValid, false);
+  assert.ok(res.errors.some((e) => e.includes("ዓም")));
+  assert.ok(res.errors.some((e) => e.includes("ግርማ/ልምጭ")));
+});

@@ -184,6 +184,26 @@ export function validatePack(pack: any, options: ValidationOptions = {}): Valida
               });
               if (val.length === 0) {
                 warnings.push(`tokenization.exceptions['${key}'] maps to an empty array.`);
+              } else {
+                const charMap =
+                  pack.normalization?.char_map && typeof pack.normalization.char_map === "object"
+                    ? (pack.normalization.char_map as Record<string, string>)
+                    : {};
+                const normChar = (c: string) => charMap[c] ?? c;
+                if (!/[./-]/.test(key)) {
+                  errors.push(
+                    `tokenization.exceptions['${key}'] must contain an abbreviation separator ('.', '/', or '-').`,
+                  );
+                } else {
+                  const keyChars = Array.from(key).slice(0, 3).map(normChar);
+                  const firstWord = typeof val[0] === "string" ? Array.from(val[0])[0] : "";
+                  const expFirst = firstWord ? normChar(firstWord) : "";
+                  if (expFirst && !keyChars.includes(expFirst)) {
+                    errors.push(
+                      `tokenization.exceptions['${key}'] expansion '${val.join(" ")}' does not resemble the abbreviation key.`,
+                    );
+                  }
+                }
               }
             }
           }

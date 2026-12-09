@@ -140,6 +140,13 @@ def test_lex_analyze(am_pack, pipeline):
     assert res.strip() == "ሰላም እንዴት ነህ"
     assert res == lex_analyze(input_text, am_pack)
 
+    # Phase 4: token-boundary exceptions and new punctuation
+    assert lex_analyze("ዓምና ዝናብ ዘነበ።", am_pack).strip() == "ዓምና ዝናብ ዘነበ"
+    assert pipeline.lex_analyze("«ሰላም» ምን ሆነ፧ አንድ፨").strip() == "ሰላም ምን ሆነ አንድ"
+    assert word_tokenize("«ሰላም»፣ እንዴት ነህ፧", am_pack) == ["ሰላም", "እንዴት", "ነህ"]
+    assert sentence_tokenize("ሰላም፡፡ እንዴት ነህ፧", am_pack) == ["ሰላም", "እንዴት ነህ"]
+    assert pipeline.sentence_tokenize("ሰላም፡፡ አንድ፨ ሁለት።") == ["ሰላም", "አንድ", "ሁለት"]
+
 def test_process_and_indexing(am_pack, pipeline):
     res = pipeline.process("ሐኪም ኀይሉ እና ፳፫ ልጆቻቸውን", convert_numbers=True)
     assert res["normalized"] == "ሀኪም ሀይሉ እና 23 ልጆቻቸውን"
