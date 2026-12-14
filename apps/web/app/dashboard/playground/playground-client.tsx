@@ -74,7 +74,7 @@ type ConsoleTab = "terminal" | "json" | "snippet";
 export default function PlaygroundClient() {
   const [activeFile, setActiveFile] = useState<string>("pipeline");
   const [inputText, setInputText] = useState(
-    "የገንዘብ ሚኒስቴር ምክር ቤተ ከሃያ ዓመታት በፊት ያወጣውን የ ተጨማሪ እሴት ታክስ ቫት አዋጅን የሚተካ ረቂቅ ተዘጋጀ። ት/ቤት እና መስሪያ ቤት",
+    "የገንዘብ ሚኒስቴር ምክር ቤት ከሃያ ዓመታት በፊት ያወጣውን የተጨማሪ እሴት ታክስ ቫት አዋጅን የሚተካ ረቂቅ ተዘጋጀ። ት/ቤት እና መስሪያ ቤት",
   );
   const [transLang, setTransLang] = useState<"am" | "en">("am");
   const [consoleTab, setConsoleTab] = useState<ConsoleTab>("terminal");

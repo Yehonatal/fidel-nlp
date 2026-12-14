@@ -561,7 +561,7 @@ def _can_strip_affix(
     length = len(am)
     if not is_light:
         return length >= 2
-    if raw_len == 1 or raw_affix == "እን":
+    if raw_len == 1 or raw_affix in ("እን", "አት"):
         if length >= min_single_len:
             return True
         if length >= 2:
@@ -652,6 +652,13 @@ def stem(
 
     # 2. Prefix stripping (up to 2 passes)
     skip_prefix = is_light and felig_transliterate(cv_string, "en", pack) in lexicon_set
+    if is_light and not skip_prefix:
+        am_curr = felig_transliterate(cv_string, "en", pack)
+        for prep in ("የ", "በ", "ከ", "ለ"):
+            if am_curr.startswith(prep):
+                stripped_lex = am_curr[len(prep) :]
+                if stripped_lex in lexicon_set:
+                    return stripped_lex
     if not skip_prefix:
         for p_pass in range(2):
             stripped = False

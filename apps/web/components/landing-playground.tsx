@@ -22,7 +22,7 @@ type TransLang = "am" | "en";
 
 export default function LandingPlayground() {
   const [inputText, setInputText] = useState(
-    "የገንዘብ ሚኒስቴር ምክር ቤት ከሃያ ዓመታት በፊት ያወጣውን የ ተጨማሪ እሴት ታክስ ቫት አዋጅን የሚተካ ረቂቅ ተዘጋጀ። ት/ቤት እና መስሪያ ቤት",
+    "የገንዘብ ሚኒስቴር ምክር ቤት ከሃያ ዓመታት በፊት ያወጣውን የተጨማሪ እሴት ታክስ ቫት አዋጅን የሚተካ ረቂቅ ተዘጋጀ። ት/ቤት እና መስሪያ ቤት",
   );
   const [activeTab, setActiveTab] = useState<TabId>("pipeline");
   const [transLang, setTransLang] = useState<TransLang>("am");

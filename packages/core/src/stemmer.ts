@@ -169,7 +169,7 @@ function canStripAffix(
   if (mode === "aggressive") {
     return len >= 2;
   }
-  if (affix.rawLen === 1 || affix.raw === "እን") {
+  if (affix.rawLen === 1 || affix.raw === "እን" || affix.raw === "አት") {
     if (len >= minSingleLen) return true;
     if (len >= 2) {
       if (lexiconSet.has(am)) return true;
@@ -259,6 +259,17 @@ export function stem(word: string, pack: LanguagePack, options?: StemOptions): s
   // 2. Prefix stripping (up to 2 passes, skipped in light mode if already a known lexicon root)
   const skipPrefix =
     mode === "light" && lexiconSet.has(felig_transliterate(cvString, "en", pack));
+  if (mode === "light" && !skipPrefix) {
+    const amCurr = felig_transliterate(cvString, "en", pack);
+    for (const prep of OUTER_PREPOSITIONS) {
+      if (amCurr.startsWith(prep)) {
+        const stripped = amCurr.slice(prep.length);
+        if (lexiconSet.has(stripped)) {
+          return stripped;
+        }
+      }
+    }
+  }
   if (!skipPrefix) {
     for (let pass = 0; pass < 2; pass++) {
       let stripped = false;

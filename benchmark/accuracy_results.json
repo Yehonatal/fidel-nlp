@@ -28,8 +28,8 @@
     }
   },
   "stemming": {
-    "acc": 66.66666666666666,
-    "wasmAcc": 66.66666666666666,
+    "acc": 67.16417910447761,
+    "wasmAcc": 67.16417910447761,
     "identityBaselineAcc": 23.383084577114428,
     "total": 201,
     "categories": {
@@ -40,8 +40,8 @@
       },
       "irregular": {
         "total": 3,
-        "matches": 1,
-        "wasmMatches": 1
+        "matches": 2,
+        "wasmMatches": 2
       },
       "ambiguous": {
         "total": 42,
@@ -52,8 +52,8 @@
     "posBreakdown": {
       "noun": {
         "total": 146,
-        "matches": 109,
-        "wasmMatches": 109
+        "matches": 110,
+        "wasmMatches": 110
       },
       "verb": {
         "total": 45,
@@ -149,6 +149,6 @@
       "transliteration": 9,
       "word_tokenization": 4
     },
-    "generatedAt": "2026-12-09T07:38:42.827Z"
+    "generatedAt": "2026-12-14T16:22:31.822Z"
   }
 }

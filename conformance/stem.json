@@ -112,5 +112,53 @@
     "input": "ፈላለገ",
     "expected": "ፈለገ",
     "note": "Frequentative reduplication"
+  },
+  {
+    "fn": "stem",
+    "input": "ዓመታት",
+    "expected": "አመት",
+    "note": "Plural -at suffix with አመት lexicon root"
+  },
+  {
+    "fn": "stem",
+    "input": "በፊት",
+    "expected": "በፊት",
+    "note": "Lexicon root protected from over-stemming"
+  },
+  {
+    "fn": "stem",
+    "input": "መስሪያ",
+    "expected": "መስሪያ",
+    "note": "Lexicon root protected from prefix መስ- over-stripping"
+  },
+  {
+    "fn": "stem",
+    "input": "ተጨማሪ",
+    "expected": "ተጨማሪ",
+    "note": "Lexicon root protected from prefix ተ- over-stripping"
+  },
+  {
+    "fn": "stem",
+    "input": "የተጨማሪ",
+    "expected": "ተጨማሪ",
+    "note": "Outer preposition የ stripped cleanly before lexicon root ተጨማሪ"
+  },
+  {
+    "fn": "stem",
+    "input": "ከሃያ",
+    "expected": "ሀያ",
+    "note": "Outer preposition ከ stripped cleanly before numeral ሀያ"
+  },
+  {
+    "fn": "stem",
+    "input": "እናቶች",
+    "expected": "እናት",
+    "note": "Guarded -አት suffix must not over-stem እናት"
+  },
+  {
+    "fn": "stem",
+    "input": "መንግስታት",
+    "expected": "መንግስት",
+    "note": "Productive -at plural stripped when remaining stem >= 3 chars"
   }
 ]

@@ -1094,7 +1094,7 @@ impl Stemmer {
         if !is_light {
             return len >= 2;
         }
-        if affix.raw_len == 1 || affix.raw == "እን" {
+        if affix.raw_len == 1 || matches!(affix.raw.as_str(), "እን" | "አት") {
             if len >= min_single_len {
                 return true;
             }
@@ -1193,6 +1193,16 @@ impl Stemmer {
         // 2. Prefix stripping (up to 2 passes)
         let skip_prefix =
             is_light && self.lexicon_set.contains(&self.transliterator.from_latin(&cv));
+        if is_light && !skip_prefix {
+            let am_curr = self.transliterator.from_latin(&cv);
+            for prep in ["የ", "በ", "ከ", "ለ"] {
+                if let Some(stripped) = am_curr.strip_prefix(prep) {
+                    if self.lexicon_set.contains(stripped) {
+                        return stripped.to_string();
+                    }
+                }
+            }
+        }
         if !skip_prefix {
             for pass in 0..2 {
                 let mut stripped = false;

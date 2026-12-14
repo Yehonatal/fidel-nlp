@@ -5,11 +5,11 @@ This page documents the held-out accuracy, search recall, and throughput/latency
 *Regenerated dynamically by [benchmark/run-all.js](./benchmark/run-all.js).*
 
 ## System Environment & Methodology
-- **OS**: Linux 7.0.0-44-generic (x64)
-- **Processor**: AMD Ryzen 7 4700U with Radeon Graphics (8 cores)
-- **Node.js**: v26.13.0
-- **Python**: 3.14.4 (PyO3 native Rust extension: enabled)
-- **Rust**: rustc 1.100.1 (20ddd0171 2026-11-25)
+- **OS**: Linux 7.3.6-300.fc45.x86_64 (x64)
+- **Processor**: 11th Gen Intel(R) Core(TM) i5-1155G7 @ 2.50GHz (8 cores)
+- **Node.js**: v22.23.1
+- **Python**: 3.15.2 (PyO3 native Rust extension: enabled)
+- **Rust**: rustc 1.96.1 (31fca3adb 2026-06-26)
 - **Evaluation split**: Held-out `benchmark/data/test/` (340 real inflected words in `gold_stems.json`, 0 owner-verified so far; 40% dev / 60% test)
 - **Speed warm-up**: 500 iterations per payload size
 - **Speed run counts**: Short = 10000, Medium = 5000, Large = 1000
@@ -20,7 +20,7 @@ This page documents the held-out accuracy, search recall, and throughput/latency
 | --- | --- | :---: | :---: | :---: |
 | **Normalizer** | Exact Match | **96.67%** | 40.00% | 30 sentences |
 | **Sentence Tokenizer** | Boundary F1 | **90.91%** | — | 12 passages |
-| **Light Stemmer** | Root Match | **66.67%** | 23.38% | 201 real inflected words |
+| **Light Stemmer** | Root Match | **67.16%** | 23.38% | 201 real inflected words |
 | **Stopword Remover** | Token Precision | **100.00%** | — | 25 checks |
 | **Transliterator (Felig)** | Injective Round-Trip | **88.89%** | — | 9 words |
 | **Word Tokenizer** | Token F1 | **100.00%** | — | 4 sentences |
@@ -44,7 +44,7 @@ Evaluated on 10 Amharic documents and 10 queries containing Ethiopic homophone v
 
 ### 2. Stemming Slices
 - **Regular Affixes (Nouns & Verbs)**: 61.54% (96/156)
-- **Irregular / Protected Words**: 33.33% (1/3)
+- **Irregular / Protected Words**: 66.67% (2/3)
 - **Ambiguous / Uninflected Roots**: 88.10% (37/42)
 
 ### 3. Sentence Tokenization Slices
@@ -56,19 +56,19 @@ Evaluated on 10 Amharic documents and 10 queries containing Ethiopic homophone v
 
 ### Short Sentences (~15 characters)
 *Payload: "ሐኪም ኀይሉ ሄደ።"*
-- **JS Throughput**: 438495 ops/sec | p50: 1.25 μs | p95: 1.82 μs | p99: 5.75 μs
-- **WASM Throughput**: 474948 ops/sec | p50: 1.39 μs | p95: 2.22 μs | p99: 3.26 μs
-- **Python (Rust PyO3) Throughput**: 1778591 ops/sec | Avg Latency: 0.56 μs
+- **JS Throughput**: 540531 ops/sec | p50: 1.41 μs | p95: 2.28 μs | p99: 3.18 μs
+- **WASM Throughput**: 412702 ops/sec | p50: 1.89 μs | p95: 3.31 μs | p99: 5.32 μs
+- **Python (Rust PyO3) Throughput**: 713428 ops/sec | Avg Latency: 1.40 μs
 
 ### Medium Paragraphs (~200 characters)
-- **JS Throughput**: 59153 ops/sec | p50: 16.30 μs | p95: 17.31 μs | p99: 21.52 μs
-- **WASM Throughput**: 125135 ops/sec | p50: 7.81 μs | p95: 8.13 μs | p99: 10.33 μs
-- **Python (Rust PyO3) Throughput**: 169932 ops/sec | Avg Latency: 5.88 μs
+- **JS Throughput**: 62777 ops/sec | p50: 15.42 μs | p95: 16.66 μs | p99: 22.92 μs
+- **WASM Throughput**: 90321 ops/sec | p50: 10.76 μs | p95: 11.22 μs | p99: 16.15 μs
+- **Python (Rust PyO3) Throughput**: 139320 ops/sec | Avg Latency: 7.18 μs
 
 ### Large Documents (~2000 characters)
-- **JS Throughput**: 5853 ops/sec | p50: 166.94 μs | p95: 180.96 μs | p99: 316.72 μs
-- **WASM Throughput**: 13444 ops/sec | p50: 73.66 μs | p95: 77.27 μs | p99: 79.76 μs
-- **Python (Rust PyO3) Throughput**: 16447 ops/sec | Avg Latency: 60.80 μs
+- **JS Throughput**: 6358 ops/sec | p50: 152.48 μs | p95: 169.77 μs | p99: 259.35 μs
+- **WASM Throughput**: 9377 ops/sec | p50: 105.17 μs | p95: 111.63 μs | p99: 129.84 μs
+- **Python (Rust PyO3) Throughput**: 16060 ops/sec | Avg Latency: 62.27 μs
 
 ## Benchmark Scripts
 - Accuracy evaluation: [benchmark/accuracy.js](./benchmark/accuracy.js)

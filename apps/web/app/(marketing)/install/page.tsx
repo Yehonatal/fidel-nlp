@@ -50,15 +50,16 @@ console.log(nlp.isNativeEnabled, nlp.normalize("ኣዲስ ኣበባ"), nlp.conve
   },
 };
 
-const recipes = [
+const recipes: { id?: string; title: string; desc: string; code: string }[] = [
   {
-    title: "1. Search Indexing Across Homophone Variants",
-    desc: "Normalize homophones (ሐ/ኀ/ሃ → ሀ, ፀ → ጸ, ሠ → ሰ) and stem inflected forms so queries like ሃኪም match documents containing ሐኪም.",
+    id: "amharic-news-search",
+    title: "1. Real-World Use Case: Indexing Amharic News for Search",
+    desc: "Normalize homophones (ሐ/ኀ/ሃ → ሀ, ፀ → ጸ, ሠ → ሰ), expand abbreviations (ት/ቤት → ትምህርት ቤት), and stem inflected forms so user queries like ሃኪም መፅሀፍ አመት match news headlines containing ሐኪም, መጽሐፎችን, and ዓመታት.",
     code: `const idx = nlp.indexDocuments([
-  { id: "d1", content: "ሐኪም ኀይሉ መጽሐፍ ገዛ" },
+  { id: "news-1", content: "ሐኪም ኀይሉ ከሃያ ዓመታት በፊት መጽሐፎችን ለት/ቤት አበረከቱ።" },
 ]);
-const q = nlp.indexQuery("ሃኪም መፅሀፍ");
-// Both produce canonical stem keys: "ሀኪም", "መጽሀፍ"`,
+const q = nlp.indexQuery("ሃኪም መፅሀፍ አመት ትምህርት ቤት");
+// Both index and query share canonical keys: "ሀኪም", "መጽሀፍ", "አመት", "ትምህርት", "ቤት"`,
   },
   {
     title: "2. Whole-Token Stopword Removal & Stemming",
@@ -125,16 +126,22 @@ export default function InstallPage() {
               01 / Quickstart
             </a>
             <a
+              href="#amharic-news-search"
+              className="block text-[#666661] dark:text-[#8e8e93] hover:text-[#111110] dark:hover:text-[#f4f4f5] transition-colors"
+            >
+              02 / Amharic News Search
+            </a>
+            <a
               href="#recipes"
               className="block text-[#666661] dark:text-[#8e8e93] hover:text-[#111110] dark:hover:text-[#f4f4f5] transition-colors"
             >
-              02 / Common Recipes
+              03 / Common Recipes
             </a>
             <a
               href="#troubleshooting"
               className="block text-[#666661] dark:text-[#8e8e93] hover:text-[#111110] dark:hover:text-[#f4f4f5] transition-colors"
             >
-              03 / Troubleshooting
+              04 / Troubleshooting
             </a>
             <div className="pt-2">
               <Link
@@ -222,7 +229,7 @@ export default function InstallPage() {
             </h2>
             <div className="border-y border-black/[0.09] dark:border-white/[0.09] divide-y divide-black/[0.09] dark:divide-white/[0.09]">
               {recipes.map((recipe) => (
-                <article key={recipe.title} className="py-7 space-y-3">
+                <article key={recipe.title} id={recipe.id} className="py-7 space-y-3 scroll-mt-24">
                   <h3 className="text-sm font-medium text-[#111110] dark:text-[#f4f4f5]">
                     {recipe.title}
                   </h3>

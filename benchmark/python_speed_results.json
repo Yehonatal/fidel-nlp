@@ -1,19 +1,19 @@
 {
   "short": {
-    "throughput": 1778590.7116860012,
-    "avg": 0.5622429001959972
+    "throughput": 713427.9704264828,
+    "avg": 1.4016831992194057
   },
   "medium": {
-    "throughput": 169932.22018551404,
-    "avg": 5.8846991989412345
+    "throughput": 139319.59931890655,
+    "avg": 7.177740999031812
   },
   "large": {
-    "throughput": 16446.591807150857,
-    "avg": 60.802870997576974
+    "throughput": 16060.080624555678,
+    "avg": 62.2661880333908
   },
   "metadata": {
-    "os": "Linux 7.0.0-44-generic (x86_64)",
-    "pythonVersion": "3.14.4",
+    "os": "Linux 7.3.6-300.fc45.x86_64 (x86_64)",
+    "pythonVersion": "3.15.2",
     "nativeEnabled": true,
     "warmupIterations": 500,
     "runCounts": {

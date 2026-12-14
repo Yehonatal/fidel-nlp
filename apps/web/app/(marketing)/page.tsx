@@ -6,6 +6,8 @@ import LandingPlayground from "@/components/landing-playground";
 import { useSession } from "@/lib/auth-client";
 import speedData from "../../../../benchmark/speed_results.json";
 import pySpeedData from "../../../../benchmark/python_speed_results.json";
+import accuracyData from "../../../../benchmark/accuracy_results.json";
+import searchRecallData from "../../../../benchmark/search_recall_results.json";
 import { ArrowRight, Copy, Check } from "lucide-react";
 
 type CodeTab = "cli" | "python" | "prompt" | "mcp" | "skills";
@@ -61,8 +63,8 @@ export default function HomePage() {
       desc: "Handles Amharic compound abbreviations, delimiters, sentence punctuation, and Ge'ez numerals.",
     },
     {
-      title: "Developer Cloud API",
-      desc: "Manage API keys, inspect usage streams, and run endpoints from one console.",
+      title: "Optional Hosted Cloud API",
+      desc: "Run locally by default, or use the hosted REST API for zero-install HTTP access from non-JS/Python services, centralized API keys, and usage analytics.",
     },
     {
       title: "Cross-Runtime Bindings",
@@ -86,6 +88,29 @@ export default function HomePage() {
     {
       title: "Shared Script Adapters",
       desc: "Syllabary and Unicode rules live in a shared ScriptAdapter so related languages reuse one core engine.",
+    },
+  ];
+
+  const comparisonPoints = [
+    {
+      topic: "Homophone & Glyph Folding",
+      adhoc: "Fragile find-and-replace misses 4th-order glyphs (ሃ/ሓ/ኃ), labialized forms, and gemination.",
+      fidel: "Schema-driven char_map collapses ሀ/ሐ/ኀ, ሠ/ሰ, ፀ/ጸ, and ዐ/አ deterministically before indexing.",
+    },
+    {
+      topic: "Stopwords & Stemming",
+      adhoc: "Substring stripping leaves orphaned የ/ለ/በ/ከ prefixes or chops roots like በፊት and መስሪያ.",
+      fidel: "Whole-token stopwords plus protected-root, lexicon-guarded affix rules across light and aggressive modes.",
+    },
+    {
+      topic: "Punctuation & Abbreviations",
+      adhoc: "Naive whitespace/period splits break compound forms like ት/ቤት, ዓ.ም., and ፡ vs ፡፡ delimiters.",
+      fidel: "Lexical analyzer and boundary tokenizer expand known abbreviations and preserve Ethiopic delimiters.",
+    },
+    {
+      topic: "Cross-Runtime Parity",
+      adhoc: "Divergent JS/Python scripts silently produce mismatched search keys between browser, API, and ETL.",
+      fidel: "One Rust core with TypeScript, WASM, and Python bindings verified by a shared conformance suite.",
     },
   ];
 
@@ -120,7 +145,7 @@ export default function HomePage() {
             <Link href="/docs/limitations" className="underline underline-offset-4 hover:text-[#111110] dark:hover:text-[#f4f4f5]">
               known limitations
             </Link>
-            )—powered by a Rust core in TypeScript, WebAssembly, and Python (PyO3), verified by a{" "}
+            )—powered by a Rust core with TypeScript, WASM, and Python (PyO3) bindings, verified by a{" "}
             <Link href="/benchmarks" className="underline underline-offset-4 hover:text-[#111110] dark:hover:text-[#f4f4f5]">
               cross-runtime conformance suite
             </Link>
@@ -275,15 +300,61 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Performance */}
+      {/* Why Not Regex / Ad-hoc Scripts */}
       <section className="pb-24 sm:pb-28 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
           <div className="space-y-1">
             <h2 className="text-[11px] font-mono uppercase tracking-[0.08em] text-[#9a9a94] dark:text-[#52525b]">
-              Performance
+              Why Not Regex or Ad-Hoc Scripts
             </h2>
             <p className="text-[13px] text-[#666661] dark:text-[#8e8e93]">
-              Throughput on standard ~200-character Amharic paragraphs across runtimes.
+              Where quick regex replacements break on Ge&apos;ez script and how Fidel NLP handles them.
+            </p>
+          </div>
+          <Link
+            href="/install#amharic-news-search"
+            className="text-[13px] font-medium text-[#666661] dark:text-[#8e8e93] hover:text-[#111110] dark:hover:text-[#f4f4f5] transition-colors inline-flex items-center gap-1.5 shrink-0"
+          >
+            <span>See Amharic news search example</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
+
+        <div className="border-y border-black/[0.09] dark:border-white/[0.09] divide-y divide-black/[0.09] dark:divide-white/[0.09]">
+          {comparisonPoints.map((row) => (
+            <div
+              key={row.topic}
+              className="py-5 grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-8 items-baseline"
+            >
+              <h3 className="md:col-span-3 text-[14px] font-medium text-[#111110] dark:text-[#f4f4f5]">
+                {row.topic}
+              </h3>
+              <p className="md:col-span-4 text-[13px] leading-[1.6] text-[#9a9a94] dark:text-[#71717a]">
+                <span className="font-mono text-[10px] uppercase tracking-[0.06em] block mb-0.5">
+                  Ad-hoc script
+                </span>
+                {row.adhoc}
+              </p>
+              <p className="md:col-span-5 text-[13px] leading-[1.6] text-[#666661] dark:text-[#a1a1aa]">
+                <span className="font-mono text-[10px] uppercase tracking-[0.06em] text-[#111110] dark:text-[#f4f4f5] block mb-0.5">
+                  Fidel NLP
+                </span>
+                {row.fidel}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Performance & Accuracy */}
+      <section className="pb-24 sm:pb-28 space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
+          <div className="space-y-1">
+            <h2 className="text-[11px] font-mono uppercase tracking-[0.08em] text-[#9a9a94] dark:text-[#52525b]">
+              Performance &amp; Accuracy
+            </h2>
+            <p className="text-[13px] text-[#666661] dark:text-[#8e8e93]">
+              Held-out evaluation quality alongside throughput on ~200-character Amharic paragraphs.
             </p>
           </div>
           <Link
@@ -291,6 +362,75 @@ export default function HomePage() {
             className="text-[13px] font-medium text-[#666661] dark:text-[#8e8e93] hover:text-[#111110] dark:hover:text-[#f4f4f5] transition-colors inline-flex items-center gap-1.5 shrink-0"
           >
             <span>Full benchmarks</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
+
+        <div className="border-y border-black/[0.09] dark:border-white/[0.09] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-black/[0.09] dark:divide-white/[0.09]">
+          <div className="py-5 sm:pr-6 space-y-1">
+            <span className="text-[10px] font-mono uppercase tracking-[0.08em] text-[#9a9a94] dark:text-[#52525b] block">
+              Normalization Match
+            </span>
+            <div className="text-2xl font-medium font-mono text-[#111110] dark:text-[#f4f4f5]">
+              {accuracyData.normalization.jsAcc.toFixed(1)}%
+            </div>
+            <p className="text-xs text-[#666661] dark:text-[#8e8e93]">
+              vs {accuracyData.baselines.normalizationNoOpAcc.toFixed(0)}% no-op baseline
+            </p>
+          </div>
+
+          <div className="py-5 sm:px-6 space-y-1">
+            <span className="text-[10px] font-mono uppercase tracking-[0.08em] text-[#9a9a94] dark:text-[#52525b] block">
+              Search Recall Gain
+            </span>
+            <div className="text-2xl font-medium font-mono text-[#111110] dark:text-[#f4f4f5]">
+              {searchRecallData.baselineRecall.toFixed(0)}% &rarr; {searchRecallData.fidelRecall.toFixed(0)}%
+            </div>
+            <p className="text-xs text-[#666661] dark:text-[#8e8e93]">
+              +{searchRecallData.absoluteGain.toFixed(0)}% on homophone + inflected queries
+            </p>
+          </div>
+
+          <div className="py-5 sm:px-6 space-y-1">
+            <span className="text-[10px] font-mono uppercase tracking-[0.08em] text-[#9a9a94] dark:text-[#52525b] block">
+              Light Stemmer Match
+            </span>
+            <div className="text-2xl font-medium font-mono text-[#111110] dark:text-[#f4f4f5]">
+              {accuracyData.stemming.acc.toFixed(1)}%
+            </div>
+            <p className="text-xs text-[#666661] dark:text-[#8e8e93]">
+              vs {accuracyData.baselines.stemmingIdentityAcc.toFixed(1)}% identity (test split)
+            </p>
+          </div>
+
+          <div className="py-5 lg:pl-6 space-y-1">
+            <span className="text-[10px] font-mono uppercase tracking-[0.08em] text-[#9a9a94] dark:text-[#52525b] block">
+              Boundary F1
+            </span>
+            <div className="text-2xl font-medium font-mono text-[#111110] dark:text-[#f4f4f5]">
+              {accuracyData.tokenization.f1.toFixed(1)}%
+            </div>
+            <p className="text-xs text-[#666661] dark:text-[#8e8e93]">
+              {accuracyData.stopwords.acc.toFixed(0)}% stopword precision
+            </p>
+          </div>
+        </div>
+
+        <div className="border-y border-black/[0.09] dark:border-white/[0.09] py-4 px-1 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="space-y-0.5">
+            <span className="text-[10px] font-mono uppercase tracking-[0.08em] text-[#9a9a94] dark:text-[#52525b] block">
+              In Practice &middot; Amharic News Search Indexing
+            </span>
+            <p className="text-[13px] text-[#666661] dark:text-[#8e8e93]">
+              Normalize homophones, expand abbreviations (<code className="font-mono">ት/ቤት</code>), and stem headlines before indexing to raise retrieval recall from{" "}
+              {searchRecallData.baselineRecall.toFixed(0)}% to {searchRecallData.fidelRecall.toFixed(0)}%.
+            </p>
+          </div>
+          <Link
+            href="/install#amharic-news-search"
+            className="text-[13px] font-medium text-[#111110] dark:text-[#f4f4f5] hover:opacity-80 transition-opacity inline-flex items-center gap-1.5 shrink-0"
+          >
+            <span>View recipe</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>

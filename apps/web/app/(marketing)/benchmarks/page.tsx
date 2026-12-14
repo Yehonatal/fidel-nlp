@@ -42,7 +42,7 @@ const benchmarks = {
   },
   medium: {
     label: "Medium Paragraphs (~200 chars)",
-    payload: "የገንዘብ ሚኒስቴር ምክር ቤት ከሃያ ዓመታት በፊት ያወጣውን የ ተጨማሪ እሴት ታክስ ቫት አዋጅን የሚተካ ረቂቅ ተዘጋጀ።",
+    payload: "የገንዘብ ሚኒስቴር ምክር ቤት ከሃያ ዓመታት በፊት ያወጣውን የተጨማሪ እሴት ታክስ ቫት አዋጅን የሚተካ ረቂቅ ተዘጋጀ።",
     js: {
       throughput: speedData.medium.js.throughput,
       latency: speedData.medium.js.p50,
@@ -71,7 +71,7 @@ const benchmarks = {
   large: {
     label: "Large Documents (~2000 chars)",
     payload:
-      "የገንዘብ ሚኒስቴር ምክር ቤት ከሃያ ዓመታት በፊት ያወጣውን የ ተጨማሪ እሴት ታክስ ቫት አዋጅን የሚተካ ረቂቅ ተዘጋጀ። ት/ቤት እና መስሪያ ቤት...",
+      "የገንዘብ ሚኒስቴር ምክር ቤት ከሃያ ዓመታት በፊት ያወጣውን የተጨማሪ እሴት ታክስ ቫት አዋጅን የሚተካ ረቂቅ ተዘጋጀ። ት/ቤት እና መስሪያ ቤት...",
     js: {
       throughput: speedData.large.js.throughput,
       latency: speedData.large.js.p50,
@@ -101,7 +101,7 @@ const benchmarks = {
 
 export default function BenchmarksPage() {
   const [inputText, setInputText] = useState(
-    "የገንዘብ ሚኒስቴር ምክር ቤት ከሃያ ዓመታት በፊት ያወጣውን የ ተጨማሪ እሴት ታክስ ቫት አዋጅን የሚተካ ረቂቅ ተዘጋጀ። ት/ቤት እና መስሪያ ቤት",
+    "የገንዘብ ሚኒስቴር ምክር ቤት ከሃያ ዓመታት በፊት ያወጣውን የተጨማሪ እሴት ታክስ ቫት አዋጅን የሚተካ ረቂቅ ተዘጋጀ። ት/ቤት እና መስሪያ ቤት",
   );
 
   const [benchmarking, setBenchmarking] = useState(false);
@@ -266,12 +266,15 @@ export default function BenchmarksPage() {
         <p className="text-[13px] text-[#666661] dark:text-[#8e8e93] leading-relaxed">
           Accuracy metrics below are measured on{" "}
           <strong className="font-medium text-[#111110] dark:text-[#f4f4f5]">
-            small, curated internal test suites
+            held-out internal evaluation splits
           </strong>{" "}
-          (2,000 curated cases for stemming and sentence tokenization, and a 30-sentence starter
-          set for sentiment analysis) rather than held-out real-world Amharic corpora. Speed and
-          latency numbers are single-machine microbenchmarks that vary by hardware, runtime, and
-          payload size. Treat these scores as regression baselines on the path to{" "}
+          ({accuracyData.metadata.goldStemsCount} real inflected words in a 40/60 dev/test split,
+          a {searchRecallData.documentCount}-document / {searchRecallData.queryCount}-query search
+          recall suite, {accuracyData.tokenization.total} sentence tokenization passages, and{" "}
+          {accuracyData.sentiment.total} sentiment test sentences) rather than large-scale
+          annotated Amharic news corpora. Speed and latency numbers are single-machine
+          microbenchmarks that vary by hardware, runtime, and payload size. Treat these scores as
+          regression baselines on the path to{" "}
           <code className="font-mono text-[#111110] dark:text-[#f4f4f5]">v1.0</code>—edge-case
           reports are welcome on{" "}
           <a
