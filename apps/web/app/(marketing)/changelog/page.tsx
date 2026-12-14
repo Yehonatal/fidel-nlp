@@ -13,6 +13,28 @@ interface ReleaseItem {
 export default function ChangelogPage() {
   const releases: ReleaseItem[] = [
     {
+      version: "v0.4.5",
+      date: "December 14, 2026",
+      packages: [
+        "@fidel-tools/core",
+        "@fidel-tools/core-native",
+        "@fidel-tools/lang-am",
+        "@fidel-tools/validate-pack",
+        "fidel-tools",
+        "@fidel-tools/api",
+        "@fidel-tools/web",
+      ],
+      features: [
+        "Expanded conformance/stem.json to 27 stem cases (75 total per runtime, 300/300 checks passing across TypeScript, WASM, Python pure, and Python PyO3).",
+        "Added accuracy & search recall metrics alongside throughput on the landing page, a \"Why Not Regex or Ad-Hoc Scripts\" comparison, Optional Hosted Cloud API positioning, and an Amharic news search indexing recipe (/install#amharic-news-search).",
+      ],
+      fixes: [
+        "Stemmer: added guarded -አት plural suffix handling (ዓመታት → አመት, መንግስታት → መንግስት without over-stemming እናት/አባት/እሳት) and light-mode outer-preposition (የ/በ/ከ/ለ) lexicon lookup before prefix stripping (የተጨማሪ → ተጨማሪ, ከሃያ → ሀያ, በመስሪያ → መስሪያ).",
+        "Amharic Pack: added \"ኣት\" suffix and expanded stemmer.lexicon with high-frequency roots and Amharic cardinal numerals (አንድ–ሺህ); held-out test-split stemming accuracy improved to 67.16%.",
+        "Playground & Benchmarks: fixed stray space and typo in the default Amharic demo sentence and updated the Benchmarks dataset disclaimer.",
+      ],
+    },
+    {
       version: "v0.4.0",
       date: "December 09, 2026",
       packages: [
@@ -182,7 +204,7 @@ export default function ChangelogPage() {
 
           <div className="border-t border-black/[0.09] dark:border-white/[0.09] pt-5 space-y-2 text-xs font-mono text-[#9a9a94] dark:text-[#52525b]">
             <div>
-              Latest: <span className="text-[#111110] dark:text-[#f4f4f5]">v0.4.0</span>
+              Latest: <span className="text-[#111110] dark:text-[#f4f4f5]">v0.4.5</span>
             </div>
             <div>
               Repo:{" "}

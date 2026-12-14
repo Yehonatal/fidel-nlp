@@ -1,6 +1,6 @@
 {
   "name": "@fidel-tools/core-native",
-  "version": "0.4.0",
+  "version": "0.4.5",
   "description": "WebAssembly-compiled Rust core engine for Fidel NLP (by Fidel Tools)",
   "publishConfig": {
     "access": "public"

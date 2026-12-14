@@ -4,6 +4,12 @@ All notable changes to this package will be documented in this file.
 
 ---
 
+## [0.4.5] - 2026-12-14
+
+### Changed
+- Added `"ኣት"` plural suffix and expanded `stemmer.lexicon` with high-frequency roots (`አመት`, `በፊት`, `ፊት`, `መስሪያ`, `ተጨማሪ`, `እንስሳ`) and Amharic cardinal numerals (`አንድ`–`ሺህ`, including `ሀያ`).
+- Synchronized `am.json` into `packages/py-fidel-tools/fidel_tools/lang_am/am.json` and bumped `meta.version` to `0.4.5`.
+
 ## [0.4.0] - 2026-12-09
 
 ### Changed

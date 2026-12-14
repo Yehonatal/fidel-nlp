@@ -2,6 +2,14 @@
 
 Fidel NLP uses package-specific changelogs and a cross-runtime conformance suite (`conformance/`) to track releases.
 
+## [0.4.5] - 2026-12-14 — Stemmer Accuracy, Playground & Benchmarks Polish
+
+### Fixed & Improved
+- **Stemmer (`@fidel-tools/core`, `@fidel-tools/core-native`, `fidel-tools`)**: Added guarded `-አት` plural suffix handling (`ዓመታት → አመት`, `መንግስታት → መንግስት` without over-stemming `እናት`/`አባት`/`እሳት`) and light-mode outer-preposition (`የ`/`በ`/`ከ`/`ለ`) lexicon lookup before prefix stripping (`የተጨማሪ → ተጨማሪ`, `ከሃያ → ሀያ`, `በመስሪያ → መስሪያ`).
+- **Amharic Pack (`@fidel-tools/lang-am`)**: Added `"ኣት"` suffix and expanded `stemmer.lexicon` with high-frequency roots (`አመት`, `በፊት`, `ፊት`, `መስሪያ`, `ተጨማሪ`, `እንስሳ`) and cardinal numerals (`አንድ`–`ሺህ`, including `ሀያ`); synchronized `am.json` into Python bindings and bumped `meta.version` to `0.4.5`.
+- **Conformance & Benchmarks**: Expanded `conformance/stem.json` to 27 stem cases (75 total per runtime, 300/300 checks passing across TypeScript, WASM, Python pure, and Python PyO3); held-out test-split stemming accuracy improved to `67.16%`.
+- **Web & Docs**: Fixed playground demo tokenization/stemming, added accuracy & search recall metrics alongside speed on the landing page, clarified Optional Hosted Cloud API positioning, added a "Why Not Regex or Ad-Hoc Scripts" comparison, and linked an Amharic news search indexing recipe (`/install#amharic-news-search`).
+
 ## [0.4.0] - 2026-12-09 — Correctness & Cross-Runtime Parity Pass
 
 ### Fixed

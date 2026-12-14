@@ -4,6 +4,11 @@ All notable changes to this package will be documented in this file.
 
 ---
 
+## [0.4.5] - 2026-12-14
+
+### Fixed
+- **Stemmer (`stem`)**: Added guarded `-አት` plural suffix checks (`canStripAffix`) so productive `-at` plurals strip without over-stemming short roots (`እናት`, `አባት`, `እሳት`), and added light-mode outer-preposition (`የ`/`በ`/`ከ`/`ለ`) lexicon lookup before prefix stripping (`የተጨማሪ → ተጨማሪ`, `ከሃያ → ሀያ`, `በመስሪያ → መስሪያ`) with full Rust/WASM and Python parity.
+
 ## [0.4.0] - 2026-12-09
 
 ### Fixed

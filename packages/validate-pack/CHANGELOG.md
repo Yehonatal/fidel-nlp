@@ -4,6 +4,11 @@ All notable changes to this package will be documented in this file.
 
 ---
 
+## [0.4.5] - 2026-12-14
+
+### Changed
+- Aligned workspace package version to `0.4.5`.
+
 ## [0.4.0] - 2026-12-09
 
 ### Added
