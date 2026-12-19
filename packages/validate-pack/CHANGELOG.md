@@ -4,6 +4,13 @@ All notable changes to this package will be documented in this file.
 
 ---
 
+## [0.4.6] - 2026-12-19
+
+### Fixed
+- Updated `fixPack` to detect cycles of any length, flatten multi-hop acyclic chains to their terminal target, and deduplicate `stemmer.lexicon`.
+- Rejected non-positive numeric strings in `numbers.ethiopic_to_arabic`.
+- Reported `fs.writeFileSync` failures in JSON output under `--fix --json`.
+
 ## [0.4.5] - 2026-12-14
 
 ### Changed

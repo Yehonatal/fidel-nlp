@@ -4,6 +4,18 @@ All notable changes to this package will be documented in this file.
 
 ---
 
+## [0.4.6] - 2026-12-19
+
+### Added
+- `Pipeline.dispose()` to free underlying WASM instances.
+- `Pipeline.ethiopicToArabicNumber(input)` returning `number | null`.
+
+### Fixed
+- Excluded Ethiopic punctuation and numerals (`U+1360..U+137F`) from stopword word-scanning regex so stopwords adjacent to `።`, `፣`, `፡`, `፧`, `፨` are removed properly.
+- Aligned `sentenceTokenize`/`wordTokenize` preposition + dotted abbreviation boundary protection, multi-dot version protection (`(?<=\d)\.(?=\d)`), escaped `-` in character classes, and empty-boundary filtering.
+- Iterated Unicode scalar values (`Array.from`) with the `u` flag in `normalize`.
+- Validated `onUnmapped` modes in `felig_transliterate`/`sera_transliterate` and aligned `Pipeline` defaults (`sentence_boundaries`, `isNativeEnabled`, `stem(word, {})`, `indexQuery("")`).
+
 ## [0.4.5] - 2026-12-14
 
 ### Fixed

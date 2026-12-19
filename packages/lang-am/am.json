@@ -5,7 +5,7 @@
     "native_name": "አማርኛ",
     "script": "ethiopic",
     "unicode_ranges": ["1200-137F", "1380-139F", "2D80-2DDF", "AB00-AB2F"],
-    "version": "0.4.5",
+    "version": "0.4.6",
     "authors": ["fidel-tools"]
   },
   "normalization": {

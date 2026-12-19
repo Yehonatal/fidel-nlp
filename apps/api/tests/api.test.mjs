@@ -101,11 +101,11 @@ test("weighTermsSchema rejects mismatched (type, index) shapes", () => {
   assert.equal(weighTermsSchema.safeParse({ type: "query", index: docIndex }).success, false);
 });
 
-test("API root reports 0.4.5 and /api/v1/auth validates body types", async () => {
+test("API root reports 0.4.6 and /api/v1/auth validates body types", async () => {
   const rootRes = await app.request("/");
   assert.equal(rootRes.status, 200);
   const rootJson = await rootRes.json();
-  assert.equal(rootJson.version, "0.4.5");
+  assert.equal(rootJson.version, "0.4.6");
 
   const badTokenRes = await app.request("/api/v1/auth/token", {
     method: "POST",

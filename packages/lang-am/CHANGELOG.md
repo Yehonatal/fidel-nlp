@@ -4,6 +4,12 @@ All notable changes to this package will be documented in this file.
 
 ---
 
+## [0.4.6] - 2026-12-19
+
+### Changed
+- Bumped `meta.version` to `0.4.6` and synchronized `packages/py-fidel-tools/fidel_tools/lang_am/am.json`.
+- Removed duplicate root `am.json` from published `files` (now shipped only under `dist/am.json`).
+
 ## [0.4.5] - 2026-12-14
 
 ### Changed

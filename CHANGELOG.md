@@ -2,6 +2,21 @@
 
 Fidel NLP uses package-specific changelogs and a cross-runtime conformance suite (`conformance/`) to track releases.
 
+## [0.4.6] - 2026-12-19 — Security Hardening, Cross-Runtime Parity & Packaging Fixes
+
+### Fixed & Improved
+- **NLP Core & Cross-Runtime Parity (`@fidel-tools/core`, `@fidel-tools/core-native`, `fidel-tools`)**:
+  - Excluded Ethiopic punctuation/numerals (`U+1360..U+137F`) from stopword token scans so stopwords adjacent to `።`, `፣`, `፡`, `፧`, `፨` are removed reliably in TS and Python.
+  - Aligned default `sentence_boundaries`, preposition + dotted abbreviation protection, `፧`/`፨` initialism lookahead in Rust, multi-dot version protection (`(?<=\d)\.(?=\d)`), backslash preservation in `LexicalAnalyzer`, `indexQuery("")` (`corpus_size: 0`), `JsError::new` in WASM transliterator, invalid `onUnmapped` validation in TS, Rust `Normalizer` `HashMap<char, String>` & `default_expand_labialized: false`, Unicode scalar iteration with `u` flag in TS normalizer, and escaped `-`/empty-boundary filtering in TS tokenizers.
+  - Added `Pipeline.dispose()`, `Pipeline.ethiopicToArabicNumber()`, fixed `isNativeEnabled` and `stem(word, {})`, added `from __future__ import annotations` and bounded identity-checked LRU caching (`_IdentityLRUCache`) in Python, and fixed/exported `get_spacy_tokenizer`.
+- **Language Pack & Validator (`@fidel-tools/lang-am`, `@fidel-tools/validate-pack`)**:
+  - Fixed `fixPack` cycle handling, multi-hop chain flattening, and `stemmer.lexicon` deduplication; enforced positive numeral mappings; reported `--fix --json` write errors; bumped `am.json` `meta.version` to `0.4.6` (synced to Python).
+- **Packaging & CI**:
+  - Added `"types"` to `@fidel-tools/core-native` `exports["."]` and trimmed redundant files from published `core-native` and `lang-am` packages; untracked compiled `.abi3.so` from git; deduplicated `keywords`; fixed `pnpm-workspace.yaml`, `lefthook.yml`, `Makefile`, root `dev`/`build` scripts, `biome.json`, and GitHub CI workflow.
+- **API, DB, Web & Lab Security/Reliability**:
+  - Sanitized `apps/api/.env.example`, hardened `apps/api` auth/JWT/quota/rate-limiting/CORS/body-limit/usage-logging/Dockerfile (`.dockerignore`), synced `@fidel-tools/db` schema + migration `0001_sync_schema.sql`, guarded destructive migration scripts, added `apps/api` unit tests (7 tests), locked down `apps/lab` routes & `AuthGateProvider`, fixed `apps/lab` search scoring & `?expand=` bounds, and fixed `apps/web` API key revocation, settings error handling, sign-up redirect, `/api/v1/normalize` contract, and docs defaults.
+- **Conformance**: Expanded `conformance/*.json` to 83 cases per runtime (332/332 checks passing across TS, WASM, Python pure, and Python PyO3).
+
 ## [0.4.5] - 2026-12-14 — Stemmer Accuracy, Playground & Benchmarks Polish
 
 ### Fixed & Improved
