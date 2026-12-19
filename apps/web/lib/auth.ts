@@ -27,7 +27,7 @@ export const auth = betterAuth({
     "http://localhost:3001",
     "https://fidel.tools",
     "https://fidel-nlp.vercel.app",
-    ...(process.env.VERCEL_URL ? [`https://${process.env.VERCEL_URL}`] : []),
+    "https://*.vercel.app",
   ],
 
   emailAndPassword: {
