@@ -13,6 +13,31 @@ interface ReleaseItem {
 export default function ChangelogPage() {
   const releases: ReleaseItem[] = [
     {
+      version: "v0.4.6",
+      date: "December 19, 2026",
+      packages: [
+        "@fidel-tools/core",
+        "@fidel-tools/core-native",
+        "@fidel-tools/lang-am",
+        "@fidel-tools/validate-pack",
+        "fidel-tools",
+        "@fidel-tools/api",
+        "@fidel-tools/web",
+        "@fidel-tools/lab",
+      ],
+      features: [
+        "Added Pipeline.dispose() for releasing WASM instances and Pipeline.ethiopicToArabicNumber() across TypeScript and Python.",
+        "Expanded cross-runtime conformance suite to 83 cases per runtime (332/332 checks passing across TypeScript, WASM, Python pure, and Python PyO3).",
+        "Added unit test suite for @fidel-tools/api, root .dockerignore, and hardened Dockerfile (node:22-alpine, non-root user, HEALTHCHECK).",
+      ],
+      fixes: [
+        'Stopwords & Tokenizers: excluded Ethiopic punctuation/numerals (U+1360..U+137F) from stopword scans so words adjacent to ።/፣/፡/፧/፨ are removed reliably; aligned preposition + dotted abbreviation protection, multi-dot version protection (1.2.3), ፧/፨ initialism lookahead in Rust, backslash preservation in LexicalAnalyzer, and indexQuery("") (corpus_size: 0).',
+        "Transliterator, Normalizer & Python: validated onUnmapped modes in TS and returned real JS Errors from WASM; stored HashMap<char, String> with opt-in labialized default in Rust Normalizer; added Python 3.8/3.9 annotations, bounded identity-checked LRU caching, and exported get_spacy_tokenizer.",
+        "Validator & Packaging: fixed fixPack cycle/multi-hop chain handling and stemmer.lexicon dedup, enforced positive numeral mappings, added types to @fidel-tools/core-native exports, trimmed duplicate am.json from published lang-am files, and untracked the compiled .abi3.so binary.",
+        "API, DB, Web & Lab: hardened auth/JWT/quota/rate-limiting/CORS/body-limit/usage-logging, synced @fidel-tools/db schema with migration 0001_sync_schema.sql, locked down Lab API routes and AuthGateProvider, fixed Lab search TF-IDF scoring, and fixed Web key revocation, settings error handling, sign-up redirect, /api/v1/normalize contract, and docs defaults.",
+      ],
+    },
+    {
       version: "v0.4.5",
       date: "December 14, 2026",
       packages: [
@@ -204,7 +229,7 @@ export default function ChangelogPage() {
 
           <div className="border-t border-black/[0.09] dark:border-white/[0.09] pt-5 space-y-2 text-xs font-mono text-[#9a9a94] dark:text-[#52525b]">
             <div>
-              Latest: <span className="text-[#111110] dark:text-[#f4f4f5]">v0.4.5</span>
+              Latest: <span className="text-[#111110] dark:text-[#f4f4f5]">v0.4.6</span>
             </div>
             <div>
               Repo:{" "}

@@ -28,7 +28,7 @@ export default function LimitationsPage() {
           </div>
 
           <div className="border-t border-black/[0.09] dark:border-white/[0.09] pt-5 space-y-2 text-xs font-mono text-[#9a9a94] dark:text-[#52525b]">
-            <div>Scope: @fidel-tools/lang-am v0.4.5</div>
+            <div>Scope: @fidel-tools/lang-am v0.4.6</div>
             <div>
               Benchmarks:{" "}
               <Link
