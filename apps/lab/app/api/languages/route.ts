@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
 import { callFidelApi } from "@/lib/api-client";
 
 export async function GET(req: NextRequest) {

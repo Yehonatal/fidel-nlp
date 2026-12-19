@@ -82,5 +82,12 @@
     "input": "ኸረ",
     "expected": "ኸረ",
     "note": "ኸ family is not a homophone of ሀ and must not be mapped"
+  },
+  {
+    "fn": "normalize",
+    "input": "በልቷል ቋንቋ",
+    "options": { "expandLabialized": true },
+    "expected": "በልቱዋል ቁዋንቁዋ",
+    "note": "Opt-in labialized expansion works across TS, WASM, and Python"
   }
 ]

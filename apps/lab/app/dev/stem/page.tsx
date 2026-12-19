@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import CodeSnippet from "@/components/CodeSnippet";
 import { Compass, RefreshCw } from "lucide-react";
+import { useEffect, useState } from "react";
+import CodeSnippet from "@/components/CodeSnippet";
 
 export default function StemPage() {
   const [inputText, setInputText] = useState("ልጆች ቤቶቻቸውን ትምህርታቸውን እና ነገሮችን ይወዳሉ።");
@@ -109,9 +109,14 @@ const { stems } = await res.json();
                 </thead>
                 <tbody className="divide-y divide-zinc-200 dark:divide-zinc-900 font-medium">
                   {stemmedList.map((item, i) => (
-                    <tr key={i} className="hover:bg-zinc-50/50 dark:hover:bg-zinc-950/20 text-zinc-700 dark:text-zinc-300">
+                    <tr
+                      key={i}
+                      className="hover:bg-zinc-50/50 dark:hover:bg-zinc-950/20 text-zinc-700 dark:text-zinc-300"
+                    >
                       <td className="px-6 py-3.5 font-bold font-sans">{item.word}</td>
-                      <td className="px-6 py-3.5 text-blue-600 dark:text-sky-400 font-bold font-sans">{item.stem}</td>
+                      <td className="px-6 py-3.5 text-blue-600 dark:text-sky-400 font-bold font-sans">
+                        {item.stem}
+                      </td>
                     </tr>
                   ))}
                   {stemmedList.length === 0 && (

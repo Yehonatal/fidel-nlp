@@ -43,7 +43,9 @@ try {
   // 2.5 Run Python speed checks
   console.log("\nStep 2.5: Running Python Speed Benchmarks...");
   const pythonBin = resolvePythonBin();
-  execSync(`${pythonBin} ${pathModule.join(benchmarkDir, "python_speed.py")}`, { stdio: "inherit" });
+  execSync(`${pythonBin} ${pathModule.join(benchmarkDir, "python_speed.py")}`, {
+    stdio: "inherit",
+  });
 
   // 3. Read results
   const accuracy = JSON.parse(

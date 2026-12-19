@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 export default function PageLoader() {
   const [progress, setProgress] = useState(0);
@@ -36,6 +36,7 @@ export default function PageLoader() {
     >
       {/* Self-contained CSS Styles for animations */}
       <style
+        // biome-ignore lint/security/noDangerouslySetInnerHtml: static inline stylesheet
         dangerouslySetInnerHTML={{
           __html: `
         @keyframes xp-char-slide {

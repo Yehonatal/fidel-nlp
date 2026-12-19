@@ -31,7 +31,7 @@ const SUITES = [
 function runCase(c) {
   switch (c.fn) {
     case "normalize":
-      assert.equal(pipeline.normalize(c.input), c.expected);
+      assert.equal(pipeline.normalize(c.input, c.options), c.expected);
       break;
     case "transliterate_roundtrip": {
       const lat =
@@ -86,7 +86,7 @@ function runCase(c) {
       assert.deepEqual(pipeline.sentenceTokenize(c.input), c.expected);
       break;
     case "ethiopic_to_arabic":
-      assert.equal(Number(pipeline.convertNumbers(c.input)), c.expected);
+      assert.equal(pipeline.ethiopicToArabicNumber(c.input), c.expected);
       break;
     case "convert_numbers":
       assert.equal(pipeline.convertNumbers(c.input), c.expected);

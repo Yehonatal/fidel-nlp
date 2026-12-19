@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import CodeSnippet from "@/components/CodeSnippet";
 import { BarChart3, RefreshCw } from "lucide-react";
+import { useEffect, useState } from "react";
+import CodeSnippet from "@/components/CodeSnippet";
 
 export default function LexicalAnalyzePage() {
   const [text, setText] = useState("ት/ቤት መሄድ ግዴታ ነው። አ.አ 2015 ዓ.ም ተመሰረተ። መ/ቤት ተዘጋ።");
@@ -98,14 +98,18 @@ console.log(result); // Outputs "ትምህርት ቤት መሄድ ግዴታ ነ�
               </div>
               <div className="p-6 space-y-6 font-mono text-xs">
                 <div>
-                  <span className="text-zinc-400 dark:text-zinc-650 block text-[9px] uppercase tracking-wider mb-1">Before Normalization</span>
+                  <span className="text-zinc-400 dark:text-zinc-650 block text-[9px] uppercase tracking-wider mb-1">
+                    Before Normalization
+                  </span>
                   <div className="p-4 bg-zinc-100/50 dark:bg-zinc-955 rounded-lg text-zinc-800 dark:text-zinc-300 font-medium select-all leading-relaxed font-sans">
                     {text}
                   </div>
                 </div>
 
                 <div>
-                  <span className="text-zinc-400 dark:text-zinc-650 block text-[9px] uppercase tracking-wider mb-1">After Normalization</span>
+                  <span className="text-zinc-400 dark:text-zinc-650 block text-[9px] uppercase tracking-wider mb-1">
+                    After Normalization
+                  </span>
                   <div className="p-4 bg-zinc-100/50 dark:bg-zinc-955 rounded-lg text-blue-600 dark:text-emerald-450 font-bold select-all leading-relaxed font-sans">
                     {resultText || "-"}
                   </div>

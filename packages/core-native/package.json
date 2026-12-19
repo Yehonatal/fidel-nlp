@@ -22,12 +22,17 @@
   "types": "dist/wasm_inline.d.ts",
   "exports": {
     ".": {
+      "types": "./dist/wasm_inline.d.ts",
       "import": "./dist/wasm_inline.js",
       "require": "./dist/wasm_inline.cjs"
     }
   },
   "files": [
-    "dist"
+    "dist/wasm_inline.js",
+    "dist/wasm_inline.cjs",
+    "dist/wasm_inline.d.ts",
+    "dist/fidel_tools_core_native.js",
+    "dist/fidel_tools_core_native.d.ts"
   ],
   "devDependencies": {
     "@babel/core": "^7.19.0",

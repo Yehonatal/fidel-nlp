@@ -1,5 +1,3 @@
-import React from "react";
-
 interface TokenBadgeProps {
   token: string;
   type?: "normal" | "stopword" | "stem" | "highlight";

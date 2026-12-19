@@ -40,7 +40,7 @@ function populateWeightedMaps(
   if (!entries) return { exact, stemmed, skeleton };
 
   for (const [rawKey, weight] of Object.entries(entries)) {
-    if (!rawKey || !Number.isFinite(weight)) continue;
+    if (!(rawKey && Number.isFinite(weight))) continue;
     const normKey = normalize(rawKey, pack);
     if (normKey && !exact.has(normKey)) {
       exact.set(normKey, weight);
@@ -83,10 +83,7 @@ function getCachedSentiment(pack: LanguagePack): CachedSentimentLexicon {
       if (norm) negatorSet.add(norm);
     }
 
-    const rawNegPrefixes = [
-      ...(cfg?.negation_prefixes ?? []),
-      ...DEFAULT_CONJUGATED_NEG_PREFIXES,
-    ];
+    const rawNegPrefixes = [...(cfg?.negation_prefixes ?? []), ...DEFAULT_CONJUGATED_NEG_PREFIXES];
     const negationPrefixes = Array.from(
       new Set(rawNegPrefixes.map((p) => normalize(p, pack)).filter(Boolean)),
     ).sort((a, b) => b.length - a.length);
@@ -287,10 +284,7 @@ export function analyzeSentiment(text: string, pack: LanguagePack): SentimentRes
           consumedNegators.add(j);
           break;
         }
-        if (
-          cache.intensifiers.has(ahead) ||
-          lookupTokenPolarity(ahead, cache, pack) !== null
-        ) {
+        if (cache.intensifiers.has(ahead) || lookupTokenPolarity(ahead, cache, pack) !== null) {
           break;
         }
       }

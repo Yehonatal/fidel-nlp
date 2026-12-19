@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
 import { ArrowUpRight, Check, Copy } from "lucide-react";
+import Link from "next/link";
+import { useState } from "react";
 
 type RuntimeTab = "typescript" | "python" | "wasm";
 
@@ -255,8 +255,7 @@ export default function InstallPage() {
                   Labialized characters (ቋንቋ, ጓደኛ, ኳስ) are not expanded by default
                 </p>
                 <p>
-                  Destructive labialized expansion (e.g. ቋንቋ → ቁዋንቁዋ) is disabled by default.
-                  Pass{" "}
+                  Destructive labialized expansion (e.g. ቋንቋ → ቁዋንቁዋ) is disabled by default. Pass{" "}
                   <code className="font-mono text-[#111110] dark:text-[#f4f4f5]">
                     {"{ expandLabialized: true }"}
                   </code>{" "}

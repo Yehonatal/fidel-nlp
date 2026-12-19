@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import { RefreshCw, X } from "lucide-react";
+import { useEffect, useState } from "react";
 import CodeSnippet from "@/components/CodeSnippet";
-import { X, RefreshCw } from "lucide-react";
 
 export default function RemoveStopwordsPage() {
   const [text, setText] = useState("እሱ እና ጓደኞቹ በከተማው ውስጥ ወደሚገኘው ትልቅ ት/ቤት አብረው ሄዱ።");
@@ -52,7 +52,8 @@ console.log(result); // Text string with grammatical stopwords filtered`;
           </h2>
         </div>
         <p className="text-xs font-medium text-zinc-550 dark:text-zinc-400 max-w-3xl leading-relaxed font-sans">
-          Strip highly frequent syntactic connectors (e.g. እና, በ, ከ) to isolate high-entropy keyword terms for retrieval indexing.
+          Strip highly frequent syntactic connectors (e.g. እና, በ, ከ) to isolate high-entropy keyword
+          terms for retrieval indexing.
         </p>
       </div>
 
@@ -98,14 +99,18 @@ console.log(result); // Text string with grammatical stopwords filtered`;
               </div>
               <div className="p-6 space-y-6 font-mono text-xs">
                 <div>
-                  <span className="text-zinc-400 dark:text-zinc-650 block text-[9px] uppercase tracking-wider mb-1">Before Filter</span>
+                  <span className="text-zinc-400 dark:text-zinc-650 block text-[9px] uppercase tracking-wider mb-1">
+                    Before Filter
+                  </span>
                   <div className="p-4 bg-zinc-100/50 dark:bg-zinc-955 rounded-lg text-zinc-800 dark:text-zinc-300 font-medium select-all leading-relaxed">
                     {text}
                   </div>
                 </div>
 
                 <div>
-                  <span className="text-zinc-400 dark:text-zinc-650 block text-[9px] uppercase tracking-wider mb-1">After Filter</span>
+                  <span className="text-zinc-400 dark:text-zinc-650 block text-[9px] uppercase tracking-wider mb-1">
+                    After Filter
+                  </span>
                   <div className="p-4 bg-zinc-100/50 dark:bg-zinc-955 rounded-lg text-blue-600 dark:text-emerald-400 font-bold select-all leading-relaxed">
                     {cleanText || "-"}
                   </div>

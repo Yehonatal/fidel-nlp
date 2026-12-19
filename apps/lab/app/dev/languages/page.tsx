@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import CodeSnippet from "@/components/CodeSnippet";
 import { BookOpen, RefreshCw } from "lucide-react";
+import { useEffect, useState } from "react";
+import CodeSnippet from "@/components/CodeSnippet";
 
 export default function LanguagesPage() {
   const [loading, setLoading] = useState(false);
@@ -47,7 +47,8 @@ console.log(supported); // Output: ["am"]`;
           </h2>
         </div>
         <p className="text-xs font-medium text-zinc-550 dark:text-zinc-400 max-w-3xl leading-relaxed font-sans">
-          Retrieve operational linguistic registry models, default language parameters, and exception rules loaded on startup.
+          Retrieve operational linguistic registry models, default language parameters, and
+          exception rules loaded on startup.
         </p>
       </div>
 
@@ -61,11 +62,16 @@ console.log(supported); // Output: ["am"]`;
               </h3>
               <div className="space-y-3 font-sans text-xs">
                 <div className="flex items-center gap-2">
-                  <span className="px-2 py-0.5 rounded font-mono font-bold bg-green-500/10 text-green-600 dark:text-emerald-400">GET</span>
-                  <span className="font-mono text-zinc-600 dark:text-zinc-400">/api/v1/nlp/languages</span>
+                  <span className="px-2 py-0.5 rounded font-mono font-bold bg-green-500/10 text-green-600 dark:text-emerald-400">
+                    GET
+                  </span>
+                  <span className="font-mono text-zinc-600 dark:text-zinc-400">
+                    /api/v1/nlp/languages
+                  </span>
                 </div>
                 <p className="text-zinc-500 leading-relaxed font-medium">
-                  Fetches active language configurations, rules count, and normalizer exception mappings. Authenticated via raw headers.
+                  Fetches active language configurations, rules count, and normalizer exception
+                  mappings. Authenticated via raw headers.
                 </p>
               </div>
             </div>

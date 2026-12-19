@@ -1,9 +1,9 @@
 "use client";
 
+import { ArrowLeft, ArrowRight } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import Link from "next/link";
-import { ArrowRight, ArrowLeft } from "lucide-react";
 
 interface UnderConstructionOverlayProps {
   title: string;

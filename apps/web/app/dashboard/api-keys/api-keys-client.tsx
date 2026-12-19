@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { ArrowRight, Check, Copy, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { Copy, Check, Trash2, Plus, ArrowRight } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 
 interface ApiKey {
   id: string;
@@ -22,7 +22,7 @@ interface NewKey {
 }
 
 type LangSnippet = "curl" | "javascript" | "python";
-type EndpointOption = "normalize" | "stem" | "tokenize" | "pipeline";
+type EndpointOption = "normalize" | "stem" | "tokenize" | "stopwords";
 
 export default function ApiKeysClient({ initialKeys }: { initialKeys: ApiKey[] }) {
   const router = useRouter();
@@ -43,7 +43,7 @@ export default function ApiKeysClient({ initialKeys }: { initialKeys: ApiKey[] }
     e.preventDefault();
     setCreating(true);
 
-    let expiresAt: string | undefined = undefined;
+    let expiresAt: string | undefined;
     if (expiryDays !== "never") {
       const date = new Date();
       date.setDate(date.getDate() + parseInt(expiryDays));
@@ -63,7 +63,7 @@ export default function ApiKeysClient({ initialKeys }: { initialKeys: ApiKey[] }
       setNewKey(data.key);
 
       const createdKey: ApiKey = {
-        id: data.key.id || Math.random().toString(),
+        id: data.key.id,
         name: data.key.name,
         keyPrefix: data.key.prefix,
         status: "active",
@@ -89,11 +89,16 @@ export default function ApiKeysClient({ initialKeys }: { initialKeys: ApiKey[] }
 
     setRevoking(id);
     try {
-      await fetch(`/api/keys/${id}`, { method: "DELETE" });
+      const res = await fetch(`/api/keys/${id}`, { method: "DELETE" });
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.error || `Failed to revoke key (${res.status})`);
+      }
       setKeys((prev) => prev.map((k) => (k.id === id ? { ...k, status: "revoked" as const } : k)));
       router.refresh();
     } catch (err) {
       console.error(err);
+      alert(err instanceof Error ? err.message : "Failed to revoke API key.");
     } finally {
       setRevoking(null);
     }
@@ -113,7 +118,7 @@ export default function ApiKeysClient({ initialKeys }: { initialKeys: ApiKey[] }
   const apiKeyValue = newKey ? newKey.raw : "ft_your_api_key_here";
   const currentOrigin =
     typeof window !== "undefined" ? window.location.origin : "http://localhost:3000";
-  const apiBaseUrl = `${currentOrigin}/api/v1/nlp`;
+  const apiBaseUrl = `${currentOrigin}/api/v1`;
 
   const payloads: Record<EndpointOption, { path: string; data: object }> = {
     normalize: {
@@ -128,11 +133,10 @@ export default function ApiKeysClient({ initialKeys }: { initialKeys: ApiKey[] }
       path: "/tokenize",
       data: { text: "ፊደል ቱልስ። በጣም ጥሩ ነው።", lang: "am" },
     },
-    pipeline: {
-      path: "/pipeline",
+    stopwords: {
+      path: "/stopwords",
       data: {
-        text: "ልጆች በኢትዮጵያ",
-        steps: ["normalize", "tokenize", "stopwords", "stem"],
+        text: "ይህ ልጅ በጣም ጎበዝ ነው",
         lang: "am",
       },
     },
@@ -419,7 +423,7 @@ print(response.json())`;
               <option value="normalize">POST /normalize</option>
               <option value="stem">POST /stem</option>
               <option value="tokenize">POST /tokenize</option>
-              <option value="pipeline">POST /pipeline</option>
+              <option value="stopwords">POST /stopwords</option>
             </select>
           </div>
 

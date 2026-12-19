@@ -1,14 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { ArrowRight, Check, Copy } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
 import LandingPlayground from "@/components/landing-playground";
 import { useSession } from "@/lib/auth-client";
-import speedData from "../../../../benchmark/speed_results.json";
-import pySpeedData from "../../../../benchmark/python_speed_results.json";
 import accuracyData from "../../../../benchmark/accuracy_results.json";
+import pySpeedData from "../../../../benchmark/python_speed_results.json";
 import searchRecallData from "../../../../benchmark/search_recall_results.json";
-import { ArrowRight, Copy, Check } from "lucide-react";
+import speedData from "../../../../benchmark/speed_results.json";
 
 type CodeTab = "cli" | "python" | "prompt" | "mcp" | "skills";
 
@@ -94,23 +94,31 @@ export default function HomePage() {
   const comparisonPoints = [
     {
       topic: "Homophone & Glyph Folding",
-      adhoc: "Fragile find-and-replace misses 4th-order glyphs (ሃ/ሓ/ኃ), labialized forms, and gemination.",
-      fidel: "Schema-driven char_map collapses ሀ/ሐ/ኀ, ሠ/ሰ, ፀ/ጸ, and ዐ/አ deterministically before indexing.",
+      adhoc:
+        "Fragile find-and-replace misses 4th-order glyphs (ሃ/ሓ/ኃ), labialized forms, and gemination.",
+      fidel:
+        "Schema-driven char_map collapses ሀ/ሐ/ኀ, ሠ/ሰ, ፀ/ጸ, and ዐ/አ deterministically before indexing.",
     },
     {
       topic: "Stopwords & Stemming",
-      adhoc: "Substring stripping leaves orphaned የ/ለ/በ/ከ prefixes or chops roots like በፊት and መስሪያ.",
-      fidel: "Whole-token stopwords plus protected-root, lexicon-guarded affix rules across light and aggressive modes.",
+      adhoc:
+        "Substring stripping leaves orphaned የ/ለ/በ/ከ prefixes or chops roots like በፊት and መስሪያ.",
+      fidel:
+        "Whole-token stopwords plus protected-root, lexicon-guarded affix rules across light and aggressive modes.",
     },
     {
       topic: "Punctuation & Abbreviations",
-      adhoc: "Naive whitespace/period splits break compound forms like ት/ቤት, ዓ.ም., and ፡ vs ፡፡ delimiters.",
-      fidel: "Lexical analyzer and boundary tokenizer expand known abbreviations and preserve Ethiopic delimiters.",
+      adhoc:
+        "Naive whitespace/period splits break compound forms like ት/ቤት, ዓ.ም., and ፡ vs ፡፡ delimiters.",
+      fidel:
+        "Lexical analyzer and boundary tokenizer expand known abbreviations and preserve Ethiopic delimiters.",
     },
     {
       topic: "Cross-Runtime Parity",
-      adhoc: "Divergent JS/Python scripts silently produce mismatched search keys between browser, API, and ETL.",
-      fidel: "One Rust core with TypeScript, WASM, and Python bindings verified by a shared conformance suite.",
+      adhoc:
+        "Divergent JS/Python scripts silently produce mismatched search keys between browser, API, and ETL.",
+      fidel:
+        "One Rust core with TypeScript, WASM, and Python bindings verified by a shared conformance suite.",
     },
   ];
 
@@ -142,11 +150,18 @@ export default function HomePage() {
           <p className="text-[15px] sm:text-base leading-[1.65] text-[#666661] dark:text-[#8e8e93] max-w-lg">
             Local-first stemmers, lexical normalizers, tokenizers, Ge&apos;ez numeral converters,
             and bidirectional ASCII transliteration (see{" "}
-            <Link href="/docs/limitations" className="underline underline-offset-4 hover:text-[#111110] dark:hover:text-[#f4f4f5]">
+            <Link
+              href="/docs/limitations"
+              className="underline underline-offset-4 hover:text-[#111110] dark:hover:text-[#f4f4f5]"
+            >
               known limitations
             </Link>
-            )—powered by a Rust core with TypeScript, WASM, and Python (PyO3) bindings, verified by a{" "}
-            <Link href="/benchmarks" className="underline underline-offset-4 hover:text-[#111110] dark:hover:text-[#f4f4f5]">
+            )—powered by a Rust core with TypeScript, WASM, and Python (PyO3) bindings, verified by
+            a{" "}
+            <Link
+              href="/benchmarks"
+              className="underline underline-offset-4 hover:text-[#111110] dark:hover:text-[#f4f4f5]"
+            >
               cross-runtime conformance suite
             </Link>
             .
@@ -308,7 +323,8 @@ export default function HomePage() {
               Why Not Regex or Ad-Hoc Scripts
             </h2>
             <p className="text-[13px] text-[#666661] dark:text-[#8e8e93]">
-              Where quick regex replacements break on Ge&apos;ez script and how Fidel NLP handles them.
+              Where quick regex replacements break on Ge&apos;ez script and how Fidel NLP handles
+              them.
             </p>
           </div>
           <Link
@@ -384,7 +400,8 @@ export default function HomePage() {
               Search Recall Gain
             </span>
             <div className="text-2xl font-medium font-mono text-[#111110] dark:text-[#f4f4f5]">
-              {searchRecallData.baselineRecall.toFixed(0)}% &rarr; {searchRecallData.fidelRecall.toFixed(0)}%
+              {searchRecallData.baselineRecall.toFixed(0)}% &rarr;{" "}
+              {searchRecallData.fidelRecall.toFixed(0)}%
             </div>
             <p className="text-xs text-[#666661] dark:text-[#8e8e93]">
               +{searchRecallData.absoluteGain.toFixed(0)}% on homophone + inflected queries
@@ -422,8 +439,10 @@ export default function HomePage() {
               In Practice &middot; Amharic News Search Indexing
             </span>
             <p className="text-[13px] text-[#666661] dark:text-[#8e8e93]">
-              Normalize homophones, expand abbreviations (<code className="font-mono">ት/ቤት</code>), and stem headlines before indexing to raise retrieval recall from{" "}
-              {searchRecallData.baselineRecall.toFixed(0)}% to {searchRecallData.fidelRecall.toFixed(0)}%.
+              Normalize homophones, expand abbreviations (<code className="font-mono">ት/ቤት</code>),
+              and stem headlines before indexing to raise retrieval recall from{" "}
+              {searchRecallData.baselineRecall.toFixed(0)}% to{" "}
+              {searchRecallData.fidelRecall.toFixed(0)}%.
             </p>
           </div>
           <Link
@@ -453,10 +472,7 @@ export default function HomePage() {
 
                 <div className="sm:col-span-4">
                   <div className="h-[2px] w-full bg-black/[0.07] dark:bg-white/[0.07]">
-                    <div
-                      className="h-full bg-[#111110] dark:bg-[#f4f4f5]"
-                      style={{ width: pct }}
-                    />
+                    <div className="h-full bg-[#111110] dark:bg-[#f4f4f5]" style={{ width: pct }} />
                   </div>
                 </div>
 

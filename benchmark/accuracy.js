@@ -66,7 +66,9 @@ function evaluateNormalization() {
 
   console.log(`  JS Normalizer Accuracy  : ${jsAcc.toFixed(2)}% (${jsMatches}/${total})`);
   console.log(`  WASM Normalizer Accuracy: ${wasmAcc.toFixed(2)}% (${wasmMatches}/${total})`);
-  console.log(`  No-Op Baseline Accuracy : ${noOpBaselineAcc.toFixed(2)}% (${baselineNoOpMatches}/${total})`);
+  console.log(
+    `  No-Op Baseline Accuracy : ${noOpBaselineAcc.toFixed(2)}% (${baselineNoOpMatches}/${total})`,
+  );
 
   console.log("  Category Breakdown:");
   for (const [cat, stats] of Object.entries(categories)) {
@@ -124,7 +126,9 @@ function evaluateStemming() {
 
   console.log(`  JS Stemmer Accuracy     : ${acc.toFixed(2)}% (${jsMatches}/${total})`);
   console.log(`  WASM Stemmer Accuracy   : ${wasmAcc.toFixed(2)}% (${wasmMatches}/${total})`);
-  console.log(`  Identity Baseline Acc   : ${identityBaselineAcc.toFixed(2)}% (${identityBaselineMatches}/${total})`);
+  console.log(
+    `  Identity Baseline Acc   : ${identityBaselineAcc.toFixed(2)}% (${identityBaselineMatches}/${total})`,
+  );
 
   console.log("  Category Breakdown:");
   for (const [cat, stats] of Object.entries(categories)) {
@@ -209,7 +213,9 @@ function evaluateTokenization() {
   const wasmF1 = ((2 * wasmPrecision * wasmRecall) / (wasmPrecision + wasmRecall || 1)) * 100;
 
   console.log(`  JS Tokenizer Exact      : ${exactAcc.toFixed(2)}% (${exactMatches}/${total})`);
-  console.log(`  WASM Tokenizer Exact    : ${wasmExactAcc.toFixed(2)}% (${wasmExactMatches}/${total})`);
+  console.log(
+    `  WASM Tokenizer Exact    : ${wasmExactAcc.toFixed(2)}% (${wasmExactMatches}/${total})`,
+  );
   console.log(
     `  Tokenizer F1 Score      : ${f1.toFixed(2)}% (WASM: ${wasmF1.toFixed(2)}%, P: ${(precision * 100).toFixed(2)}%, R: ${(recall * 100).toFixed(2)}%)`,
   );
@@ -335,10 +341,14 @@ const sentimentResults = evaluateSentiment();
 
 const goldStems = JSON.parse(fs.readFileSync(path.join(__dirname, "data/gold_stems.json"), "utf8"));
 const devCounts = Object.fromEntries(
-  fs.readdirSync(devDir).map((f) => [f.replace(".jsonl", ""), readJsonl(path.join(devDir, f)).length]),
+  fs
+    .readdirSync(devDir)
+    .map((f) => [f.replace(".jsonl", ""), readJsonl(path.join(devDir, f)).length]),
 );
 const testCounts = Object.fromEntries(
-  fs.readdirSync(testDir).map((f) => [f.replace(".jsonl", ""), readJsonl(path.join(testDir, f)).length]),
+  fs
+    .readdirSync(testDir)
+    .map((f) => [f.replace(".jsonl", ""), readJsonl(path.join(testDir, f)).length]),
 );
 
 const resultsFile = path.resolve(__dirname, "accuracy_results.json");

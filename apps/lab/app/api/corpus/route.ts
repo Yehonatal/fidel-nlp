@@ -1,10 +1,19 @@
-import { NextRequest, NextResponse } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
 import { nlp } from "@/lib/nlp";
+import { MAX_LAB_DOCS, readBoundedJson, requireLabAuth } from "@/lib/route-guard";
 
 export async function POST(req: NextRequest) {
+  const authError = await requireLabAuth();
+  if (authError) return authError;
+
+  const { data: body, errorResponse } = await readBoundedJson<{
+    documents?: Array<{ id: string; content: string }>;
+  }>(req);
+  if (errorResponse) return errorResponse;
+
   try {
-    const { documents }: { documents: Array<{ id: string; content: string }> } = await req.json();
-    if (!Array.isArray(documents)) {
+    const documents = body?.documents;
+    if (!Array.isArray(documents) || documents.length > MAX_LAB_DOCS) {
       return NextResponse.json({ error: "Missing or invalid documents array" }, { status: 400 });
     }
 
@@ -13,16 +22,17 @@ export async function POST(req: NextRequest) {
     const invertedIndex: Record<string, Array<{ id: string; count: number }>> = {};
     const unreducedTokens: string[] = [];
 
-    documents.forEach((doc) => {
+    for (const doc of documents) {
+      if (!doc || typeof doc.id !== "string" || typeof doc.content !== "string") continue;
       const normalized = nlp.normalize(doc.content);
       const lexed = nlp.lexAnalyze(normalized);
       const cleaned = nlp.removeStopwords(lexed);
       const tokens = cleaned.split(/\s+/).filter(Boolean);
       totalTokens += tokens.length;
 
-      tokens.forEach((w) => {
+      for (const w of tokens) {
         const stemmed = nlp.stem(w);
-        if (!stemmed) return;
+        if (!stemmed) continue;
 
         if (stemmed === w && w.length > 3) {
           unreducedTokens.push(w);
@@ -38,12 +48,11 @@ export async function POST(req: NextRequest) {
         } else {
           invertedIndex[stemmed].push({ id: doc.id, count: 1 });
         }
-      });
-    });
+      }
+    }
 
     const elapsedMs = Date.now() - startTime;
     const uniqueStems = Object.keys(invertedIndex).length;
-
     const uniqueUnreduced = Array.from(new Set(unreducedTokens)).slice(0, 50);
 
     return NextResponse.json({
@@ -56,7 +65,10 @@ export async function POST(req: NextRequest) {
         unreducedTokens: uniqueUnreduced,
       },
     });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message || "An error occurred" }, { status: 500 });
+  } catch (error) {
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : "An error occurred" },
+      { status: 500 },
+    );
   }
 }

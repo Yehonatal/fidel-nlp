@@ -1,5 +1,3 @@
-import React from "react";
-
 interface KeywordCloudProps {
   keywords: Array<[string, number]>;
   onKeywordClick?: (keyword: string) => void;

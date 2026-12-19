@@ -125,6 +125,15 @@ function transliterateFromLatin(
   return transWord;
 }
 
+function validateOnUnmapped(mode: string): UnmappedBehavior {
+  if (mode === "passthrough" || mode === "strip" || mode === "error") {
+    return mode;
+  }
+  throw new Error(
+    `Invalid onUnmapped mode '${mode}'. Expected 'passthrough', 'strip', or 'error'.`,
+  );
+}
+
 /**
  * @deprecated Internal fallback only. Use {@link felig_transliterate} instead.
  */
@@ -135,7 +144,7 @@ export function sera_transliterate(
   options?: TransliterateOptions,
 ) {
   if (!word) return "";
-  const onUnmapped: UnmappedBehavior = options?.onUnmapped ?? "passthrough";
+  const onUnmapped = validateOnUnmapped(options?.onUnmapped ?? "passthrough");
   const lookupTable = pack.transliteration.sera.map;
   if (lang === "am") {
     return transliterateToLatin(word, lookupTable, onUnmapped);
@@ -159,7 +168,7 @@ export function felig_transliterate(
   options?: TransliterateOptions,
 ) {
   if (!word) return "";
-  const onUnmapped: UnmappedBehavior = options?.onUnmapped ?? "passthrough";
+  const onUnmapped = validateOnUnmapped(options?.onUnmapped ?? "passthrough");
   const lookupTable = pack.transliteration.felig.map;
   if (lang === "am") {
     return transliterateToLatin(word, lookupTable, onUnmapped);

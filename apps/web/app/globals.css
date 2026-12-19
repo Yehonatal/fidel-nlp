@@ -4,9 +4,9 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @font-face {
-    font-family: "Loga";
-    src: url("/Loga_Light_4c025211ef.ttf") format("truetype");
-    font-style: normal;
+  font-family: "Loga";
+  src: url("/Loga_Light_4c025211ef.ttf") format("truetype");
+  font-style: normal;
 }
 
 @theme {
@@ -99,7 +99,9 @@ body {
   font-family: var(--font-sans);
   background-color: var(--bg);
   color: var(--fg);
-  transition: background-color 0.2s ease, color 0.2s ease;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
   position: relative;
   color-scheme: light;
 }
@@ -144,7 +146,9 @@ select:-webkit-autofill {
 }
 
 /* ── Invisible Scrollbar Globally ────────────────────────── */
-html, body, * {
+html,
+body,
+* {
   scrollbar-width: none;
   -ms-overflow-style: none;
 }

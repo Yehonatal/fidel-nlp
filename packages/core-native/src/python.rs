@@ -24,8 +24,8 @@ impl PyNormalizer {
     ) -> Self {
         let mut rust_char_map = HashMap::new();
         for (k, v) in char_map {
-            if let (Some(kc), Some(vc)) = (k.chars().next(), v.chars().next()) {
-                rust_char_map.insert(kc, vc);
+            if let Some(kc) = k.chars().next() {
+                rust_char_map.insert(kc, v);
             }
         }
 

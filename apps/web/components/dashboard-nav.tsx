@@ -1,26 +1,26 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import {
+  BarChart3,
+  BookOpen,
+  ChevronsUpDown,
+  Key,
+  Layers,
+  LayoutDashboard,
+  LogOut,
+  Moon,
+  PanelLeft,
+  PanelLeftClose,
+  Settings,
+  Sparkles,
+  Sun,
+  Terminal,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { signOut } from "@/lib/auth-client";
 import { useTheme } from "./theme-toggle";
-import {
-  LayoutDashboard,
-  Key,
-  BarChart3,
-  Settings,
-  LogOut,
-  PanelLeftClose,
-  PanelLeft,
-  BookOpen,
-  Layers,
-  Sparkles,
-  Terminal,
-  ChevronsUpDown,
-  Sun,
-  Moon,
-} from "lucide-react";
 
 interface NavItem {
   label: string;
@@ -176,11 +176,7 @@ export default function DashboardNav({ user }: DashboardNavProps) {
           title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
           aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
         >
-          {isCollapsed ? (
-            <PanelLeft className="w-4 h-4" />
-          ) : (
-            <PanelLeftClose className="w-4 h-4" />
-          )}
+          {isCollapsed ? <PanelLeft className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
         </button>
       </div>
 
@@ -245,7 +241,9 @@ export default function DashboardNav({ user }: DashboardNavProps) {
           <div
             role="menu"
             className={`absolute rounded-md border border-black/[0.1] dark:border-white/[0.1] bg-[#fafaf9] dark:bg-[#0e0e10] shadow-lg shadow-black/[0.06] dark:shadow-black/40 py-1 z-50 ${
-              isCollapsed ? "bottom-2.5 left-full ml-2 w-56" : "bottom-full left-2.5 right-2.5 mb-1.5"
+              isCollapsed
+                ? "bottom-2.5 left-full ml-2 w-56"
+                : "bottom-full left-2.5 right-2.5 mb-1.5"
             }`}
           >
             {isCollapsed && (

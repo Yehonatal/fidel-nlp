@@ -29,7 +29,12 @@ SUITES = [
 def run_case(c: dict, use_native: bool):
     fn = c["fn"]
     if fn == "normalize":
-        got = pipeline.normalize(c["input"]) if use_native else ft.normalize(c["input"], am_pack)
+        expand_lab = (c.get("options") or {}).get("expandLabialized")
+        got = (
+            pipeline.normalize(c["input"], expand_lab)
+            if use_native
+            else ft.normalize(c["input"], am_pack, expand_lab)
+        )
         assert got == c["expected"], f"{got!r} != {c['expected']!r}"
     elif fn == "transliterate_roundtrip":
         scheme = c.get("scheme", "felig")
@@ -81,7 +86,11 @@ def run_case(c: dict, use_native: bool):
         got = pipeline.sentence_tokenize(c["input"]) if use_native else ft.sentence_tokenize(c["input"], am_pack)
         assert got == c["expected"], f"{got!r} != {c['expected']!r}"
     elif fn == "ethiopic_to_arabic":
-        got = ft.ethiopic_to_arabic_number(c["input"], am_pack)
+        got = (
+            pipeline.ethiopic_to_arabic_number(c["input"])
+            if use_native
+            else ft.ethiopic_to_arabic_number(c["input"], am_pack)
+        )
         assert got == c["expected"], f"{got!r} != {c['expected']!r}"
     elif fn == "convert_numbers":
         got = pipeline.convert_numbers(c["input"]) if use_native else ft.convert_numbers(c["input"], am_pack)

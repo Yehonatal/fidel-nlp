@@ -1,5 +1,5 @@
-import { getRequiredSession } from "@/lib/session";
 import { listApiKeys } from "@/lib/api-keys";
+import { getRequiredSession } from "@/lib/session";
 import ApiKeysClient from "./api-keys-client";
 
 export default async function ApiKeysPage() {

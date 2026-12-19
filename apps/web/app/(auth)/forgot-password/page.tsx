@@ -1,9 +1,9 @@
 "use client";
 
+import { Loader2 } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
-import Link from "next/link";
-import { Loader2 } from "lucide-react";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
@@ -46,8 +46,9 @@ export default function ForgotPasswordPage() {
               Check your email
             </h1>
             <p className="text-sm text-[#666661] dark:text-[#8e8e93] leading-relaxed">
-              If an account exists for <span className="text-[#111110] dark:text-[#f4f4f5]">{email}</span>,
-              you&apos;ll receive a password reset link shortly.
+              If an account exists for{" "}
+              <span className="text-[#111110] dark:text-[#f4f4f5]">{email}</span>, you&apos;ll
+              receive a password reset link shortly.
             </p>
           </div>
 

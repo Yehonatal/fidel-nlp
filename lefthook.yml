@@ -12,9 +12,8 @@ pre-commit:
       run: pnpm cspell --config .cspellrc.json --cache --no-progress --no-summary --no-must-find-files {staged_files}
     format:
       glob: "docs/**/*.{md,mdx}"
-      root: "docs/"
-      run: node_modules/.bin/remark {staged_files} --output --quiet
+      run: pnpm remark {staged_files} --output --quiet
       stage_fixed: true
     lockfile:
-      glob: "{package.json,pnpm-lock.yaml,pnpm-workspace.yaml,packages/*/package.json}"
+      glob: "{package.json,pnpm-lock.yaml,pnpm-workspace.yaml,packages/*/package.json,apps/*/package.json}"
       run: pnpm install --frozen-lockfile --ignore-scripts

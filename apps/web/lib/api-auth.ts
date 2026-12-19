@@ -1,8 +1,23 @@
-import { NextRequest, NextResponse } from "next/server";
-import { validateApiKey } from "@/lib/api-keys";
-import { apiRateLimit, apiRateLimitPro } from "@/lib/rate-limit";
 import { db, usageLogs, users } from "@fidel-tools/db";
 import { eq } from "drizzle-orm";
+import { type NextRequest, NextResponse } from "next/server";
+import { validateApiKey } from "@/lib/api-keys";
+import { apiRateLimit, apiRateLimitPro } from "@/lib/rate-limit";
+
+function countTokensFromBody(body: unknown): number {
+  if (!body || typeof body !== "object") return 0;
+  const record = body as Record<string, unknown>;
+  if (typeof record.text === "string") {
+    return record.text.split(/\s+/).filter(Boolean).length;
+  }
+  if (typeof record.word === "string") {
+    return record.word.trim() ? 1 : 0;
+  }
+  if (Array.isArray(record.words)) {
+    return record.words.length;
+  }
+  return 0;
+}
 
 export async function withApiAuth(
   req: NextRequest,
@@ -10,7 +25,7 @@ export async function withApiAuth(
 ): Promise<NextResponse> {
   const start = Date.now();
   const raw =
-    req.headers.get("x-api-key") ?? req.headers.get("authorization")?.replace("Bearer ", "");
+    req.headers.get("x-api-key") ?? req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
 
   if (!raw) {
     return NextResponse.json(
@@ -19,29 +34,56 @@ export async function withApiAuth(
     );
   }
 
-  const { valid, userId, keyId } = await validateApiKey(raw);
-  if (!valid || !userId || !keyId) {
-    return NextResponse.json({ error: "Invalid or revoked API key." }, { status: 401 });
+  let userId: string;
+  let keyId: string;
+  let limit: number;
+  let remaining: number;
+
+  try {
+    const authResult = await validateApiKey(raw);
+    if (!(authResult.valid && authResult.userId && authResult.keyId)) {
+      return NextResponse.json({ error: "Invalid or revoked API key." }, { status: 401 });
+    }
+    userId = authResult.userId;
+    keyId = authResult.keyId;
+
+    const [user] = await db.select({ tier: users.tier }).from(users).where(eq(users.id, userId));
+    const limiter = user?.tier === "pro" ? apiRateLimitPro : apiRateLimit;
+
+    const rl = await limiter.limit(userId);
+    limit = rl.limit;
+    remaining = rl.remaining;
+    if (!rl.success) {
+      return NextResponse.json(
+        { error: "Rate limit exceeded. Please slow down." },
+        {
+          status: 429,
+          headers: {
+            "X-RateLimit-Limit": String(rl.limit),
+            "X-RateLimit-Remaining": String(rl.remaining),
+            "X-RateLimit-Reset": String(rl.reset),
+            "Retry-After": String(Math.ceil((rl.reset - Date.now()) / 1000)),
+          },
+        },
+      );
+    }
+  } catch (err) {
+    console.error("API auth/rate-limit check failed:", err);
+    return NextResponse.json(
+      { error: "Authentication service temporarily unavailable." },
+      { status: 503 },
+    );
   }
 
-  // Fetch user tier for rate limit selection
-  const [user] = await db.select({ tier: users.tier }).from(users).where(eq(users.id, userId));
-  const limiter = user?.tier === "pro" ? apiRateLimitPro : apiRateLimit;
-
-  const { success, limit, remaining, reset } = await limiter.limit(userId);
-  if (!success) {
-    return NextResponse.json(
-      { error: "Rate limit exceeded. Please slow down." },
-      {
-        status: 429,
-        headers: {
-          "X-RateLimit-Limit": String(limit),
-          "X-RateLimit-Remaining": String(remaining),
-          "X-RateLimit-Reset": String(reset),
-          "Retry-After": String(Math.ceil((reset - Date.now()) / 1000)),
-        },
-      },
-    );
+  let tokensProcessed = 0;
+  if (req.method === "POST" || req.method === "PUT" || req.method === "PATCH") {
+    try {
+      const cloned = req.clone();
+      const body = await cloned.json().catch(() => null);
+      tokensProcessed = countTokensFromBody(body);
+    } catch {
+      // ignore non-JSON bodies
+    }
   }
 
   let response: NextResponse;
@@ -61,10 +103,10 @@ export async function withApiAuth(
       method: req.method,
       statusCode: response.status,
       latencyMs: Date.now() - start,
+      tokensProcessed,
     })
     .catch(console.error);
 
-  // Add rate limit headers to all responses
   response.headers.set("X-RateLimit-Limit", String(limit));
   response.headers.set("X-RateLimit-Remaining", String(remaining));
 

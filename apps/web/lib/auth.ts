@@ -1,9 +1,9 @@
+import { dash } from "@better-auth/infra";
+import { db, schema } from "@fidel-tools/db";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
-import { db, schema } from "@fidel-tools/db";
-import { dash } from "@better-auth/infra";
-import { sendVerificationEmail, sendPasswordResetEmail, sendWelcomeEmail } from "@/lib/email";
+import { sendPasswordResetEmail, sendVerificationEmail } from "@/lib/email";
 
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
@@ -25,8 +25,9 @@ export const auth = betterAuth({
   trustedOrigins: [
     "http://localhost:3000",
     "http://localhost:3001",
+    "https://fidel.tools",
     "https://fidel-nlp.vercel.app",
-    "https://*.vercel.app",
+    ...(process.env.VERCEL_URL ? [`https://${process.env.VERCEL_URL}`] : []),
   ],
 
   emailAndPassword: {
@@ -59,6 +60,9 @@ export const auth = betterAuth({
   },
 
   user: {
+    deleteUser: {
+      enabled: true,
+    },
     additionalFields: {
       tier: {
         type: "string",

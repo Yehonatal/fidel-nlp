@@ -47,7 +47,10 @@ const ORDER_VOWELS = ["e", "u", "i", "a", "E", "", "o", "Wa"];
 
 // Vowel-initial families (glottal/pharyngeal)
 const VOWEL_FAMILIES = [
-  { chars: ["አ", "ኡ", "ኢ", "ኣ", "ኤ", "እ", "ኦ", "ኧ"], values: ["a", "u", "i", "a", "E", "I", "o", "e"] },
+  {
+    chars: ["አ", "ኡ", "ኢ", "ኣ", "ኤ", "እ", "ኦ", "ኧ"],
+    values: ["a", "u", "i", "a", "E", "I", "o", "e"],
+  },
   { chars: ["ዐ", "ዑ", "ዒ", "ዓ", "ዔ", "ዕ", "ዖ"], values: ["a", "u", "i", "a", "E", "I", "o"] },
 ];
 
@@ -108,21 +111,12 @@ function buildNormalizationConfig() {
   charMap["ሃ"] = "ሀ";
   charMap["ሗ"] = "ኋ";
 
-  mapOrders(
-    ["ሠ", "ሡ", "ሢ", "ሣ", "ሤ", "ሥ", "ሦ", "ሧ"],
-    ["ሰ", "ሱ", "ሲ", "ሳ", "ሴ", "ስ", "ሶ", "ሷ"],
-  );
+  mapOrders(["ሠ", "ሡ", "ሢ", "ሣ", "ሤ", "ሥ", "ሦ", "ሧ"], ["ሰ", "ሱ", "ሲ", "ሳ", "ሴ", "ስ", "ሶ", "ሷ"]);
 
-  mapOrders(
-    ["ዐ", "ዑ", "ዒ", "ዓ", "ዔ", "ዕ", "ዖ"],
-    ["አ", "ኡ", "ኢ", "አ", "ኤ", "እ", "ኦ"],
-  );
+  mapOrders(["ዐ", "ዑ", "ዒ", "ዓ", "ዔ", "ዕ", "ዖ"], ["አ", "ኡ", "ኢ", "አ", "ኤ", "እ", "ኦ"]);
   charMap["ኣ"] = "አ";
 
-  mapOrders(
-    ["ፀ", "ፁ", "ፂ", "ፃ", "ፄ", "ፅ", "ፆ"],
-    ["ጸ", "ጹ", "ጺ", "ጻ", "ጼ", "ጽ", "ጾ"],
-  );
+  mapOrders(["ፀ", "ፁ", "ፂ", "ፃ", "ፄ", "ፅ", "ፆ"], ["ጸ", "ጹ", "ጺ", "ጻ", "ጼ", "ጽ", "ጾ"]);
 
   // Note: ኸ family is intentionally NOT mapped to ሀ
 
@@ -318,14 +312,14 @@ function updateTokenizationConfig(tok, charMap) {
     // Key first 2 chars (normalized) must include first char of expansion[0]
     const kChars = Array.from(k).slice(0, 3).map(normChar);
     const expFirst = val[0] ? normChar(Array.from(val[0])[0]) : "";
-    if (!expFirst || !kChars.includes(expFirst)) continue;
+    if (!(expFirst && kChars.includes(expFirst))) continue;
     cleanedExceptions[k] = val;
   }
 
   return {
     split_on_spaces: true,
     sentence_boundaries: ["።", "፧", "፨", "፡፡", "?", "!", "."],
-    punctuation: ["፣", "፤", "፥", "፦", "«", "»", ",", "(", ")", "\""],
+    punctuation: ["፣", "፤", "፥", "፦", "«", "»", ",", "(", ")", '"'],
     exceptions: cleanedExceptions,
   };
 }

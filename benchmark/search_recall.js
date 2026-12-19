@@ -104,6 +104,10 @@ const results = {
 const outPath = path.resolve(__dirname, "search_recall_results.json");
 fs.writeFileSync(outPath, JSON.stringify(results, null, 2) + "\n", "utf8");
 
-console.log(`Search Recall Benchmark (${results.documentCount} docs, ${results.queryCount} queries):`);
+console.log(
+  `Search Recall Benchmark (${results.documentCount} docs, ${results.queryCount} queries):`,
+);
 console.log(`  Without Fidel Tools (exact token): ${results.baselineRecall.toFixed(2)}%`);
-console.log(`  With Fidel Tools (norm + stem)   : ${results.fidelRecall.toFixed(2)}% (+${results.absoluteGain.toFixed(2)}%)`);
+console.log(
+  `  With Fidel Tools (norm + stem)   : ${results.fidelRecall.toFixed(2)}% (+${results.absoluteGain.toFixed(2)}%)`,
+);

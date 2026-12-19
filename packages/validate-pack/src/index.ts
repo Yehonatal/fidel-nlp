@@ -46,7 +46,9 @@ export function validatePack(pack: any, options: ValidationOptions = {}): Valida
       } else {
         unicode_ranges.forEach((r: any, idx: number) => {
           if (typeof r !== "string" || !/^[0-9a-fA-F]{1,6}(-[0-9a-fA-F]{1,6})?$/.test(r)) {
-            errors.push(`meta.unicode_ranges[${idx}] must be a valid hex range (e.g. '1200-137F').`);
+            errors.push(
+              `meta.unicode_ranges[${idx}] must be a valid hex range (e.g. '1200-137F').`,
+            );
           } else {
             const [sHex, eHex] = r.split("-");
             const start = Number.parseInt(sHex, 16);
@@ -280,7 +282,11 @@ export function validatePack(pack: any, options: ValidationOptions = {}): Valida
     }
 
     if (suffix_rewrites !== undefined) {
-      if (!suffix_rewrites || typeof suffix_rewrites !== "object" || Array.isArray(suffix_rewrites)) {
+      if (
+        !suffix_rewrites ||
+        typeof suffix_rewrites !== "object" ||
+        Array.isArray(suffix_rewrites)
+      ) {
         errors.push("stemmer.suffix_rewrites must be an object.");
       } else {
         validateMapObject("stemmer.suffix_rewrites", suffix_rewrites, errors);
@@ -352,8 +358,11 @@ export function validatePack(pack: any, options: ValidationOptions = {}): Valida
       } else {
         validateMapObject("numbers.ethiopic_to_arabic", map, errors);
         for (const [k, v] of Object.entries(map)) {
-          if (typeof v === "string" && (!v.trim() || !Number.isFinite(Number(v)))) {
-            errors.push(`numbers.ethiopic_to_arabic['${k}'] must be a numeric string.`);
+          if (typeof v === "string") {
+            const parsed = Number(v);
+            if (!(v.trim() && Number.isFinite(parsed)) || parsed <= 0) {
+              errors.push(`numbers.ethiopic_to_arabic['${k}'] must be a positive numeric string.`);
+            }
           }
         }
       }
@@ -610,7 +619,7 @@ export function fixPack(pack: any): { fixedPack: any; fixedCount: number } {
   const fixedPack = structuredClone(pack);
   let fixedCount = 0;
 
-  // 1. Remove self-mappings & flatten 2-hop non-cyclic chains in normalization maps
+  // 1. Remove self-mappings & flatten acyclic multi-hop chains in normalization maps
   if (fixedPack.normalization?.char_map && typeof fixedPack.normalization.char_map === "object") {
     const cm = fixedPack.normalization.char_map as Record<string, any>;
     for (const [k, v] of Object.entries(cm)) {
@@ -619,11 +628,31 @@ export function fixPack(pack: any): { fixedPack: any; fixedCount: number } {
         fixedCount++;
       }
     }
-    for (const [k, v] of Object.entries(cm)) {
-      if (typeof v === "string" && v in cm && cm[v] !== k && typeof cm[v] === "string") {
-        cm[k] = cm[v];
-        fixedCount++;
+    // Follow each chain with a visited set so cycles of any length are left untouched
+    const resolved = new Map<string, string>();
+    for (const startKey of Object.keys(cm)) {
+      const startVal = cm[startKey];
+      if (typeof startVal !== "string" || !(startVal in cm)) continue;
+      const visited = new Set<string>([startKey]);
+      let curr = startVal;
+      let isCycle = false;
+      while (typeof curr === "string" && curr in cm) {
+        if (visited.has(curr)) {
+          isCycle = true;
+          break;
+        }
+        visited.add(curr);
+        const next = cm[curr];
+        if (typeof next !== "string") break;
+        curr = next;
       }
+      if (!isCycle && curr !== startVal) {
+        resolved.set(startKey, curr);
+      }
+    }
+    for (const [k, finalTarget] of resolved.entries()) {
+      cm[k] = finalTarget;
+      fixedCount++;
     }
   }
 
@@ -642,7 +671,7 @@ export function fixPack(pack: any): { fixedPack: any; fixedCount: number } {
 
   // 2. Clean & deduplicate stemmer arrays
   if (fixedPack.stemmer && typeof fixedPack.stemmer === "object") {
-    for (const field of ["prefixes", "suffixes", "protected_words"] as const) {
+    for (const field of ["prefixes", "suffixes", "protected_words", "lexicon"] as const) {
       if (Array.isArray(fixedPack.stemmer[field])) {
         const res = fixStringArray(fixedPack.stemmer[field]);
         fixedPack.stemmer[field] = res.next;

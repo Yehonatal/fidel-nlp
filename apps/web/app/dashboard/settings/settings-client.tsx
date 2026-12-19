@@ -1,9 +1,9 @@
 "use client";
 
+import { Check } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
-import { useRouter } from "next/navigation";
-import { Check } from "lucide-react";
 
 interface SettingsClientProps {
   user: {
@@ -24,7 +24,11 @@ export default function SettingsClient({ user }: SettingsClientProps) {
     setProfileSaving(true);
     setProfileMsg(null);
     try {
-      await authClient.updateUser({ name });
+      const { error } = await authClient.updateUser({ name });
+      if (error) {
+        setProfileMsg(`Failed to update profile: ${error.message || "Unknown error."}`);
+        return;
+      }
       setProfileMsg("Profile updated successfully.");
       router.refresh();
     } catch {
@@ -44,11 +48,15 @@ export default function SettingsClient({ user }: SettingsClientProps) {
     setPwdSaving(true);
     setPwdMsg(null);
     try {
-      await authClient.changePassword({
+      const { error } = await authClient.changePassword({
         currentPassword: currentPwd,
         newPassword: newPwd,
         revokeOtherSessions: true,
       });
+      if (error) {
+        setPwdMsg(`Failed to change password: ${error.message || "Check your current password."}`);
+        return;
+      }
       setPwdMsg("Password changed. Other sessions revoked.");
       setCurrentPwd("");
       setNewPwd("");
@@ -66,7 +74,12 @@ export default function SettingsClient({ user }: SettingsClientProps) {
   async function handleDelete() {
     setDeleting(true);
     try {
-      await authClient.deleteUser({ password: deletePwd });
+      const { error } = await authClient.deleteUser({ password: deletePwd });
+      if (error) {
+        alert(error.message || "Failed to delete account. Check your password.");
+        setDeleting(false);
+        return;
+      }
       router.push("/");
     } catch {
       alert("Failed to delete account. Check your password.");

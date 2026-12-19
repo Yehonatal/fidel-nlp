@@ -1,40 +1,27 @@
 import type { LanguagePack } from "@fidel-tools/core";
-import { Pipeline } from "@fidel-tools/core";
 
-// Cache for language packs and pipeline instances
 const packCache = new Map<string, LanguagePack>();
-const pipelineCache = new Map<string, Pipeline>();
 
-// Registry of available packs - loaded lazily
 const PACK_REGISTRY: Record<string, () => Promise<LanguagePack>> = {
   am: () => import("@fidel-tools/lang-am").then((m) => m.default),
 };
 
-export const SUPPORTED_LANGS = Object.keys(PACK_REGISTRY); // ["am"]
+export const SUPPORTED_LANGS = Object.keys(PACK_REGISTRY);
 
 export async function getPack(lang: string): Promise<LanguagePack> {
-  if (packCache.has(lang)) {
-    return packCache.get(lang)!;
+  const cached = packCache.get(lang);
+  if (cached) {
+    return cached;
   }
 
-  if (!PACK_REGISTRY[lang]) {
+  const loader = PACK_REGISTRY[lang];
+  if (!loader) {
     throw new Error(
       `Language "${lang}" is not supported. Available: ${SUPPORTED_LANGS.join(", ")}`,
     );
   }
 
-  const pack = await PACK_REGISTRY[lang]();
+  const pack = await loader();
   packCache.set(lang, pack);
   return pack;
-}
-
-export async function getPipeline(lang: string): Promise<Pipeline> {
-  if (pipelineCache.has(lang)) {
-    return pipelineCache.get(lang)!;
-  }
-
-  const pack = await getPack(lang);
-  const pipeline = new Pipeline(pack);
-  pipelineCache.set(lang, pipeline);
-  return pipeline;
 }

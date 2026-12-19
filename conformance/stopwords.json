@@ -23,7 +23,21 @@
   {
     "fn": "remove_stopwords_tokens",
     "input": "ሀገር ህዝብ ልጅ ሰው ስራ መንግስት ከተማ ዜና ችግር ጥሩ መልካም ተማሪዎች ዶክተር",
-    "must_keep": ["ሀገር", "ህዝብ", "ልጅ", "ሰው", "ስራ", "መንግስት", "ከተማ", "ዜና", "ችግር", "ጥሩ", "መልካም", "ተማሪዎች", "ዶክተር"],
+    "must_keep": [
+      "ሀገር",
+      "ህዝብ",
+      "ልጅ",
+      "ሰው",
+      "ስራ",
+      "መንግስት",
+      "ከተማ",
+      "ዜና",
+      "ችግር",
+      "ጥሩ",
+      "መልካም",
+      "ተማሪዎች",
+      "ዶክተር"
+    ],
     "must_drop": [],
     "note": "Content words must not be in stopwords"
   },
@@ -33,5 +47,19 @@
     "must_keep": ["ሞባይል", "ኮምፒዩተር", "ቤት"],
     "must_drop": ["ይህ", "እና", "ወደ", "ከእነዚህ", "ከ", "ጋር"],
     "note": "Function words and prefixed stopwords removed cleanly without orphaned affixes"
+  },
+  {
+    "fn": "remove_stopwords_tokens",
+    "input": "ይህ ጥሩ ነው።",
+    "must_keep": ["ጥሩ"],
+    "must_drop": ["ይህ", "ነው"],
+    "note": "Stopword adjacent to Ethiopic full stop ። must be removed"
+  },
+  {
+    "fn": "remove_stopwords_tokens",
+    "input": "ይህ፡ነው።",
+    "must_keep": [],
+    "must_drop": ["ይህ", "ነው"],
+    "note": "Stopwords separated by Ethiopic wordspace ፡ must be removed"
   }
 ]

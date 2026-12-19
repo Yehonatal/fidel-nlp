@@ -14,7 +14,7 @@ interface CachedWordTokenizer {
 const wordTokenizerCache = new WeakMap<LanguagePack, CachedWordTokenizer>();
 
 function escapeRegExp(str: string): string {
-  return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return str.replace(/[.*+?^${}()|[\]\\-]/g, "\\$&");
 }
 
 function isTokenLetter(cp: number): boolean {
@@ -37,9 +37,16 @@ function replaceAtTokenBoundaries(
   let idx = text.indexOf(key, pos);
   if (idx === -1) return text;
 
+  const hasSep = key.includes("/") || key.includes(".");
   let out = "";
   while (idx !== -1) {
-    const prevOk = idx === 0 || !isTokenLetter(text.codePointAt(idx - 1) ?? 0);
+    const prevChar = idx > 0 ? text[idx - 1] : "";
+    const prevOk =
+      idx === 0 ||
+      !isTokenLetter(text.codePointAt(idx - 1) ?? 0) ||
+      (hasSep &&
+        (prevChar === "የ" || prevChar === "በ" || prevChar === "ከ" || prevChar === "ለ") &&
+        (idx - 1 === 0 || !isTokenLetter(text.codePointAt(idx - 2) ?? 0)));
     const endIdx = idx + key.length;
     const nextOk = endIdx >= text.length || !isTokenLetter(text.codePointAt(endIdx) ?? 0);
 
@@ -68,9 +75,9 @@ function getCachedWordTokenizer(pack: LanguagePack): CachedWordTokenizer {
     const punctuation = pack.tokenization?.punctuation ?? DEFAULT_PUNCTUATION;
     const splitOnSpaces = pack.tokenization?.split_on_spaces ?? true;
 
-    const allDelims = Array.from(new Set<string>(["፡", ...boundaries, ...punctuation, "፧", "፨", "«", "»"])).filter(
-      Boolean,
-    );
+    const allDelims = Array.from(
+      new Set<string>(["፡", ...boundaries, ...punctuation, "፧", "፨", "«", "»"]),
+    ).filter(Boolean);
     const multiDelims = allDelims.filter((d) => d.length > 1).sort((a, b) => b.length - a.length);
     const singleDelims = allDelims.filter((d) => d.length === 1);
 

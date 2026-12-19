@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import { Plus, RefreshCw, Search, Trash2 } from "lucide-react";
+import type React from "react";
+import { useEffect, useState } from "react";
 import CodeSnippet from "@/components/CodeSnippet";
 import TokenBadge from "@/components/TokenBadge";
-import { Search, Plus, RefreshCw, Trash2 } from "lucide-react";
 
 export default function SearchPage() {
   const [query, setQuery] = useState("ሐኪም");
@@ -110,7 +111,6 @@ console.log(results); // sorted by TF-IDF score`;
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Left panel: Add documents & Search controls */}
           <div className="lg:col-span-1 space-y-6">
-            
             {/* Search Input bar */}
             <form onSubmit={handleSearchSubmit} className="premium-card p-4 flex gap-2">
               <input
@@ -135,13 +135,15 @@ console.log(results); // sorted by TF-IDF score`;
                   Document Corpus ({docs.length})
                 </span>
               </div>
-              
+
               {/* Document list */}
               <div className="divide-y divide-zinc-200 dark:divide-zinc-900 overflow-y-auto max-h-[220px]">
                 {docs.map((doc) => (
                   <div key={doc.id} className="p-3 flex items-start justify-between gap-3 text-xs">
                     <div className="space-y-1">
-                      <span className="text-[9px] font-bold text-blue-500 font-mono">{doc.id.toUpperCase()}</span>
+                      <span className="text-[9px] font-bold text-blue-500 font-mono">
+                        {doc.id.toUpperCase()}
+                      </span>
                       <p className="text-zinc-650 dark:text-zinc-400 font-medium">{doc.content}</p>
                     </div>
                     <button
@@ -155,7 +157,10 @@ console.log(results); // sorted by TF-IDF score`;
               </div>
 
               {/* Add document form */}
-              <form onSubmit={handleAddDocument} className="p-3 bg-zinc-50 dark:bg-zinc-955/60 border-t border-zinc-200 dark:border-zinc-900 flex gap-2">
+              <form
+                onSubmit={handleAddDocument}
+                className="p-3 bg-zinc-50 dark:bg-zinc-955/60 border-t border-zinc-200 dark:border-zinc-900 flex gap-2"
+              >
                 <input
                   type="text"
                   value={newDocText}
@@ -226,7 +231,9 @@ console.log(results); // sorted by TF-IDF score`;
                     {/* Query stems visual badge helper */}
                     {queryStems.length > 0 && (
                       <div className="flex gap-1.5 items-center flex-wrap">
-                        <span className="text-[9px] font-bold text-zinc-405 dark:text-zinc-550 uppercase tracking-widest font-mono">Query tokens:</span>
+                        <span className="text-[9px] font-bold text-zinc-405 dark:text-zinc-550 uppercase tracking-widest font-mono">
+                          Query tokens:
+                        </span>
                         {queryStems.map((stem, i) => (
                           <TokenBadge key={i} token={stem} />
                         ))}
@@ -276,7 +283,9 @@ console.log(results); // sorted by TF-IDF score`;
                         {rawIndex ? (
                           Object.entries(rawIndex).map(([term, docIds]: any) => (
                             <tr key={term} className="hover:bg-zinc-50/40">
-                              <td className="px-4 py-2.5 font-bold text-blue-600 dark:text-sky-400">{term}</td>
+                              <td className="px-4 py-2.5 font-bold text-blue-600 dark:text-sky-400">
+                                {term}
+                              </td>
                               <td className="px-4 py-2.5">{docIds.join(", ").toUpperCase()}</td>
                             </tr>
                           ))
@@ -299,7 +308,9 @@ console.log(results); // sorted by TF-IDF score`;
                         <tr className="bg-zinc-50 dark:bg-zinc-955 text-zinc-500 font-bold border-b border-zinc-200 dark:border-zinc-900">
                           <th className="px-4 py-2.5">Term</th>
                           {docs.map((d) => (
-                            <th key={d.id} className="px-4 py-2.5 uppercase text-[9px]">{d.id} TF-IDF</th>
+                            <th key={d.id} className="px-4 py-2.5 uppercase text-[9px]">
+                              {d.id} TF-IDF
+                            </th>
                           ))}
                         </tr>
                       </thead>
@@ -307,7 +318,9 @@ console.log(results); // sorted by TF-IDF score`;
                         {rawWeights ? (
                           Object.entries(rawWeights).map(([term, docWeights]: any) => (
                             <tr key={term} className="hover:bg-zinc-50/40">
-                              <td className="px-4 py-2.5 font-bold text-zinc-800 dark:text-zinc-350">{term}</td>
+                              <td className="px-4 py-2.5 font-bold text-zinc-800 dark:text-zinc-350">
+                                {term}
+                              </td>
                               {docs.map((d) => (
                                 <td key={d.id} className="px-4 py-2.5">
                                   {docWeights[d.id] ? docWeights[d.id].toFixed(4) : "0.0000"}
@@ -317,7 +330,10 @@ console.log(results); // sorted by TF-IDF score`;
                           ))
                         ) : (
                           <tr>
-                            <td colSpan={docs.length + 1} className="text-center py-10 text-zinc-450">
+                            <td
+                              colSpan={docs.length + 1}
+                              className="text-center py-10 text-zinc-450"
+                            >
                               Weight Matrix empty.
                             </td>
                           </tr>

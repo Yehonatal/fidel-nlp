@@ -1,0 +1,11 @@
+.git
+**/node_modules
+.env
+.env.*
+!.env.example
+apps/api/subscribers.json
+**/dist
+**/.next
+packages/core-native/target
+**/coverage
+**/*.abi3.so

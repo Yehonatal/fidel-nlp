@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import { ArrowRightLeft, Keyboard, RefreshCw } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import CodeSnippet from "@/components/CodeSnippet";
 import GeezCharMap from "@/components/GeezCharMap";
-import { Keyboard, ArrowRightLeft, RefreshCw } from "lucide-react";
 
 export default function TransliteratePage() {
   const [text, setText] = useState("ሰላም ጤና ይስጥልኝ።");

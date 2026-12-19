@@ -1,6 +1,6 @@
-import { db, apiKeys } from "@fidel-tools/db";
-import { eq, and } from "drizzle-orm";
+import { apiKeys, db } from "@fidel-tools/db";
 import crypto from "crypto";
+import { and, eq } from "drizzle-orm";
 import { nanoid } from "nanoid";
 
 const PREFIX = "ft_"; // fidel-tools prefix (recognizable in logs)
@@ -19,16 +19,19 @@ export function generateApiKey(): {
 export async function createApiKey(userId: string, name: string, expiresAt?: Date) {
   const { raw, hash, prefix } = generateApiKey();
 
-  await db.insert(apiKeys).values({
-    userId,
-    name,
-    keyHash: hash,
-    keyPrefix: prefix,
-    expiresAt: expiresAt ?? null,
-  });
+  const [inserted] = await db
+    .insert(apiKeys)
+    .values({
+      userId,
+      name,
+      keyHash: hash,
+      keyPrefix: prefix,
+      expiresAt: expiresAt ?? null,
+    })
+    .returning({ id: apiKeys.id });
 
   // Return raw key ONCE — never stored in plain text
-  return { raw, prefix, name };
+  return { id: inserted.id, raw, prefix, name };
 }
 
 export async function validateApiKey(raw: string): Promise<{

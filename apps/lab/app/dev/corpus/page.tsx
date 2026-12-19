@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import { AlertTriangle, FolderArchive } from "lucide-react";
+import { useEffect, useState } from "react";
 import CodeSnippet from "@/components/CodeSnippet";
-import { FolderArchive, AlertTriangle, RefreshCw } from "lucide-react";
 
 const BATCH_1 = [
   {

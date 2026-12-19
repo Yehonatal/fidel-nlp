@@ -1,13 +1,13 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import { Pipeline } from "@fidel-tools/core";
 import amPack from "@fidel-tools/lang-am/am.json";
+import { Play } from "lucide-react";
+import { useEffect, useState } from "react";
 import accuracyData from "../../../../../benchmark/accuracy_results.json";
+import pySpeedData from "../../../../../benchmark/python_speed_results.json";
 import searchRecallData from "../../../../../benchmark/search_recall_results.json";
 import speedData from "../../../../../benchmark/speed_results.json";
-import pySpeedData from "../../../../../benchmark/python_speed_results.json";
-import { Play } from "lucide-react";
 
 const nlp = new Pipeline(amPack as any);
 
@@ -268,15 +268,14 @@ export default function BenchmarksPage() {
           <strong className="font-medium text-[#111110] dark:text-[#f4f4f5]">
             held-out internal evaluation splits
           </strong>{" "}
-          ({accuracyData.metadata.goldStemsCount} real inflected words in a 40/60 dev/test split,
-          a {searchRecallData.documentCount}-document / {searchRecallData.queryCount}-query search
+          ({accuracyData.metadata.goldStemsCount} real inflected words in a 40/60 dev/test split, a{" "}
+          {searchRecallData.documentCount}-document / {searchRecallData.queryCount}-query search
           recall suite, {accuracyData.tokenization.total} sentence tokenization passages, and{" "}
-          {accuracyData.sentiment.total} sentiment test sentences) rather than large-scale
-          annotated Amharic news corpora. Speed and latency numbers are single-machine
-          microbenchmarks that vary by hardware, runtime, and payload size. Treat these scores as
-          regression baselines on the path to{" "}
-          <code className="font-mono text-[#111110] dark:text-[#f4f4f5]">v1.0</code>—edge-case
-          reports are welcome on{" "}
+          {accuracyData.sentiment.total} sentiment test sentences) rather than large-scale annotated
+          Amharic news corpora. Speed and latency numbers are single-machine microbenchmarks that
+          vary by hardware, runtime, and payload size. Treat these scores as regression baselines on
+          the path to <code className="font-mono text-[#111110] dark:text-[#f4f4f5]">v1.0</code>
+          —edge-case reports are welcome on{" "}
           <a
             href="https://github.com/Yehonatal/fidel-nlp/issues"
             target="_blank"
@@ -422,8 +421,8 @@ export default function BenchmarksPage() {
               Boundary-Crossing Overhead
             </h4>
             <p className="text-[13px] text-[#666661] dark:text-[#8e8e93] leading-relaxed">
-              WebAssembly binaries run at near-native compile speeds, but passing strings across
-              the JS-WASM boundary allocates heap memory and encodes/decodes UTF-8 bytes. On short
+              WebAssembly binaries run at near-native compile speeds, but passing strings across the
+              JS-WASM boundary allocates heap memory and encodes/decodes UTF-8 bytes. On short
               strings this overhead dominates; on medium paragraphs (~150+ chars), Rust loops
               outpace JS by <strong className="text-[#111110] dark:text-[#f4f4f5]">35%+</strong>.
             </p>
@@ -626,9 +625,7 @@ const CIHostBenchmarkTable = () => {
           </thead>
           <tbody className="divide-y divide-black/[0.08] dark:divide-white/[0.08] text-[#666661] dark:text-[#8e8e93]">
             <tr>
-              <td className="py-3 pr-4 font-sans text-[#111110] dark:text-[#f4f4f5]">
-                Short (JS)
-              </td>
+              <td className="py-3 pr-4 font-sans text-[#111110] dark:text-[#f4f4f5]">Short (JS)</td>
               <td className="py-3 px-3 text-right">{formatOps(speedData.short.js.throughput)}</td>
               <td className="py-3 px-3 text-right">{formatLat(speedData.short.js.p50)}</td>
               <td className="py-3 px-3 text-right">{formatLat(speedData.short.js.p95)}</td>
@@ -692,9 +689,7 @@ const CIHostBenchmarkTable = () => {
             </tr>
 
             <tr>
-              <td className="py-3 pr-4 font-sans text-[#111110] dark:text-[#f4f4f5]">
-                Large (JS)
-              </td>
+              <td className="py-3 pr-4 font-sans text-[#111110] dark:text-[#f4f4f5]">Large (JS)</td>
               <td className="py-3 px-3 text-right">{formatOps(speedData.large.js.throughput)}</td>
               <td className="py-3 px-3 text-right">{formatLat(speedData.large.js.p50)}</td>
               <td className="py-3 px-3 text-right">{formatLat(speedData.large.js.p95)}</td>
@@ -931,8 +926,8 @@ const LinguisticAnalysis = () => (
           1. Gemination Collapsing Threshold
         </h3>
         <p>
-          The normalizer is configured with a gemination threshold of 2. When a character repeats
-          3+ times (e.g. <i>ምምም</i>), it collapses to 2 characters (<i>ምም</i>), whereas un-geminated
+          The normalizer is configured with a gemination threshold of 2. When a character repeats 3+
+          times (e.g. <i>ምምም</i>), it collapses to 2 characters (<i>ምም</i>), whereas un-geminated
           ground truth has 1 character (<i>ም</i>). This is expected threshold behavior and accounts
           for the exact-match delta.
         </p>
@@ -1159,7 +1154,8 @@ const QualityTargetsTable = () => (
           </tr>
           <tr>
             <td className="py-3 pr-4 font-sans font-medium text-[#111110] dark:text-[#f4f4f5]">
-              Sentiment <span className="text-[11px] font-normal text-[#9a9a94]">(Experimental)</span>
+              Sentiment{" "}
+              <span className="text-[11px] font-normal text-[#9a9a94]">(Experimental)</span>
             </td>
             <td className="py-3 px-3">Macro F1</td>
             <td className="py-3 px-3 text-center text-[#111110] dark:text-[#f4f4f5]">
@@ -1218,7 +1214,8 @@ const QualityTargetsTable = () => (
     <div className="border-y border-black/[0.09] dark:border-white/[0.09] grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-black/[0.09] dark:divide-white/[0.09]">
       <div className="py-6 md:pr-6 space-y-2">
         <span className="text-[10px] font-mono uppercase tracking-[0.08em] text-[#9a9a94] dark:text-[#52525b] block">
-          Search Recall ({searchRecallData.documentCount} docs &middot; {searchRecallData.queryCount} queries)
+          Search Recall ({searchRecallData.documentCount} docs &middot;{" "}
+          {searchRecallData.queryCount} queries)
         </span>
         <div className="flex items-baseline gap-6 font-mono pt-1">
           <div>
@@ -1234,7 +1231,8 @@ const QualityTargetsTable = () => (
               With Fidel NLP
             </span>
             <span className="text-xl font-medium text-emerald-600 dark:text-emerald-400">
-              {searchRecallData.fidelRecall.toFixed(1)}% (+{searchRecallData.absoluteGain.toFixed(1)}%)
+              {searchRecallData.fidelRecall.toFixed(1)}% (+
+              {searchRecallData.absoluteGain.toFixed(1)}%)
             </span>
           </div>
         </div>

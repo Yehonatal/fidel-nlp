@@ -176,7 +176,7 @@ test("Phase 4: rejects suspicious tokenization.exceptions entries", () => {
   const pack = makeMinimalValidPack();
   pack.tokenization.exceptions = {
     "ት/ቤት": ["ትምህርት", "ቤት"],
-    "ዓም": ["ዓመተ", "ምህረት"],
+    ዓም: ["ዓመተ", "ምህረት"],
     "ግርማ/ልምጭ": ["ኃይለ", "ልምጭ"],
   };
   const res = validatePack(pack);

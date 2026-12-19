@@ -60,8 +60,16 @@ const normRows = [
   // Homophones (ሐ/ኀ/ሃ -> ሀ, ሠ -> ሰ, ዐ/ኣ -> አ, ፀ -> ጸ)
   { input: "ሐኪም ኀይሉ ወደ ሆስፒታል ሄደ።", expected: "ሀኪም ሀይሉ ወደ ሆስፒታል ሄደ።", category: "homophones" },
   { input: "መጽሐፍ እና መፅሐፍ ተመሳሳይ ናቸው።", expected: "መጽሀፍ እና መጽሀፍ ተመሳሳይ ናቸው።", category: "homophones" },
-  { input: "ኣዲስ ኣበባ የኢትዮጵያ ዋና ከተማ ናት።", expected: "አዲስ አበባ የኢትዮጵያ ዋና ከተማ ናት።", category: "homophones" },
-  { input: "ፀሐይ ስትወጣ ዓለም በብርሃን ትሞላለች።", expected: "ጸሀይ ስትወጣ አለም በብርሀን ትሞላለች።", category: "homophones" },
+  {
+    input: "ኣዲስ ኣበባ የኢትዮጵያ ዋና ከተማ ናት።",
+    expected: "አዲስ አበባ የኢትዮጵያ ዋና ከተማ ናት።",
+    category: "homophones",
+  },
+  {
+    input: "ፀሐይ ስትወጣ ዓለም በብርሃን ትሞላለች።",
+    expected: "ጸሀይ ስትወጣ አለም በብርሀን ትሞላለች።",
+    category: "homophones",
+  },
   { input: "ሠራተኞች በሥራ ቦታቸው ተገኙ።", expected: "ሰራተኞች በስራ ቦታቸው ተገኙ።", category: "homophones" },
   { input: "ዐይኑን ገልጦ ዓመቱን ሙሉ ሠራ።", expected: "አይኑን ገልጦ አመቱን ሙሉ ሰራ።", category: "homophones" },
   { input: "ኀይለኛ ዝናብ በሓምሌ ወር ዘነበ።", expected: "ሀይለኛ ዝናብ በሀምሌ ወር ዘነበ።", category: "homophones" },
@@ -122,32 +130,96 @@ writeJsonl(path.join(testDir, "normalization.jsonl"), normSplit.test);
 // 3. Sentence Tokenization (sentenceTokenize splits on boundary punctuation and omits the boundary marker)
 const tokRows = [
   // standard
-  { input: "ዛሬ ጠዋት ዝናብ ዘነበ። ነገ ፀሐይ ይወጣል።", expected: ["ዛሬ ጠዋት ዝናብ ዘነበ", "ነገ ፀሐይ ይወጣል"], category: "standard" },
+  {
+    input: "ዛሬ ጠዋት ዝናብ ዘነበ። ነገ ፀሐይ ይወጣል።",
+    expected: ["ዛሬ ጠዋት ዝናብ ዘነበ", "ነገ ፀሐይ ይወጣል"],
+    category: "standard",
+  },
   { input: "እንዴት ነህ? ደህና ነኝ!", expected: ["እንዴት ነህ", "ደህና ነኝ"], category: "standard" },
-  { input: "ስብሰባው መቼ ይጀመራል፧ በሦስት ሰዓት ይጀመራል።", expected: ["ስብሰባው መቼ ይጀመራል", "በሦስት ሰዓት ይጀመራል"], category: "standard" },
-  { input: "የመጀመሪያው ክፍል አለቀ፨ ሁለተኛው ይቀጥላል።", expected: ["የመጀመሪያው ክፍል አለቀ", "ሁለተኛው ይቀጥላል"], category: "standard" },
+  {
+    input: "ስብሰባው መቼ ይጀመራል፧ በሦስት ሰዓት ይጀመራል።",
+    expected: ["ስብሰባው መቼ ይጀመራል", "በሦስት ሰዓት ይጀመራል"],
+    category: "standard",
+  },
+  {
+    input: "የመጀመሪያው ክፍል አለቀ፨ ሁለተኛው ይቀጥላል።",
+    expected: ["የመጀመሪያው ክፍል አለቀ", "ሁለተኛው ይቀጥላል"],
+    category: "standard",
+  },
   { input: "ሰላም ለሁሉም። ፍቅር ያሸንፋል።", expected: ["ሰላም ለሁሉም", "ፍቅር ያሸንፋል"], category: "standard" },
-  { input: "መጽሐፉ ጠረጴዛ ላይ ነው። እባክህ አምጣው!", expected: ["መጽሐፉ ጠረጴዛ ላይ ነው", "እባክህ አምጣው"], category: "standard" },
-  { input: "ተማሪዎች ወደ ክፍል ገቡ። መምህሩ ትምህርቱን ጀመረ።", expected: ["ተማሪዎች ወደ ክፍል ገቡ", "መምህሩ ትምህርቱን ጀመረ"], category: "standard" },
-  { input: "ቡናው ጣፋጭ ነው። እንጀራውም ትኩስ ነው።", expected: ["ቡናው ጣፋጭ ነው", "እንጀራውም ትኩስ ነው"], category: "standard" },
+  {
+    input: "መጽሐፉ ጠረጴዛ ላይ ነው። እባክህ አምጣው!",
+    expected: ["መጽሐፉ ጠረጴዛ ላይ ነው", "እባክህ አምጣው"],
+    category: "standard",
+  },
+  {
+    input: "ተማሪዎች ወደ ክፍል ገቡ። መምህሩ ትምህርቱን ጀመረ።",
+    expected: ["ተማሪዎች ወደ ክፍል ገቡ", "መምህሩ ትምህርቱን ጀመረ"],
+    category: "standard",
+  },
+  {
+    input: "ቡናው ጣፋጭ ነው። እንጀራውም ትኩስ ነው።",
+    expected: ["ቡናው ጣፋጭ ነው", "እንጀራውም ትኩስ ነው"],
+    category: "standard",
+  },
   { input: "ማን መጣ? አበበ መጣ።", expected: ["ማን መጣ", "አበበ መጣ"], category: "standard" },
   { input: "ይህ ድንቅ ነው! በጣም ደስ ይላል።", expected: ["ይህ ድንቅ ነው", "በጣም ደስ ይላል"], category: "standard" },
 
   // word_separator (single ፡ must NOT split sentences; double ፡፡ DOES split)
-  { input: "ሰላም፡ ዓለም። እንደምን፡ አለህ?", expected: ["ሰላም፡ ዓለም", "እንደምን፡ አለህ"], category: "word_separator" },
-  { input: "አዲስ፡ አበባ፡ ውብ፡ ከተማ፡ ናት።", expected: ["አዲስ፡ አበባ፡ ውብ፡ ከተማ፡ ናት"], category: "word_separator" },
-  { input: "ልጁ፡ መጽሐፍ፡ አነበበ። እህቱም፡ ጻፈች።", expected: ["ልጁ፡ መጽሐፍ፡ አነበበ", "እህቱም፡ ጻፈች"], category: "word_separator" },
-  { input: "ቀኑ፡ ረጅም፡ ነበር፡፡ አሁን፡ ግን፡ መሽቷል።", expected: ["ቀኑ፡ ረጅም፡ ነበር", "አሁን፡ ግን፡ መሽቷል"], category: "word_separator" },
+  {
+    input: "ሰላም፡ ዓለም። እንደምን፡ አለህ?",
+    expected: ["ሰላም፡ ዓለም", "እንደምን፡ አለህ"],
+    category: "word_separator",
+  },
+  {
+    input: "አዲስ፡ አበባ፡ ውብ፡ ከተማ፡ ናት።",
+    expected: ["አዲስ፡ አበባ፡ ውብ፡ ከተማ፡ ናት"],
+    category: "word_separator",
+  },
+  {
+    input: "ልጁ፡ መጽሐፍ፡ አነበበ። እህቱም፡ ጻፈች።",
+    expected: ["ልጁ፡ መጽሐፍ፡ አነበበ", "እህቱም፡ ጻፈች"],
+    category: "word_separator",
+  },
+  {
+    input: "ቀኑ፡ ረጅም፡ ነበር፡፡ አሁን፡ ግን፡ መሽቷል።",
+    expected: ["ቀኑ፡ ረጅም፡ ነበር", "አሁን፡ ግን፡ መሽቷል"],
+    category: "word_separator",
+  },
   { input: "ሐኪም፡ ኀይሉ፡ መጡ።", expected: ["ሐኪም፡ ኀይሉ፡ መጡ"], category: "word_separator" },
-  { input: "ስራ፡ ክቡር፡ ነው። ሰው፡ በስራው፡ ይከበራል።", expected: ["ስራ፡ ክቡር፡ ነው", "ሰው፡ በስራው፡ ይከበራል"], category: "word_separator" },
+  {
+    input: "ስራ፡ ክቡር፡ ነው። ሰው፡ በስራው፡ ይከበራል።",
+    expected: ["ስራ፡ ክቡር፡ ነው", "ሰው፡ በስራው፡ ይከበራል"],
+    category: "word_separator",
+  },
 
   // abbreviation
-  { input: "በ2016 ዓ.ም. ት/ቤት ሄዱ። ጉዞው ጥሩ ነበር።", expected: ["በ2016 ዓ.ም. ት/ቤት ሄዱ", "ጉዞው ጥሩ ነበር"], category: "abbreviation" },
-  { input: "ዶ/ር አበበ እና ወ/ሮ አልማዝ ተገኙ። ስብሰባው ተሳካ።", expected: ["ዶ/ር አበበ እና ወ/ሮ አልማዝ ተገኙ", "ስብሰባው ተሳካ"], category: "abbreviation" },
+  {
+    input: "በ2016 ዓ.ም. ት/ቤት ሄዱ። ጉዞው ጥሩ ነበር።",
+    expected: ["በ2016 ዓ.ም. ት/ቤት ሄዱ", "ጉዞው ጥሩ ነበር"],
+    category: "abbreviation",
+  },
+  {
+    input: "ዶ/ር አበበ እና ወ/ሮ አልማዝ ተገኙ። ስብሰባው ተሳካ።",
+    expected: ["ዶ/ር አበበ እና ወ/ሮ አልማዝ ተገኙ", "ስብሰባው ተሳካ"],
+    category: "abbreviation",
+  },
   { input: "ጠ/ሚሩ አዲስ መግለጫ ሰጡ።", expected: ["ጠ/ሚሩ አዲስ መግለጫ ሰጡ"], category: "abbreviation" },
-  { input: "ፕ/ር ካሳ በአ.አ. ዩኒቨርሲቲ ያስተምራሉ።", expected: ["ፕ/ር ካሳ በአ.አ. ዩኒቨርሲቲ ያስተምራሉ"], category: "abbreviation" },
-  { input: "ዓምና በ2015 ዓ.ም. ተመረቁ። አሁን ይሰራሉ።", expected: ["ዓምና በ2015 ዓ.ም. ተመረቁ", "አሁን ይሰራሉ"], category: "abbreviation" },
-  { input: "የዓምደ ጽዮን ታሪክ በምዕ. 3 ተጽፏል።", expected: ["የዓምደ ጽዮን ታሪክ በምዕ. 3 ተጽፏል"], category: "abbreviation" },
+  {
+    input: "ፕ/ር ካሳ በአ.አ. ዩኒቨርሲቲ ያስተምራሉ።",
+    expected: ["ፕ/ር ካሳ በአ.አ. ዩኒቨርሲቲ ያስተምራሉ"],
+    category: "abbreviation",
+  },
+  {
+    input: "ዓምና በ2015 ዓ.ም. ተመረቁ። አሁን ይሰራሉ።",
+    expected: ["ዓምና በ2015 ዓ.ም. ተመረቁ", "አሁን ይሰራሉ"],
+    category: "abbreviation",
+  },
+  {
+    input: "የዓምደ ጽዮን ታሪክ በምዕ. 3 ተጽፏል።",
+    expected: ["የዓምደ ጽዮን ታሪክ በምዕ. 3 ተጽፏል"],
+    category: "abbreviation",
+  },
 ];
 const tokSplit = stratifiedSplit(tokRows, (r) => r.category);
 writeJsonl(path.join(devDir, "tokenization.jsonl"), tokSplit.dev);
@@ -156,10 +228,16 @@ writeJsonl(path.join(testDir, "tokenization.jsonl"), tokSplit.test);
 // 4. Word Tokenization
 const wordTokRows = [
   { input: "ሰላም፡ ዓለም፣ እንዴት ነህ?", expected: ["ሰላም", "ዓለም", "እንዴት", "ነህ"] },
-  { input: "በ2016 ዓ.ም. ት/ቤት እና ወ/ሮ አበበች 3.14 ነጥብ አመጡ።", expected: ["በ2016", "ዓ.ም.", "ት/ቤት", "እና", "ወ/ሮ", "አበበች", "3.14", "ነጥብ", "አመጡ"] },
+  {
+    input: "በ2016 ዓ.ም. ት/ቤት እና ወ/ሮ አበበች 3.14 ነጥብ አመጡ።",
+    expected: ["በ2016", "ዓ.ም.", "ት/ቤት", "እና", "ወ/ሮ", "አበበች", "3.14", "ነጥብ", "አመጡ"],
+  },
   { input: "አ.አ. በኢትዮጵያ ትልቅ ከተማ ናት።", expected: ["አ.አ.", "በኢትዮጵያ", "ትልቅ", "ከተማ", "ናት"] },
   { input: "ሐኪም፡ ኀይሉ፡ መጽሐፍ፡ ገዙ።", expected: ["ሐኪም", "ኀይሉ", "መጽሐፍ", "ገዙ"] },
-  { input: "የገንዘብ፤ሚኒስቴር፤ም/ቤት፤አዋጅ(ቫት)፤ጸደቀ!", expected: ["የገንዘብ", "ሚኒስቴር", "ም/ቤት", "አዋጅ", "ቫት", "ጸደቀ"] },
+  {
+    input: "የገንዘብ፤ሚኒስቴር፤ም/ቤት፤አዋጅ(ቫት)፤ጸደቀ!",
+    expected: ["የገንዘብ", "ሚኒስቴር", "ም/ቤት", "አዋጅ", "ቫት", "ጸደቀ"],
+  },
   { input: "«ሰላም ለሁሉም» አሉ።", expected: ["ሰላም", "ለሁሉም", "አሉ"] },
   { input: "መቼ ይመጣል፧ አሁን፡፡", expected: ["መቼ", "ይመጣል", "አሁን"] },
   { input: "ዶ/ር ዳዊት የዓምደ ጽዮን መጽሐፍ አነበቡ፨", expected: ["ዶ/ር", "ዳዊት", "የዓምደ", "ጽዮን", "መጽሐፍ", "አነበቡ"] },

@@ -71,6 +71,9 @@ export function indexDocuments(
  * `corpus_word_count` records the raw whitespace-split token count before stopword removal.
  */
 export function indexQuery(query: string, pack: LanguagePack): QueryIndexData {
+  if (!query) {
+    return { corpus_size: 0, corpus_word_count: 0, words: {} };
+  }
   const tokens = query.trim() ? query.trim().split(/\s+/) : [];
   const indexData: QueryIndexData = {
     corpus_size: 1,

@@ -1,10 +1,23 @@
-import { NextRequest, NextResponse } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
 import { nlp } from "@/lib/nlp";
+import { MAX_LAB_TEXT_LENGTH, readBoundedJson, requireLabAuth } from "@/lib/route-guard";
 
 export async function POST(req: NextRequest) {
+  const authError = await requireLabAuth();
+  if (authError) return authError;
+
+  const { data: body, errorResponse } = await readBoundedJson<{
+    text?: unknown;
+    limit?: unknown;
+  }>(req);
+  if (errorResponse) return errorResponse;
+
   try {
-    const { text, limit = 8 } = await req.json();
-    if (typeof text !== "string") {
+    const text = body?.text;
+    const rawLimit = typeof body?.limit === "number" ? body.limit : 8;
+    const limit = Math.max(1, Math.min(50, Math.floor(rawLimit)));
+
+    if (typeof text !== "string" || text.length > MAX_LAB_TEXT_LENGTH) {
       return NextResponse.json({ error: "Missing or invalid text input" }, { status: 400 });
     }
 
@@ -15,11 +28,11 @@ export async function POST(req: NextRequest) {
     const stems = tokens.map((w) => nlp.stem(w));
 
     const freq: Record<string, number> = {};
-    stems.forEach((s) => {
+    for (const s of stems) {
       if (s.length > 1) {
         freq[s] = (freq[s] || 0) + 1;
       }
-    });
+    }
 
     const tags = Object.entries(freq)
       .sort(([, a], [, b]) => b - a)
@@ -40,7 +53,10 @@ export async function POST(req: NextRequest) {
       });
 
     return NextResponse.json({ tags });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message || "An error occurred" }, { status: 500 });
+  } catch (error) {
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : "An error occurred" },
+      { status: 500 },
+    );
   }
 }

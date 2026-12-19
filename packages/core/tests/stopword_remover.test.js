@@ -17,9 +17,10 @@ describe("Stopword Remover", () => {
   });
 
   test("preserves content words, entities, and sentiment words", () => {
-    const content =
-      "ሀገር ህዝብ ልጅ ሰው ስራ መንግስት ከተማ ዜና ችግር ጥሩ መልካም ተማሪዎች ዶክተር ሴት ወንድ ብር ቢቢሲ የኢትዮጵያ";
-    expect(wordTokenize(rmvStopwrd(content, amPack), amPack)).toEqual(wordTokenize(content, amPack));
+    const content = "ሀገር ህዝብ ልጅ ሰው ስራ መንግስት ከተማ ዜና ችግር ጥሩ መልካም ተማሪዎች ዶክተር ሴት ወንድ ብር ቢቢሲ የኢትዮጵያ";
+    expect(wordTokenize(rmvStopwrd(content, amPack), amPack)).toEqual(
+      wordTokenize(content, amPack),
+    );
     expect(wordTokenize(rmvStopwrd("የተጨማሪ እሴት ለተማሪዎች የመንግስት", amPack), amPack)).toEqual([
       "የተጨማሪ",
       "እሴት",

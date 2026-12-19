@@ -1,25 +1,26 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import {
+  Activity,
+  BarChart3,
+  BookOpen,
+  Compass,
+  Layers,
+  LayoutGrid,
+  Menu,
+  PanelLeft,
+  PanelLeftClose,
+  Search,
+  Terminal,
+  Type,
+  X,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import ThemeToggle from "./theme-toggle";
-import {
-  Layers,
-  Search,
-  Type,
-  BarChart3,
-  Menu,
-  X,
-  PanelLeftClose,
-  PanelLeft,
-  BookOpen,
-  Terminal,
-  Activity,
-  Compass,
-  LayoutGrid,
-} from "lucide-react";
+import type React from "react";
+import { useEffect, useState } from "react";
 import FidelCompanion from "./FidelCompanion";
+import ThemeToggle from "./theme-toggle";
 
 interface SidebarItem {
   name: string;

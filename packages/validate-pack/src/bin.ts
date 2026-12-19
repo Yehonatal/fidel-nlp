@@ -84,8 +84,18 @@ function main() {
           }
         } catch (error: any) {
           hasFailure = true;
-          if (!jsonFlag) {
-            console.error(`Error saving fixed pack (${filePath}): ${error.message}`);
+          const msg = `Error saving fixed pack (${filePath}): ${error.message}`;
+          if (jsonFlag) {
+            jsonReports.push({
+              file: filePath,
+              fixedCount: 0,
+              isValid: false,
+              errors: [msg],
+              warnings: [],
+              info: [],
+            });
+          } else {
+            console.error(msg);
           }
           continue;
         }
@@ -114,7 +124,9 @@ function main() {
 
     if (result.warnings.length > 0) {
       console.log("\n⚠️  Warnings:");
-      result.warnings.forEach((warn) => console.log(`  - ${warn}`));
+      for (const warn of result.warnings) {
+        console.log(`  - ${warn}`);
+      }
     }
 
     if (pedanticFlag && result.info.length > 0) {
@@ -123,7 +135,9 @@ function main() {
 
     if (result.errors.length > 0) {
       console.error("\n❌ Errors found during validation:");
-      result.errors.forEach((err) => console.error(`  - ${err}`));
+      for (const err of result.errors) {
+        console.error(`  - ${err}`);
+      }
       console.log("\nValidation FAILED.");
     } else if (strictFailed) {
       console.error("\n❌ Validation FAILED under --strict due to warnings.");

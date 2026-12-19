@@ -1,10 +1,4 @@
-import {
-  felig_transliterate,
-  normalize,
-  removeStopwords,
-  sentenceTokenize,
-  stem,
-} from "@fidel-tools/core";
+import { normalize, removeStopwords, sentenceTokenize, stem } from "@fidel-tools/core";
 import amPack from "@fidel-tools/lang-am";
 import { type NextRequest, NextResponse } from "next/server";
 import { withApiAuth } from "@/lib/api-auth";
@@ -13,7 +7,7 @@ const MAX_TEXT_LENGTH = 100_000;
 
 export async function POST(req: NextRequest) {
   return withApiAuth(req, async () => {
-    let body: { text?: unknown; steps?: unknown };
+    let body: { text?: unknown; steps?: unknown; lang?: unknown };
     try {
       body = await req.json();
     } catch {
@@ -31,25 +25,28 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const pipelineSteps = Array.isArray(steps)
-      ? steps
-      : ["normalize", "tokenize", "stopwords", "stem"];
+    // When `steps` is omitted, perform normalize-only matching apps/api's contract
+    if (!Array.isArray(steps)) {
+      const normalized = normalize(text, amPack);
+      return NextResponse.json({ input: text, normalized, lang: "am" });
+    }
+
     const result: Record<string, unknown> = { input: text, lang: "am" };
     let current = text;
 
-    if (pipelineSteps.includes("normalize")) {
+    if (steps.includes("normalize")) {
       current = normalize(current, amPack);
       result.normalized = current;
     }
-    if (pipelineSteps.includes("tokenize")) {
+    if (steps.includes("tokenize")) {
       result.sentences = sentenceTokenize(current, amPack);
       result.tokens = current.split(/\s+/).filter(Boolean);
     }
-    if (pipelineSteps.includes("stopwords")) {
+    if (steps.includes("stopwords")) {
       current = removeStopwords(current, amPack);
       result.stopwordsRemoved = current;
     }
-    if (pipelineSteps.includes("stem")) {
+    if (steps.includes("stem")) {
       const tokenList = current.split(/\s+/).filter(Boolean);
       result.stems = tokenList.map((w: string) => stem(w, amPack));
     }

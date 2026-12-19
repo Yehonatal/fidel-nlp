@@ -19,7 +19,7 @@
 
 ## Features
 
-- **Neon Postgres Client**: Exports database connector configuration using `@neondatabase/serverless` pools.
+- **Neon Postgres Client**: Exports database connector configuration using `drizzle-orm/neon-http` over `@neondatabase/serverless`.
 - **Relational Drizzle Schema**: Maps standard Postgres tables for users, API keys, sessions, and platform usage metrics.
 - **Better Auth Integration**: Houses compliant schemas (users, sessions, accounts, verifications) compatible with Better Auth.
 - **Migrations & CLI Control**: Integrated with `drizzle-kit` to easily generate migrations, apply them, and access the database visually using Drizzle Studio.

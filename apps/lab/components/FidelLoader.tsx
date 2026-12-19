@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 interface FidelLoaderProps {
   layout?: "page" | "component";
@@ -8,10 +8,7 @@ interface FidelLoaderProps {
   message?: string;
 }
 
-export default function FidelLoader({
-  layout = "component",
-  progress,
-}: FidelLoaderProps) {
+export default function FidelLoader({ layout = "component", progress }: FidelLoaderProps) {
   const [pulseProgress, setPulseProgress] = useState(0);
 
   useEffect(() => {
@@ -63,6 +60,7 @@ export default function FidelLoader({
 
   return (
     <div className={outerClass}>
+      {/* biome-ignore lint/security/noDangerouslySetInnerHtml: static inline stylesheet */}
       <style dangerouslySetInnerHTML={{ __html: css }} />
 
       <div className="flex flex-col items-center gap-5 text-center max-w-xs w-full px-6 relative pt-10">

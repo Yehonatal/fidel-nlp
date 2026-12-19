@@ -19,8 +19,8 @@ export default async function VerifyEmailPage({
         </h1>
         {sent ? (
           <p className="text-sm text-[#666661] dark:text-[#8e8e93] leading-relaxed">
-            We sent a verification link to your email address. Click it to activate your account
-            and start using the API.
+            We sent a verification link to your email address. Click it to activate your account and
+            start using the API.
           </p>
         ) : (
           <p className="text-sm text-[#666661] dark:text-[#8e8e93] leading-relaxed">

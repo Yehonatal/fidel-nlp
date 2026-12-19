@@ -10,7 +10,7 @@ import {
   stem,
   weighTerms,
 } from "@fidel-tools/core";
-import { Hono } from "hono";
+import { type Context, Hono } from "hono";
 import { z } from "zod";
 import { getPack, SUPPORTED_LANGS } from "../lang-registry.js";
 import { authenticateApiKey } from "../middleware/auth.js";
@@ -19,13 +19,17 @@ import { logUsage } from "../middleware/usageLogger.js";
 
 const nlpRouter = new Hono();
 
-// Apply auth, rate limiting, and usage logging to all NLP endpoints
+// Apply auth, rate limiting (before logging so 429s don't amplify DB writes), and usage logging
 nlpRouter.use("*", authenticateApiKey);
-nlpRouter.use("*", logUsage);
 nlpRouter.use("*", apiRateLimiter);
+nlpRouter.use("*", logUsage);
 
 // Schemas with strict payload bounds
 const MAX_TEXT_LENGTH = 100_000;
+const MAX_DOC_CONTENT_LENGTH = 50_000;
+const MAX_INDEX_TOTAL_CHARS = 2_000_000;
+const MAX_RECORD_KEYS = 2_000;
+const MAX_POSTINGS_PER_TERM = 500;
 
 const commonSchema = z.object({
   text: z.string().min(1).max(MAX_TEXT_LENGTH),
@@ -46,7 +50,7 @@ const pipelineSchema = z.object({
 
 const stemSchema = z.object({
   word: z.string().min(1).max(500).optional(),
-  words: z.array(z.string().max(500)).max(5_000).optional(),
+  words: z.array(z.string().min(1).max(500)).min(1).max(5_000).optional(),
   lang: z.string().max(16).optional().default("am"),
 });
 
@@ -57,64 +61,102 @@ const transliterateSchema = z.object({
   lang: z.string().max(16).optional().default("am"),
 });
 
-const indexDocumentsSchema = z.object({
-  docs: z
-    .array(
-      z.object({
-        id: z.string().min(1).max(256),
-        content: z.string().max(MAX_TEXT_LENGTH),
-      }),
-    )
-    .min(1)
-    .max(500),
-  lang: z.string().max(16).optional().default("am"),
-});
+const indexDocumentsSchema = z
+  .object({
+    docs: z
+      .array(
+        z.object({
+          id: z.string().min(1).max(256),
+          content: z.string().max(MAX_DOC_CONTENT_LENGTH),
+        }),
+      )
+      .min(1)
+      .max(100),
+    lang: z.string().max(16).optional().default("am"),
+  })
+  .refine(
+    (data) => data.docs.reduce((sum, doc) => sum + doc.content.length, 0) <= MAX_INDEX_TOTAL_CHARS,
+    { message: "Total document content exceeds maximum allowed size." },
+  );
 
 const indexQuerySchema = z.object({
   query: z.string().min(1).max(10_000),
   lang: z.string().max(16).optional().default("am"),
 });
 
+const boundedDocWordCount = z
+  .record(z.string().min(1).max(256), z.number().nonnegative())
+  .refine((rec) => Object.keys(rec).length <= MAX_RECORD_KEYS, {
+    message: "Too many entries in corpus_word_count.",
+  });
+
+const boundedDocWords = z
+  .record(
+    z.string().min(1).max(256),
+    z
+      .array(
+        z
+          .record(z.string().min(1).max(256), z.number().nonnegative())
+          .refine((rec) => Object.keys(rec).length <= 16, {
+            message: "Invalid posting entry.",
+          }),
+      )
+      .max(MAX_POSTINGS_PER_TERM),
+  )
+  .refine((rec) => Object.keys(rec).length <= MAX_RECORD_KEYS, {
+    message: "Too many entries in words.",
+  });
+
+const boundedQueryWords = z
+  .record(z.string().min(1).max(256), z.number().nonnegative())
+  .refine((rec) => Object.keys(rec).length <= MAX_RECORD_KEYS, {
+    message: "Too many entries in words.",
+  });
+
 const docIndexSchema = z.object({
   corpus_size: z.number().int().nonnegative(),
-  corpus_word_count: z.record(z.string(), z.number().nonnegative()),
-  words: z.record(z.string(), z.array(z.record(z.string(), z.number().nonnegative()))),
+  corpus_word_count: boundedDocWordCount,
+  words: boundedDocWords,
 });
 
 const queryIndexSchema = z.object({
   corpus_size: z.number().int().nonnegative(),
   corpus_word_count: z.number().nonnegative(),
-  words: z.record(z.string(), z.number().nonnegative()),
+  words: boundedQueryWords,
 });
 
-const weighTermsSchema = z.object({
-  index: z.union([docIndexSchema, queryIndexSchema]),
-  type: z.enum(["doc", "query"]),
-});
+export const weighTermsSchema = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("doc"),
+    index: docIndexSchema,
+  }),
+  z.object({
+    type: z.literal("query"),
+    index: queryIndexSchema,
+  }),
+]);
 
-// Helper for parsing JSON body and validating
-async function parseAndValidate<T>(c: any, schema: z.Schema<T>): Promise<T | null> {
+async function parseAndValidate<T>(c: Context, schema: z.ZodType<T>): Promise<T | null> {
   try {
-    const body = await c.req.json().catch(() => ({}));
+    const body = await c.req.json();
     const parse = schema.safeParse(body);
-    if (!parse.success) {
-      return null;
-    }
-    return parse.data;
+    return parse.success ? parse.data : null;
   } catch {
     return null;
   }
 }
 
+function handleRouteError(c: Context, err: unknown, fallbackMessage: string) {
+  if (err instanceof Error && err.message.includes("is not supported")) {
+    return c.json({ error: err.message }, 400);
+  }
+  console.error(fallbackMessage, err);
+  return c.json({ error: "Internal Server Error", message: fallbackMessage }, 500);
+}
+
 // 1. Get supported languages metadata
 nlpRouter.get("/languages", (c) => {
-  return c.json(
-    {
-      supported: SUPPORTED_LANGS,
-      default: "am",
-    },
-    200,
-  );
+  return c.json({ supported: SUPPORTED_LANGS, default: "am" }, 200);
 });
 
 // 2. Custom execution Pipeline
@@ -129,7 +171,7 @@ nlpRouter.post("/pipeline", async (c) => {
     const pack = await getPack(lang);
 
     if (sequential) {
-      let current: any = text;
+      let current: string | string[] = text;
       for (const step of steps) {
         if (step === "normalize") {
           current = Array.isArray(current)
@@ -145,11 +187,11 @@ nlpRouter.post("/pipeline", async (c) => {
             : removeStopwords(current, pack);
         } else if (step === "stem") {
           current = Array.isArray(current)
-            ? current.map((w: string) => stem(w, pack))
+            ? current.map((w) => stem(w, pack))
             : current
                 .split(/\s+/)
                 .filter(Boolean)
-                .map((w: string) => stem(w, pack))
+                .map((w) => stem(w, pack))
                 .join(" ");
         }
       }
@@ -185,8 +227,8 @@ nlpRouter.post("/pipeline", async (c) => {
     }
 
     return c.json(result, 200);
-  } catch (err: any) {
-    return c.json({ error: err.message || "Pipeline failed" }, 400);
+  } catch (err) {
+    return handleRouteError(c, err, "Pipeline failed");
   }
 });
 
@@ -202,8 +244,8 @@ nlpRouter.post("/normalize", async (c) => {
     const pack = await getPack(lang);
     const result = normalize(text, pack);
     return c.json({ input: text, normalized: result, lang }, 200);
-  } catch (err: any) {
-    return c.json({ error: err.message }, 400);
+  } catch (err) {
+    return handleRouteError(c, err, "Normalization failed");
   }
 });
 
@@ -220,8 +262,8 @@ nlpRouter.post("/tokenize", async (c) => {
     const sentences = sentenceTokenize(text, pack);
     const words = text.split(/\s+/).filter(Boolean);
     return c.json({ input: text, sentences, words, lang }, 200);
-  } catch (err: any) {
-    return c.json({ error: err.message }, 400);
+  } catch (err) {
+    return handleRouteError(c, err, "Tokenization failed");
   }
 });
 
@@ -237,8 +279,8 @@ nlpRouter.post("/remove-stopwords", async (c) => {
     const pack = await getPack(lang);
     const result = removeStopwords(text, pack);
     return c.json({ input: text, result, lang }, 200);
-  } catch (err: any) {
-    return c.json({ error: err.message }, 400);
+  } catch (err) {
+    return handleRouteError(c, err, "Stopword removal failed");
   }
 });
 
@@ -253,19 +295,20 @@ nlpRouter.post("/stem", async (c) => {
     const { word, words, lang } = data;
     const pack = await getPack(lang);
 
-    if (word && typeof word === "string") {
+    if (word) {
       const stemmed = stem(word, pack);
       return c.json({ input: word, stem: stemmed, lang }, 200);
-    } else if (Array.isArray(words)) {
+    }
+    if (Array.isArray(words)) {
       const stems = words.map((w) => ({
         word: w,
-        stem: typeof w === "string" ? stem(w, pack) : null,
+        stem: stem(w, pack),
       }));
       return c.json({ stems, lang }, 200);
     }
     return c.json({ error: "Missing 'word' string or 'words' array in request body" }, 400);
-  } catch (err: any) {
-    return c.json({ error: err.message }, 400);
+  } catch (err) {
+    return handleRouteError(c, err, "Stemming failed");
   }
 });
 
@@ -279,22 +322,14 @@ nlpRouter.post("/transliterate", async (c) => {
   try {
     const { text, direction, type, lang } = data;
     const pack = await getPack(lang);
-    const dir = direction === "en" ? "en" : "am";
     const result =
-      type === "sera" ? sera_transliterate(text, dir, pack) : felig_transliterate(text, dir, pack);
+      type === "sera"
+        ? sera_transliterate(text, direction, pack)
+        : felig_transliterate(text, direction, pack);
 
-    return c.json(
-      {
-        input: text,
-        direction,
-        type,
-        result,
-        lang,
-      },
-      200,
-    );
-  } catch (err: any) {
-    return c.json({ error: err.message }, 400);
+    return c.json({ input: text, direction, type, result, lang }, 200);
+  } catch (err) {
+    return handleRouteError(c, err, "Transliteration failed");
   }
 });
 
@@ -310,8 +345,8 @@ nlpRouter.post("/lexical-analyze", async (c) => {
     const pack = await getPack(lang);
     const result = lexAnalyze(text, pack);
     return c.json({ input: text, result, lang }, 200);
-  } catch (err: any) {
-    return c.json({ error: err.message }, 400);
+  } catch (err) {
+    return handleRouteError(c, err, "Lexical analysis failed");
   }
 });
 
@@ -327,8 +362,8 @@ nlpRouter.post("/index-documents", async (c) => {
     const pack = await getPack(lang);
     const index = indexDocuments(docs, pack);
     return c.json({ index, lang }, 200);
-  } catch (err: any) {
-    return c.json({ error: err.message }, 400);
+  } catch (err) {
+    return handleRouteError(c, err, "Document indexing failed");
   }
 });
 
@@ -344,8 +379,8 @@ nlpRouter.post("/index-query", async (c) => {
     const pack = await getPack(lang);
     const index = indexQuery(query, pack);
     return c.json({ index, lang }, 200);
-  } catch (err: any) {
-    return c.json({ error: err.message }, 400);
+  } catch (err) {
+    return handleRouteError(c, err, "Query indexing failed");
   }
 });
 
@@ -357,11 +392,10 @@ nlpRouter.post("/weigh-terms", async (c) => {
   }
 
   try {
-    const { index, type } = data;
-    const weights = weighTerms(index, type);
+    const weights = weighTerms(data.index, data.type);
     return c.json({ weights }, 200);
-  } catch (err: any) {
-    return c.json({ error: err.message }, 400);
+  } catch (err) {
+    return handleRouteError(c, err, "Term weighting failed");
   }
 });
 

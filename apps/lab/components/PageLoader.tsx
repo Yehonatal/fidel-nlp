@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import FidelLoader from "./FidelLoader";
 
 export default function PageLoader() {
@@ -30,10 +30,6 @@ export default function PageLoader() {
   if (!visible) return null;
 
   return (
-    <FidelLoader
-      layout="page"
-      progress={progress}
-      message="Initializing developer session..."
-    />
+    <FidelLoader layout="page" progress={progress} message="Initializing developer session..." />
   );
 }

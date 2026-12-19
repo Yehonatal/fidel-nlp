@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import { AlertTriangle, HelpCircle, Maximize2 } from "lucide-react";
+import type React from "react";
+import { useEffect, useRef, useState } from "react";
 import CodeSnippet from "@/components/CodeSnippet";
 import TokenBadge from "@/components/TokenBadge";
-import { Maximize2, AlertTriangle, HelpCircle } from "lucide-react";
 
 export default function QueryExpandPage() {
   const [word, setWord] = useState("ልጅ");

@@ -1,6 +1,6 @@
 // Removes stop words
 import { normalize } from "./normalizer.js";
-import { getScriptCharClass } from "./script_ranges.js";
+import { getWordCharClass } from "./script_ranges.js";
 import type { LanguagePack } from "./types.js";
 
 const DEFAULT_STOPWORD_PREFIXES = ["የ", "በ", "ከ", "ለ", "ስለ", "የሚ", "የማ"];
@@ -58,9 +58,9 @@ function getStopwordMatcher(pack: LanguagePack): CachedStopwordMatcher | null {
   const prefixGroup = prefixes.length > 0 ? `(?:${prefixes.map(escapeRegExp).join("|")})?` : "";
   const suffixGroup = suffixes.length > 0 ? `(?:${suffixes.map(escapeRegExp).join("|")})?` : "";
 
-  const scriptClass = getScriptCharClass(pack);
+  const wordClass = getWordCharClass(pack);
   const matcher: CachedStopwordMatcher = {
-    tokenScanRegex: new RegExp(`[${scriptClass}]+`, "gu"),
+    tokenScanRegex: new RegExp(`[${wordClass}]+`, "gu"),
     stopwordMatchRegex: new RegExp(`^${prefixGroup}(?:${alternation})${suffixGroup}$`, "u"),
   };
   stopwordMatcherCache.set(pack, matcher);

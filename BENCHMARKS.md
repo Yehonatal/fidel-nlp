@@ -56,19 +56,19 @@ Evaluated on 10 Amharic documents and 10 queries containing Ethiopic homophone v
 
 ### Short Sentences (~15 characters)
 *Payload: "ሐኪም ኀይሉ ሄደ።"*
-- **JS Throughput**: 540531 ops/sec | p50: 1.41 μs | p95: 2.28 μs | p99: 3.18 μs
-- **WASM Throughput**: 412702 ops/sec | p50: 1.89 μs | p95: 3.31 μs | p99: 5.32 μs
-- **Python (Rust PyO3) Throughput**: 713428 ops/sec | Avg Latency: 1.40 μs
+- **JS Throughput**: 392981 ops/sec | p50: 1.93 μs | p95: 3.54 μs | p99: 4.50 μs
+- **WASM Throughput**: 377285 ops/sec | p50: 1.92 μs | p95: 3.63 μs | p99: 5.74 μs
+- **Python (Rust PyO3) Throughput**: 788376 ops/sec | Avg Latency: 1.27 μs
 
 ### Medium Paragraphs (~200 characters)
-- **JS Throughput**: 62777 ops/sec | p50: 15.42 μs | p95: 16.66 μs | p99: 22.92 μs
-- **WASM Throughput**: 90321 ops/sec | p50: 10.76 μs | p95: 11.22 μs | p99: 16.15 μs
-- **Python (Rust PyO3) Throughput**: 139320 ops/sec | Avg Latency: 7.18 μs
+- **JS Throughput**: 36023 ops/sec | p50: 26.43 μs | p95: 33.84 μs | p99: 41.41 μs
+- **WASM Throughput**: 85605 ops/sec | p50: 10.81 μs | p95: 17.46 μs | p99: 21.01 μs
+- **Python (Rust PyO3) Throughput**: 151704 ops/sec | Avg Latency: 6.59 μs
 
 ### Large Documents (~2000 characters)
-- **JS Throughput**: 6358 ops/sec | p50: 152.48 μs | p95: 169.77 μs | p99: 259.35 μs
-- **WASM Throughput**: 9377 ops/sec | p50: 105.17 μs | p95: 111.63 μs | p99: 129.84 μs
-- **Python (Rust PyO3) Throughput**: 16060 ops/sec | Avg Latency: 62.27 μs
+- **JS Throughput**: 3453 ops/sec | p50: 280.30 μs | p95: 337.72 μs | p99: 510.71 μs
+- **WASM Throughput**: 7726 ops/sec | p50: 109.53 μs | p95: 206.80 μs | p99: 247.91 μs
+- **Python (Rust PyO3) Throughput**: 13859 ops/sec | Avg Latency: 72.16 μs
 
 ## Benchmark Scripts
 - Accuracy evaluation: [benchmark/accuracy.js](./benchmark/accuracy.js)

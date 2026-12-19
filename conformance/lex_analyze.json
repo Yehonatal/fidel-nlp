@@ -28,5 +28,11 @@
     "input": "«ሰላም» ምን ሆነ፧ አንድ፨",
     "expected": "ሰላም ምን ሆነ አንድ",
     "note": "Strip guillemets and Ethiopic question/section marks"
+  },
+  {
+    "fn": "lex_analyze",
+    "input": "ሰላም\\አለም",
+    "expected": "ሰላም\\አለም",
+    "note": "Backslash preserved consistently across TS, WASM, and Python"
   }
 ]

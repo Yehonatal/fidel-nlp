@@ -34,9 +34,7 @@ describe("Amharic Sentence Tokenizer", () => {
     expect(sentenceTokenize("ምን ሆነ፧ ሄደ።", amPack)).toEqual(["ምን ሆነ", "ሄደ"]);
     expect(sentenceTokenize("አንድ፨ ሁለት።", amPack)).toEqual(["አንድ", "ሁለት"]);
     expect(sentenceTokenize("ሰላም፡፡ እንዴት ነህ?", amPack)).toEqual(["ሰላም", "እንዴት ነህ"]);
-    expect(sentenceTokenize("ልጁ፡በልቷል፡ቤተሰብም፡አለ።", amPack)).toEqual([
-      "ልጁ፡በልቷል፡ቤተሰብም፡አለ",
-    ]);
+    expect(sentenceTokenize("ልጁ፡በልቷል፡ቤተሰብም፡አለ።", amPack)).toEqual(["ልጁ፡በልቷል፡ቤተሰብም፡አለ"]);
     expect(pipeline.sentenceTokenize("ሰላም፡፡ እንዴት ነህ፧")).toEqual(["ሰላም", "እንዴት ነህ"]);
   });
 });

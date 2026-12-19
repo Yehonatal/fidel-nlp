@@ -1,7 +1,7 @@
 "use client";
 
+import { ArrowLeft, Check, ChevronRight, Copy, Loader2, RefreshCw } from "lucide-react";
 import { useState } from "react";
-import { Copy, Check, Loader2, ChevronRight, ArrowLeft, RefreshCw } from "lucide-react";
 
 interface OnboardingWizardProps {
   apiKey: string;
@@ -287,7 +287,7 @@ console.log(result.text); // "ሃኪም ሃይሉ"`,
                 )}
               </div>
 
-              {!connectionVerified && !testingConnection && (
+              {!(connectionVerified || testingConnection) && (
                 <button
                   type="button"
                   onClick={handleTestConnection}

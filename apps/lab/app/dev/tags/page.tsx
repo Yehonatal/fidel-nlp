@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import { AlertTriangle, Tag as TagIcon } from "lucide-react";
+import { useEffect, useState } from "react";
 import CodeSnippet from "@/components/CodeSnippet";
 import TokenBadge from "@/components/TokenBadge";
-import { Tag as TagIcon, AlertTriangle } from "lucide-react";
 
 export default function TagsPage() {
   const [text, setText] = useState(

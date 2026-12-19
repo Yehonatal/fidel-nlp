@@ -1,7 +1,12 @@
 import { cookies, headers } from "next/headers";
 
-// Server-side API client to communicate securely with the Hono REST API.
-// It appends the API key and handles endpoint routing without exposing credentials to the client.
+export class UnauthorizedLabError extends Error {
+  status = 401;
+  constructor(message = "Authentication required.") {
+    super(message);
+    this.name = "UnauthorizedLabError";
+  }
+}
 
 export async function callFidelApi(
   endpoint: string,
@@ -11,21 +16,11 @@ export async function callFidelApi(
   } = {},
 ) {
   const method = options.method || "GET";
-
-  // Base URL for the Hono backend API
   const baseUrl = process.env.FIDEL_API_URL || "http://localhost:3001";
-
-  const apiKey = process.env.FIDEL_API_KEY;
-
-  if (!apiKey) {
-    throw new Error("Missing FIDEL_API_KEY environment variable");
-  }
-
   const url = `${baseUrl.replace(/\/$/, "")}/api/v1/nlp/${endpoint.replace(/^\//, "")}`;
 
-  // Dynamically extract passkey and passphrase from incoming client request headers
-  let reqHeaders;
-  let cookieStore;
+  let reqHeaders: Awaited<ReturnType<typeof headers>> | undefined;
+  let cookieStore: Awaited<ReturnType<typeof cookies>> | undefined;
   try {
     reqHeaders = await headers();
     cookieStore = await cookies();
@@ -33,20 +28,26 @@ export async function callFidelApi(
     // Fallback if not called in a Next.js server request context
   }
 
-  const clientPasskey = reqHeaders ? reqHeaders.get("x-passkey") || "" : "";
-  const clientPassphrase = reqHeaders ? reqHeaders.get("x-passphrase") || "" : "";
-
+  const clientPasskey = reqHeaders?.get("x-passkey")?.trim() || "";
+  const clientPassphrase = reqHeaders?.get("x-passphrase")?.trim() || "";
   const accessToken = cookieStore?.get("accessToken")?.value || "";
   const refreshToken = cookieStore?.get("refreshToken")?.value || "";
 
-  const headersObj: Record<string, string> = {
-    "x-api-key": apiKey,
-    "x-passkey": clientPasskey,
-    "x-passphrase": clientPassphrase,
-  };
+  const hasUserCredentials = Boolean(
+    accessToken || refreshToken || (clientPasskey && clientPassphrase),
+  );
+  if (!hasUserCredentials) {
+    throw new UnauthorizedLabError(
+      "Authentication required. Sign in with your passkey and passphrase.",
+    );
+  }
 
+  const headersObj: Record<string, string> = {};
   if (accessToken) {
-    headersObj["Authorization"] = `Bearer ${accessToken}`;
+    headersObj.Authorization = `Bearer ${accessToken}`;
+  } else if (clientPasskey && clientPassphrase) {
+    headersObj["x-passkey"] = clientPasskey;
+    headersObj["x-passphrase"] = clientPassphrase;
   }
 
   if (method === "POST" && options.body !== undefined) {
@@ -62,13 +63,10 @@ export async function callFidelApi(
 
   // Handle token expiration & transparent auto-refresh
   if (response.status === 401 && refreshToken) {
-    console.log("[API Client] Access token expired/invalid. Attempting auto-refresh...");
     try {
       const refreshRes = await fetch(`${baseUrl.replace(/\/$/, "")}/api/v1/auth/refresh`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ refreshToken }),
       });
 
@@ -77,9 +75,6 @@ export async function callFidelApi(
         const newAccessToken = refreshData.accessToken;
         const newRefreshToken = refreshData.refreshToken;
 
-        console.log("[API Client] Auto-refresh succeeded. Updating cookies and retrying...");
-
-        // Save new tokens to cookies (ignore if called from a read-only Server Component)
         if (cookieStore) {
           try {
             cookieStore.set("accessToken", newAccessToken, {
@@ -101,8 +96,7 @@ export async function callFidelApi(
           }
         }
 
-        // Retry original request with new access token
-        headersObj["Authorization"] = `Bearer ${newAccessToken}`;
+        headersObj.Authorization = `Bearer ${newAccessToken}`;
         response = await fetch(url, {
           method,
           headers: headersObj,
@@ -111,11 +105,12 @@ export async function callFidelApi(
               ? JSON.stringify(options.body)
               : undefined,
         });
-      } else {
-        console.warn("[API Client] Token refresh call failed.");
-        if (cookieStore) {
+      } else if (cookieStore) {
+        try {
           cookieStore.delete("accessToken");
           cookieStore.delete("refreshToken");
+        } catch {
+          // Cookie mutation is only permitted in Route Handlers / Server Actions
         }
       }
     } catch (refreshErr) {
@@ -127,13 +122,16 @@ export async function callFidelApi(
     let errorMsg = `API request failed with status ${response.status}`;
     try {
       const errJson = await response.json();
-      if (errJson && errJson.message) {
+      if (errJson?.message) {
         errorMsg = errJson.message;
-      } else if (errJson && errJson.error) {
+      } else if (errJson?.error) {
         errorMsg = errJson.error;
       }
     } catch {
-      // ignore
+      // ignore non-JSON error bodies
+    }
+    if (response.status === 401) {
+      throw new UnauthorizedLabError(errorMsg);
     }
     throw new Error(errorMsg);
   }

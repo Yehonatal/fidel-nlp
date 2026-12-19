@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { Copy, Check } from "lucide-react";
+import { Check, Copy } from "lucide-react";
+import { useState } from "react";
 
 interface CodeSnippetProps {
   title?: string;

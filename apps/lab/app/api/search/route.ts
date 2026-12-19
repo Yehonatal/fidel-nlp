@@ -1,23 +1,34 @@
-import { NextRequest, NextResponse } from "next/server";
-import { callFidelApi } from "@/lib/api-client";
+import { type NextRequest, NextResponse } from "next/server";
+import { callFidelApi, UnauthorizedLabError } from "@/lib/api-client";
+import { MAX_LAB_DOCS, readBoundedJson, requireLabAuth } from "@/lib/route-guard";
+
+const MAX_EXPAND_LENGTH = 64;
+const MAX_EXPANSIONS = 256;
 
 export async function GET(req: NextRequest) {
+  const authError = await requireLabAuth();
+  if (authError) return authError;
+
   try {
     const { searchParams } = new URL(req.url);
-    const expand = searchParams.get("expand");
+    const expand = searchParams.get("expand")?.trim();
 
     if (!expand) {
       return NextResponse.json({ error: "Missing expand parameter" }, { status: 400 });
     }
+    if (expand.length > MAX_EXPAND_LENGTH) {
+      return NextResponse.json(
+        { error: `expand parameter must be at most ${MAX_EXPAND_LENGTH} characters` },
+        { status: 400 },
+      );
+    }
 
-    // Call normalize on Hono backend
     const normData = await callFidelApi("/normalize", {
       method: "POST",
       body: { text: expand, lang: "am" },
     });
     const normalized = normData.normalized;
 
-    // Call stem on Hono backend
     const stemData = await callFidelApi("/stem", {
       method: "POST",
       body: { word: normalized, lang: "am" },
@@ -44,48 +55,70 @@ export async function GET(req: NextRequest) {
       "ዋን",
     ];
 
-    const candidates = new Set<string>();
-    const alternateBases = [expand, normalized, baseStem];
+    const candidates = new Set<string>([expand, normalized, baseStem]);
+    const alternateBases: string[] = [expand, normalized, baseStem];
 
-    // Spelling alternatives for homophones
-    const chars = expand.split("");
-    for (let i = 0; i < chars.length; i++) {
+    // Spelling alternatives for ሀ homophones (capped to prevent combinatorial explosion)
+    const chars = Array.from(expand);
+    for (let i = 0; i < chars.length && alternateBases.length < 16; i++) {
       const c = chars[i];
       if (["ሀ", "ሐ", "ሃ", "ኃ", "ኀ"].includes(c)) {
-        ["ሀ", "ሐ", "ሃ", "ኃ", "ኀ"].forEach((h) => {
+        for (const h of ["ሀ", "ሐ", "ሃ", "ኃ", "ኀ"]) {
+          if (alternateBases.length >= 16) break;
           const copy = [...chars];
           copy[i] = h;
           alternateBases.push(copy.join(""));
-        });
+        }
       }
     }
 
-    alternateBases.forEach((w) => {
+    outer: for (const w of alternateBases) {
       candidates.add(w);
-      prefixes.forEach((p) => candidates.add(p + w));
-      suffixes.forEach((s) => candidates.add(w + s));
-      prefixes.forEach((p) => {
-        suffixes.forEach((s) => candidates.add(p + w + s));
-      });
-    });
-
-    const expansions = Array.from(candidates);
+      if (candidates.size >= MAX_EXPANSIONS) break;
+      for (const p of prefixes) {
+        candidates.add(p + w);
+        if (candidates.size >= MAX_EXPANSIONS) break outer;
+      }
+      for (const s of suffixes) {
+        candidates.add(w + s);
+        if (candidates.size >= MAX_EXPANSIONS) break outer;
+      }
+      for (const p of prefixes) {
+        for (const s of suffixes) {
+          candidates.add(p + w + s);
+          if (candidates.size >= MAX_EXPANSIONS) break outer;
+        }
+      }
+    }
 
     return NextResponse.json({
       stem: baseStem,
-      expansions: Array.from(new Set([expand, ...expansions])),
+      expansions: Array.from(candidates).slice(0, MAX_EXPANSIONS),
     });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message || "An error occurred" }, { status: 500 });
+  } catch (error) {
+    if (error instanceof UnauthorizedLabError) {
+      return NextResponse.json({ error: error.message }, { status: 401 });
+    }
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : "An error occurred" },
+      { status: 500 },
+    );
   }
 }
 
 export async function POST(req: NextRequest) {
+  const authError = await requireLabAuth();
+  if (authError) return authError;
+
+  const { data: body, errorResponse } = await readBoundedJson<{
+    query?: unknown;
+    documents?: unknown;
+  }>(req);
+  if (errorResponse) return errorResponse;
+
   try {
-    const {
-      query,
-      documents,
-    }: { query: string; documents: Array<{ id: string; content: string }> } = await req.json();
+    const query = body?.query;
+    const documents = body?.documents as Array<{ id: string; content: string }> | undefined;
 
     if (typeof query !== "string" || !Array.isArray(documents)) {
       return NextResponse.json(
@@ -93,50 +126,68 @@ export async function POST(req: NextRequest) {
         { status: 400 },
       );
     }
+    if (documents.length > MAX_LAB_DOCS) {
+      return NextResponse.json(
+        { error: `Maximum ${MAX_LAB_DOCS} documents allowed per request` },
+        { status: 400 },
+      );
+    }
 
-    // Call index-documents on Hono backend
     const docsIndexData = await callFidelApi("/index-documents", {
       method: "POST",
       body: { docs: documents, lang: "am" },
     });
-
-    // Call index-query on Hono backend
     const queryIndexData = await callFidelApi("/index-query", {
       method: "POST",
       body: { query, lang: "am" },
     });
-
-    // Call weigh-terms on Hono backend for query
     const queryWeightsData = await callFidelApi("/weigh-terms", {
       method: "POST",
       body: { index: queryIndexData.index, type: "query" },
     });
-
-    // Call weigh-terms on Hono backend for docs
     const docsWeightsData = await callFidelApi("/weigh-terms", {
       method: "POST",
       body: { index: docsIndexData.index, type: "doc" },
     });
 
-    const queryWeights = queryWeightsData.weights || {};
-    const docWeights = docsWeightsData.weights || {};
+    const queryWeights = (queryWeightsData.weights || {}) as Record<string, number>;
+    // weighTerms(index, "doc") returns Record<term, Array<Record<docId, number>>>
+    const docWeightsByTerm = (docsWeightsData.weights || {}) as Record<
+      string,
+      Array<Record<string, number>>
+    >;
+
+    const docTermWeights = new Map<string, Record<string, number>>();
+    for (const [term, postings] of Object.entries(docWeightsByTerm)) {
+      if (!Array.isArray(postings)) continue;
+      for (const posting of postings) {
+        for (const [docId, weight] of Object.entries(posting)) {
+          let map = docTermWeights.get(docId);
+          if (!map) {
+            map = {};
+            docTermWeights.set(docId, map);
+          }
+          map[term] = weight;
+        }
+      }
+    }
 
     const scoredDocs = documents.map((doc) => {
-      const docTermMap = docWeights[doc.id] || {};
+      const docTermMap = docTermWeights.get(doc.id) || {};
       let score = 0;
       const matchedStems: string[] = [];
 
-      Object.keys(queryWeights).forEach((term) => {
+      for (const term of Object.keys(queryWeights)) {
         if (docTermMap[term]) {
           score += queryWeights[term] * docTermMap[term];
           matchedStems.push(term);
         }
-      });
+      }
 
       return {
         id: doc.id,
         content: doc.content,
-        score: score,
+        score,
         matchedStems,
       };
     });
@@ -150,7 +201,13 @@ export async function POST(req: NextRequest) {
       rawIndex: docsIndexData.index,
       rawWeights: docsWeightsData.weights,
     });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message || "An error occurred" }, { status: 500 });
+  } catch (error) {
+    if (error instanceof UnauthorizedLabError) {
+      return NextResponse.json({ error: error.message }, { status: 401 });
+    }
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : "An error occurred" },
+      { status: 500 },
+    );
   }
 }

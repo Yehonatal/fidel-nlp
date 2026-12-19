@@ -1,13 +1,13 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import CodeSnippet from "@/components/CodeSnippet";
 import { Activity, RefreshCw } from "lucide-react";
+import { useEffect, useState } from "react";
+import CodeSnippet from "@/components/CodeSnippet";
 
 export default function TokenizePage() {
   const [text, setText] = useState("ትላንትና ማታ ወደ መርካቶ ሄዶ ነበረ። የአዲስ አበባ ከተማ እጅግ ትልቅ ነው።");
   const [sentences, setSentences] = useState<string[]>([]);
-  const [words, setWords] = useState<string[]>([]);
+  const [_words, setWords] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
 
   const performTokenization = async (textToTokenize: string) => {
@@ -55,7 +55,8 @@ console.log(sentences); // Outputs array of sentence strings`;
           </h2>
         </div>
         <p className="text-xs font-medium text-zinc-550 dark:text-zinc-400 max-w-3xl leading-relaxed font-sans">
-          Analyze how the pipeline tokenizes text into distinct sentences using Ethiopic sentence boundaries.
+          Analyze how the pipeline tokenizes text into distinct sentences using Ethiopic sentence
+          boundaries.
         </p>
       </div>
 

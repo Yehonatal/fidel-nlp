@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { AlertCircle, Check, Copy, Loader2, Search, Send } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import apiDocs from "@/lib/api-docs.json";
-import { Search, Copy, Check, Send, Loader2, AlertCircle } from "lucide-react";
 
 type LanguageTab = "curl" | "javascript" | "python";
 type TabType = "documentation" | "try-it";
@@ -32,7 +32,7 @@ export default function DocsPage() {
   const [activeLang, setActiveLang] = useState<LanguageTab>("curl");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [copiedText, setCopiedText] = useState(false);
-  const [apiKey, setApiKey] = useState<string>("fidel_dev_key_2026");
+  const [apiKey, setApiKey] = useState<string>("");
 
   const [requestJson, setRequestJson] = useState<string>("");
   const [isValidJson, setIsValidJson] = useState(true);
@@ -41,7 +41,7 @@ export default function DocsPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [executionTime, setExecutionTime] = useState<number | null>(null);
 
-  const apiBaseUrl = "http://localhost:3001";
+  const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL || "https://api.fidel.tools";
   const endpoints = apiDocs.endpoints as unknown as Endpoint[];
 
   const selectedEndpoint = useMemo(() => {
@@ -281,8 +281,8 @@ print(response.json())`;
                 Fidel NLP API Reference
               </h1>
               <p className="text-sm text-[#666661] dark:text-[#8e8e93] leading-relaxed max-w-2xl">
-                Interactive REST documentation for Amharic and Ethiopic text preprocessing endpoints,
-                built by Fidel Tools.
+                Interactive REST documentation for Amharic and Ethiopic text preprocessing
+                endpoints, built by Fidel Tools.
               </p>
             </div>
 
@@ -336,7 +336,7 @@ print(response.json())`;
                       Custom Header (Preferred)
                     </span>
                     <pre className="mt-1 text-xs font-mono text-[#111110] dark:text-[#f4f4f5] overflow-x-auto select-all">
-                      x-api-key: fidel_dev_key_...
+                      x-api-key: ft_your_api_key_here
                     </pre>
                   </div>
                   <div className="py-3">
@@ -344,7 +344,7 @@ print(response.json())`;
                       Authorization Header
                     </span>
                     <pre className="mt-1 text-xs font-mono text-[#111110] dark:text-[#f4f4f5] overflow-x-auto select-all">
-                      Authorization: Bearer fidel_dev_key_...
+                      Authorization: Bearer ft_your_api_key_here
                     </pre>
                   </div>
                 </div>
@@ -587,7 +587,8 @@ print(response.json())`;
                         className="w-full px-3.5 py-2 rounded-md border border-black/[0.12] dark:border-white/[0.12] hover:border-black/[0.24] dark:hover:border-white/[0.24] focus:border-[#111110] dark:focus:border-[#f4f4f5] bg-transparent text-xs font-mono text-[#111110] dark:text-[#f4f4f5] placeholder-[#9a9a94] dark:placeholder-[#52525b] outline-none transition-colors"
                       />
                       <p className="text-[11px] text-[#9a9a94] dark:text-[#52525b]">
-                        Default test key: <code className="font-mono">fidel_dev_key_2026</code>
+                        Create an API key from the{" "}
+                        <code className="font-mono">/dashboard/api-keys</code> console.
                       </p>
                     </div>
                   )}

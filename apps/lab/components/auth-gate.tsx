@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import { Lock, Key, ShieldAlert, Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, Key, Lock, ShieldAlert } from "lucide-react";
+import type React from "react";
+import { useEffect, useState } from "react";
 
 export function AuthGateProvider({ children }: { children: React.ReactNode }) {
   const [isUnlocked, setIsUnlocked] = useState<boolean | null>(null);
@@ -13,47 +14,28 @@ export function AuthGateProvider({ children }: { children: React.ReactNode }) {
   const [errorMsg, setErrorMsg] = useState("");
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    let active = true;
+    fetch("/api/auth/session", { credentials: "same-origin" })
+      .then((res) => (res.ok ? res.json() : { authenticated: false }))
+      .then((data) => {
+        if (active) {
+          setIsUnlocked(Boolean(data?.authenticated));
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setIsUnlocked(false);
+        }
+      });
 
-    const originalFetch = window.fetch;
-    window.fetch = async (input, init) => {
-      const pk = sessionStorage.getItem("fidel-passkey") || "";
-      const pp = sessionStorage.getItem("fidel-passphrase") || "";
-
-      let targetUrl = "";
-      if (typeof input === "string") {
-        targetUrl = input;
-      } else if (input instanceof URL) {
-        targetUrl = input.pathname;
-      } else if (input instanceof Request) {
-        targetUrl = input.url;
-      }
-
-      if (pk && pp && (targetUrl.startsWith("/api/") || targetUrl.includes("/api/"))) {
-        const newInit = { ...init };
-        const headersObj = new Headers(newInit.headers || {});
-        headersObj.set("x-passkey", pk);
-        headersObj.set("x-passphrase", pp);
-        newInit.headers = headersObj;
-        return originalFetch(input, newInit);
-      }
-
-      return originalFetch(input, init);
+    return () => {
+      active = false;
     };
-
-    const savedPk = sessionStorage.getItem("fidel-passkey");
-    const savedPp = sessionStorage.getItem("fidel-passphrase");
-
-    if (savedPk && savedPp) {
-      setIsUnlocked(true);
-    } else {
-      setIsUnlocked(false);
-    }
   }, []);
 
   const handleUnlockSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!inputPasskey || !inputPassphrase) {
+    if (!(inputPasskey && inputPassphrase)) {
       setErrorMsg("Both Passkey and Passphrase are required.");
       return;
     }
@@ -64,6 +46,7 @@ export function AuthGateProvider({ children }: { children: React.ReactNode }) {
     try {
       const res = await fetch("/api/auth/token", {
         method: "POST",
+        credentials: "same-origin",
         headers: {
           "Content-Type": "application/json",
         },
@@ -74,8 +57,8 @@ export function AuthGateProvider({ children }: { children: React.ReactNode }) {
       });
 
       if (res.ok) {
-        sessionStorage.setItem("fidel-passkey", inputPasskey);
-        sessionStorage.setItem("fidel-passphrase", inputPassphrase);
+        setInputPasskey("");
+        setInputPassphrase("");
         setIsUnlocked(true);
       } else {
         const json = await res.json().catch(() => ({}));
@@ -96,6 +79,7 @@ export function AuthGateProvider({ children }: { children: React.ReactNode }) {
     return (
       <div className="fixed inset-0 z-[150000] bg-zinc-950 flex items-center justify-center font-sans overflow-y-auto px-4 py-8">
         <style
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: static inline stylesheet
           dangerouslySetInnerHTML={{
             __html: `
             @keyframes scanline {
@@ -137,15 +121,19 @@ export function AuthGateProvider({ children }: { children: React.ReactNode }) {
 
           <form onSubmit={handleUnlockSubmit} className="space-y-5">
             <div className="space-y-1.5">
-              <label className="text-[10px] font-bold font-mono tracking-wider text-zinc-400 uppercase flex items-center gap-1">
+              <label
+                htmlFor="lab-passkey"
+                className="text-[10px] font-bold font-mono tracking-wider text-zinc-400 uppercase flex items-center gap-1"
+              >
                 <Key className="w-3.5 h-3.5 text-zinc-500" /> Security Passkey / API Key
               </label>
               <div className="relative">
                 <input
+                  id="lab-passkey"
                   type={showPasskey ? "text" : "password"}
                   value={inputPasskey}
                   onChange={(e) => setInputPasskey(e.target.value)}
-                  placeholder="fidel_dev_key_... or ft_..."
+                  placeholder="ft_..."
                   className="w-full bg-zinc-950 border border-zinc-800 rounded-lg py-2.5 pl-3 pr-10 text-xs font-mono text-zinc-200 placeholder-zinc-700 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
                 />
                 <button
@@ -159,11 +147,15 @@ export function AuthGateProvider({ children }: { children: React.ReactNode }) {
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-[10px] font-bold font-mono tracking-wider text-zinc-400 uppercase flex items-center gap-1">
+              <label
+                htmlFor="lab-passphrase"
+                className="text-[10px] font-bold font-mono tracking-wider text-zinc-400 uppercase flex items-center gap-1"
+              >
                 <Lock className="w-3.5 h-3.5 text-zinc-500" /> Secret Passphrase
               </label>
               <div className="relative">
                 <input
+                  id="lab-passphrase"
                   type={showPassphrase ? "text" : "password"}
                   value={inputPassphrase}
                   onChange={(e) => setInputPassphrase(e.target.value)}

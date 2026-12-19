@@ -1,24 +1,22 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
 import { Pipeline } from "@fidel-tools/core";
 import amPack from "@fidel-tools/lang-am/am.json";
 import {
-  Check,
-  Copy,
-  ChevronRight,
-  Terminal,
   Activity,
-  Layers,
-  Sparkles,
-  Play,
-  FileCode,
-  Settings,
-  AlertCircle,
+  Check,
+  ChevronRight,
   Code2,
-  RefreshCw,
+  Copy,
+  FileCode,
   FolderOpen,
+  Layers,
+  Play,
+  RefreshCw,
+  Sparkles,
+  Terminal,
 } from "lucide-react";
+import { useEffect, useState } from "react";
 
 // Initialize local pipeline with imported Amharic pack
 const nlp = new Pipeline(amPack as any);
@@ -280,7 +278,7 @@ const normalized = nlp.lexAnalyze("ት/ቤት እና መስሪያ ቤት");
             {/* Editor Input Area */}
             <div className="flex-1 flex flex-col p-3 font-sans">
               <span className="block text-[8px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-widest font-mono mb-1 select-none">
-                // Interactive Text Corpus Editor
+                {"// Interactive Text Corpus Editor"}
               </span>
               <textarea
                 value={inputText}

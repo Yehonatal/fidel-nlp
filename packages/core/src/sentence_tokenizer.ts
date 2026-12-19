@@ -46,9 +46,16 @@ function replaceAtTokenBoundaries(text: string, key: string, replacement: string
   let idx = text.indexOf(key, pos);
   if (idx === -1) return text;
 
+  const hasSep = key.includes("/") || key.includes(".");
   let out = "";
   while (idx !== -1) {
-    const prevOk = idx === 0 || !isTokenLetter(text.codePointAt(idx - 1) ?? 0);
+    const prevChar = idx > 0 ? text[idx - 1] : "";
+    const prevOk =
+      idx === 0 ||
+      !isTokenLetter(text.codePointAt(idx - 1) ?? 0) ||
+      (hasSep &&
+        (prevChar === "የ" || prevChar === "በ" || prevChar === "ከ" || prevChar === "ለ") &&
+        (idx - 1 === 0 || !isTokenLetter(text.codePointAt(idx - 2) ?? 0)));
     const endIdx = idx + key.length;
     const nextOk = endIdx >= text.length || !isTokenLetter(text.codePointAt(endIdx) ?? 0);
 
@@ -66,7 +73,7 @@ function replaceAtTokenBoundaries(text: string, key: string, replacement: string
 }
 
 function escapeRegExp(str: string): string {
-  return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return str.replace(/[.*+?^${}()|[\]\\-]/g, "\\$&");
 }
 
 /**
@@ -83,7 +90,16 @@ export function sentenceTokenize(text: string, pack: LanguagePack): string[] {
     return [];
   }
 
-  const boundaries = pack.tokenization?.sentence_boundaries || ["።", "፧", "፨", "፡፡", "?", "!", "."];
+  const rawBoundaries = pack.tokenization?.sentence_boundaries || [
+    "።",
+    "፧",
+    "፨",
+    "፡፡",
+    "?",
+    "!",
+    ".",
+  ];
+  const boundaries = rawBoundaries.filter((b) => b.length > 0);
   if (boundaries.length === 0) {
     return [text];
   }
@@ -107,7 +123,8 @@ export function sentenceTokenize(text: string, pack: LanguagePack): string[] {
       (_m, lead: string, abbr: string) =>
         `${lead}${abbr.replaceAll(".", SENTENCE_DOT_PLACEHOLDER)}`,
     );
-    prepared = prepared.replace(/(\d)\.(\d)/g, `$1${SENTENCE_DOT_PLACEHOLDER}$2`);
+    // Use lookbehind/lookahead so consecutive dots in versions like "1.2.3" are all protected
+    prepared = prepared.replace(/(?<=\d)\.(?=\d)/g, SENTENCE_DOT_PLACEHOLDER);
   }
 
   const multiChar = boundaries.filter((b) => b.length > 1).sort((a, b) => b.length - a.length);

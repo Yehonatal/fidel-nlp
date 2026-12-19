@@ -1,8 +1,7 @@
 "use client";
 
-import React from "react";
+import { ArrowRight, Cpu, Terminal } from "lucide-react";
 import Link from "next/link";
-import { Terminal, ArrowRight, Cpu } from "lucide-react";
 
 export default function LabLandingPage() {
   return (
@@ -24,7 +23,8 @@ export default function LabLandingPage() {
           <span>Tools Interactive Lab</span>
         </h1>
         <p className="text-sm md:text-base text-zinc-500 dark:text-zinc-400 font-medium max-w-lg mx-auto">
-          Explore Ethiopic Natural Language Processing across all endpoints in an interactive developer console.
+          Explore Ethiopic Natural Language Processing across all endpoints in an interactive
+          developer console.
         </p>
       </div>
 
@@ -44,7 +44,8 @@ export default function LabLandingPage() {
                 Developer Console
               </h3>
               <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed font-semibold">
-                Academic API environment built for builders. Analyze live HTTP request/response shapes, schema bindings, headers, and code integrations.
+                Academic API environment built for builders. Analyze live HTTP request/response
+                shapes, schema bindings, headers, and code integrations.
               </p>
             </div>
             <ul className="space-y-2 text-left pt-2">

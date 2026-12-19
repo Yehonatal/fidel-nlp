@@ -1,111 +1,91 @@
-import crypto from "crypto";
+import crypto from "node:crypto";
 import { Hono } from "hono";
 import { sign } from "hono/jwt";
+import { z } from "zod";
 import { pool } from "../db.js";
-import { getJwtSecret } from "../middleware/auth.js";
+import {
+  getJwtSecret,
+  isDemoKeyHash,
+  isDemoKeyValue,
+  sha256Hex,
+  validateInternalCredentials,
+} from "../middleware/auth.js";
+import { authRateLimiter } from "../middleware/rateLimiter.js";
 
 const authRouter = new Hono();
 
-function isDemoKeyValue(key: string): boolean {
-  const demoKey =
-    process.env.DEMO_API_KEY || (process.env.NODE_ENV !== "production" ? "fidel_dev_key_2026" : "");
-  return Boolean(demoKey && key === demoKey);
-}
+authRouter.use("*", authRateLimiter);
+
+const tokenRequestSchema = z.object({
+  passkey: z.string().min(1).max(512),
+  passphrase: z.string().min(1).max(512),
+});
+
+const refreshRequestSchema = z.object({
+  refreshToken: z.string().min(1).max(512),
+});
 
 // ── 1. POST /token ─────────────────────────────────────────────────────────────
 authRouter.post("/token", async (c) => {
-  let body: { passkey?: string; passphrase?: string };
+  let rawBody: unknown;
   try {
-    body = await c.req.json();
+    rawBody = await c.req.json();
   } catch {
     return c.json({ error: "Bad Request", message: "Invalid JSON body" }, 400);
   }
 
-  const { passkey, passphrase } = body || {};
-
-  if (!(passkey && passphrase)) {
+  const parsed = tokenRequestSchema.safeParse(rawBody);
+  if (!parsed.success) {
     return c.json(
       {
         error: "BadRequest",
-        message: "Missing 'passkey' (API Key) or 'passphrase' in request body.",
+        message: "Request body must include non-empty string 'passkey' and 'passphrase'.",
       },
       400,
     );
   }
 
-  try {
-    // A. Validate passphrase against internal_auth
-    const ppHash = crypto.createHash("sha256").update(passphrase).digest("hex");
-    const credsCheck = await pool.query("SELECT id FROM internal_auth WHERE passphrase_hash = $1", [
-      ppHash,
-    ]);
+  const { passkey, passphrase } = parsed.data;
 
-    if (credsCheck.rowCount === 0) {
+  try {
+    const internal = await validateInternalCredentials(passkey, passphrase);
+    if (!(internal.valid && internal.userId)) {
       return c.json(
         {
           error: "Forbidden",
-          message: "Invalid internal passphrase credentials. Access denied.",
+          message: "Invalid passkey or passphrase credentials. Access denied.",
         },
         403,
       );
     }
 
-    // B. Validate API Key (passkey)
-    const keyHash = crypto.createHash("sha256").update(passkey).digest("hex");
+    const dbApiKeyId =
+      internal.apiKeyId && internal.apiKeyId !== "internal-developer-passkey"
+        ? internal.apiKeyId
+        : null;
 
-    // Check in api_keys table
-    const apiKeyCheck = await pool.query(
-      `SELECT id, user_id, name
-       FROM api_keys
-       WHERE key_hash = $1
-         AND status = 'active'
-         AND (expires_at IS NULL OR expires_at > NOW())`,
-      [keyHash],
-    );
-
-    let userId = "";
-    let apiKeyId = null;
-
-    if (apiKeyCheck.rowCount && apiKeyCheck.rowCount > 0) {
-      userId = apiKeyCheck.rows[0].user_id;
-      apiKeyId = apiKeyCheck.rows[0].id;
-    } else {
-      // Fallback: check internal_auth for original passkey match
-      const checkInternalPasskey = await pool.query(
-        "SELECT id FROM internal_auth WHERE passkey_hash = $1",
-        [keyHash],
-      );
-      if (checkInternalPasskey.rowCount && checkInternalPasskey.rowCount > 0) {
-        userId = "default-developer";
-      } else {
-        return c.json(
-          {
-            error: "Unauthorized",
-            message: "Invalid or expired API key (passkey).",
-          },
-          401,
-        );
-      }
-    }
-
-    // C. Generate Access Token (JWT) expiring in 15 minutes (never embed raw API keys)
     const tokenPayload = {
-      userId,
-      apiKeyId,
+      userId: internal.userId,
+      apiKeyId: dbApiKeyId,
       isDemo: isDemoKeyValue(passkey),
       exp: Math.floor(Date.now() / 1000) + 15 * 60,
     };
     const accessToken = await sign(tokenPayload, getJwtSecret());
 
-    // D. Generate Refresh Token (UUID) expiring in 7 days
     const rawRefreshToken = crypto.randomUUID();
-    const refreshHash = crypto.createHash("sha256").update(rawRefreshToken).digest("hex");
+    const refreshHash = sha256Hex(rawRefreshToken);
     const refreshExpiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
 
     await pool.query(
       "INSERT INTO refresh_tokens (token_hash, user_id, api_key_id, expires_at) VALUES ($1, $2, $3, $4)",
-      [refreshHash, userId, apiKeyId, refreshExpiresAt],
+      [refreshHash, internal.userId, dbApiKeyId, refreshExpiresAt],
     );
+
+    if (dbApiKeyId) {
+      pool
+        .query("UPDATE api_keys SET last_used_at = NOW() WHERE id = $1", [dbApiKeyId])
+        .catch((err) => console.error("Failed to update api_keys.last_used_at:", err));
+    }
 
     return c.json({
       accessToken,
@@ -120,32 +100,32 @@ authRouter.post("/token", async (c) => {
 
 // ── 2. POST /refresh ───────────────────────────────────────────────────────────
 authRouter.post("/refresh", async (c) => {
-  let body: { refreshToken?: string };
+  let rawBody: unknown;
   try {
-    body = await c.req.json();
+    rawBody = await c.req.json();
   } catch {
     return c.json({ error: "Bad Request", message: "Invalid JSON body" }, 400);
   }
 
-  const { refreshToken } = body || {};
-
-  if (!refreshToken) {
+  const parsed = refreshRequestSchema.safeParse(rawBody);
+  if (!parsed.success) {
     return c.json(
       {
         error: "BadRequest",
-        message: "Missing 'refreshToken' in request body.",
+        message: "Request body must include a non-empty string 'refreshToken'.",
       },
       400,
     );
   }
 
+  const { refreshToken } = parsed.data;
   const client = await pool.connect();
+
   try {
-    const refreshHash = crypto.createHash("sha256").update(refreshToken).digest("hex");
+    const refreshHash = sha256Hex(refreshToken);
 
     await client.query("BEGIN");
 
-    // Atomically consume old refresh token to prevent concurrent replay races
     const tokenCheck = await client.query(
       "DELETE FROM refresh_tokens WHERE token_hash = $1 RETURNING id, user_id, api_key_id, expires_at",
       [refreshHash],
@@ -180,17 +160,11 @@ authRouter.post("/refresh", async (c) => {
           401,
         );
       }
-      const demoKey =
-        process.env.DEMO_API_KEY ||
-        (process.env.NODE_ENV !== "production" ? "fidel_dev_key_2026" : "");
-      if (demoKey) {
-        const demoHash = crypto.createHash("sha256").update(demoKey).digest("hex");
-        isDemo = apiKeyCheck.rows[0].key_hash === demoHash;
-      }
+      isDemo = isDemoKeyHash(apiKeyCheck.rows[0].key_hash);
     }
 
     const newRawRefreshToken = crypto.randomUUID();
-    const newRefreshHash = crypto.createHash("sha256").update(newRawRefreshToken).digest("hex");
+    const newRefreshHash = sha256Hex(newRawRefreshToken);
     const refreshExpiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
 
     await client.query(
@@ -224,27 +198,26 @@ authRouter.post("/refresh", async (c) => {
 
 // ── 3. POST /revoke ────────────────────────────────────────────────────────────
 authRouter.post("/revoke", async (c) => {
-  let body: { refreshToken?: string };
+  let rawBody: unknown;
   try {
-    body = await c.req.json();
+    rawBody = await c.req.json();
   } catch {
     return c.json({ error: "Bad Request", message: "Invalid JSON body" }, 400);
   }
 
-  const { refreshToken } = body || {};
-
-  if (!refreshToken) {
+  const parsed = refreshRequestSchema.safeParse(rawBody);
+  if (!parsed.success) {
     return c.json(
       {
         error: "BadRequest",
-        message: "Missing 'refreshToken' in request body.",
+        message: "Request body must include a non-empty string 'refreshToken'.",
       },
       400,
     );
   }
 
   try {
-    const refreshHash = crypto.createHash("sha256").update(refreshToken).digest("hex");
+    const refreshHash = sha256Hex(parsed.data.refreshToken);
     await pool.query("DELETE FROM refresh_tokens WHERE token_hash = $1", [refreshHash]);
     return c.json({ success: true, message: "Token successfully revoked." });
   } catch (err) {

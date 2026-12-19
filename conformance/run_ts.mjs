@@ -40,7 +40,7 @@ const SUITES = [
 function runCase(c) {
   switch (c.fn) {
     case "normalize":
-      assert.equal(normalize(c.input, amPack), c.expected);
+      assert.equal(normalize(c.input, amPack, c.options), c.expected);
       break;
     case "transliterate_roundtrip": {
       const fn = c.scheme === "sera" ? sera_transliterate : felig_transliterate;

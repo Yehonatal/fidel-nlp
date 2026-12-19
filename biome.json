@@ -16,7 +16,8 @@
       "!**/.turbo",
       "!**/coverage",
       "!**/*.min.js",
-      "!**/pnpm-lock.yaml"
+      "!**/pnpm-lock.yaml",
+      "!**/public/**/*.svg"
     ],
     "ignoreUnknown": true
   },
@@ -87,6 +88,9 @@
     }
   },
   "css": {
+    "parser": {
+      "tailwindDirectives": true
+    },
     "formatter": {
       "enabled": true,
       "quoteStyle": "double"
@@ -146,20 +150,28 @@
       }
     },
     {
-      "includes": ["**/migrations/**", "**/generated/**", "**/__generated__/**"],
-      "linter": {
-        "enabled": false
-      },
-      "formatter": {
-        "enabled": false
-      }
-    },
-    {
       "includes": ["apps/api/**"],
       "linter": {
         "rules": {
           "suspicious": {
             "noConsole": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/web/**", "apps/lab/**"],
+      "linter": {
+        "rules": {
+          "a11y": {
+            "useButtonType": "warn",
+            "noLabelWithoutControl": "warn",
+            "noSvgWithoutTitle": "warn",
+            "noStaticElementInteractions": "warn",
+            "useKeyWithClickEvents": "warn"
+          },
+          "suspicious": {
+            "noArrayIndexKey": "warn"
           }
         }
       }

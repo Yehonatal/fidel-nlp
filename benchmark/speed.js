@@ -2,7 +2,7 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 import { fileURLToPath } from "url";
-import { Pipeline, normalize as jsNormalize } from "../packages/core/dist/index.js";
+import { normalize as jsNormalize, Pipeline } from "../packages/core/dist/index.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

@@ -2,7 +2,7 @@
   "info": {
     "title": "ፊደል (Fidel) Tools API Reference",
     "description": "ፊደል (Fidel) Tools is a developer-first suite of high-performance natural language processing APIs built specifically for Ethiopic languages. This reference provides interactive documentation for our production-grade NLP preprocessing endpoints.",
-    "baseUrl": "http://localhost:3001"
+    "baseUrl": "https://api.fidel.tools"
   },
   "endpoints": [
     {
@@ -201,10 +201,7 @@
           "example": {
             "input": "ልጆቻቸውን",
             "stem": "ልጅ",
-            "stems": [
-              { "word": "ወንበሮች", "stem": "ወንበር" },
-              { "word": "ቤቶች", "stem": "ቤት" }
-            ],
+            "stems": [{ "word": "ወንበሮች", "stem": "ወንበር" }, { "word": "ቤቶች", "stem": "ቤት" }],
             "lang": "am"
           }
         }
@@ -303,9 +300,7 @@
           "type": "object[]",
           "required": true,
           "description": "List of document objects containing 'id' (string) and 'content' (string)",
-          "example": [
-            { "id": "doc1", "content": "ልጆች በኢትዮጵያ" }
-          ]
+          "example": [{ "id": "doc1", "content": "ልጆች በኢትዮጵያ" }]
         },
         "lang": {
           "type": "string",

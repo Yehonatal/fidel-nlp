@@ -25,6 +25,7 @@ export default function RootLayout({
           rel="stylesheet"
         />
         <script
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: static inline theme-init script
           dangerouslySetInnerHTML={{
             __html: `
           (function() {
@@ -33,14 +34,18 @@ export default function RootLayout({
               const theme = saved === "light" ? "light" : "dark";
               if (theme === "dark") {
                 document.documentElement.classList.add("dark");
-                document.body.classList.add("dark");
-                document.body.style.backgroundColor = "#080809";
-                document.body.style.color = "#f4f4f5";
+                if (document.body) {
+                  document.body.classList.add("dark");
+                  document.body.style.backgroundColor = "#080809";
+                  document.body.style.color = "#f4f4f5";
+                }
               } else {
                 document.documentElement.classList.remove("dark");
-                document.body.classList.remove("dark");
-                document.body.style.backgroundColor = "#fafaf9";
-                document.body.style.color = "#111110";
+                if (document.body) {
+                  document.body.classList.remove("dark");
+                  document.body.style.backgroundColor = "#fafaf9";
+                  document.body.style.color = "#111110";
+                }
               }
             } catch (e) {}
           })();

@@ -38,9 +38,7 @@ function getStemmerData(pack: LanguagePack): CachedStemmerData {
   let cached = stemmerCache.get(pack);
   if (!cached) {
     const suffixRewrites =
-      pack.stemmer.suffix_rewrites !== undefined
-        ? pack.stemmer.suffix_rewrites
-        : { ዎ: "ኦ" };
+      pack.stemmer.suffix_rewrites !== undefined ? pack.stemmer.suffix_rewrites : { ዎ: "ኦ" };
     const extraCvSuffixes =
       pack.stemmer.extra_cv_suffixes !== undefined
         ? pack.stemmer.extra_cv_suffixes
@@ -257,8 +255,7 @@ export function stem(word: string, pack: LanguagePack, options?: StemOptions): s
   }
 
   // 2. Prefix stripping (up to 2 passes, skipped in light mode if already a known lexicon root)
-  const skipPrefix =
-    mode === "light" && lexiconSet.has(felig_transliterate(cvString, "en", pack));
+  const skipPrefix = mode === "light" && lexiconSet.has(felig_transliterate(cvString, "en", pack));
   if (mode === "light" && !skipPrefix) {
     const amCurr = felig_transliterate(cvString, "en", pack);
     for (const prep of OUTER_PREPOSITIONS) {

@@ -25,10 +25,16 @@ jobs:
         cache: 'pnpm'
 
     - name: Install dependencies
-      run: pnpm install
+      run: pnpm install --frozen-lockfile
 
-    - name: Build packages
+    - name: Verify am.json sync between TS and Python
+      run: diff -q packages/lang-am/am.json packages/py-fidel-tools/fidel_tools/lang_am/am.json
+
+    - name: Build packages and apps
       run: pnpm build
+
+    - name: Lint and format check (Biome)
+      run: pnpm run check:all
 
     - name: Validate language pack
       run: node packages/validate-pack/dist/bin.js --strict packages/lang-am/am.json

@@ -7,7 +7,7 @@ pub mod python;
 const SENTENCE_DOT_PLACEHOLDER: char = '\u{E000}';
 
 pub struct Normalizer {
-    char_map: HashMap<char, char>,
+    char_map: HashMap<char, String>,
     labialized_map: HashMap<char, String>,
     gemination_threshold: Option<usize>,
     gemination_collapse_to: Option<usize>,
@@ -16,15 +16,15 @@ pub struct Normalizer {
 
 impl Normalizer {
     pub fn new(
-        char_map: HashMap<char, char>,
+        char_map: HashMap<char, String>,
         labialized_map: HashMap<char, String>,
         gemination_threshold: Option<usize>,
     ) -> Self {
-        Self::with_options(char_map, labialized_map, gemination_threshold, None, true)
+        Self::with_options(char_map, labialized_map, gemination_threshold, None, false)
     }
 
     pub fn with_options(
-        char_map: HashMap<char, char>,
+        char_map: HashMap<char, String>,
         labialized_map: HashMap<char, String>,
         gemination_threshold: Option<usize>,
         gemination_collapse_to: Option<usize>,
@@ -56,9 +56,18 @@ impl Normalizer {
         if self.char_map.is_empty() && !apply_labialized {
             normalized.push_str(text);
         } else {
-            for mut c in text.chars() {
-                if let Some(&mapped) = self.char_map.get(&c) {
-                    c = mapped;
+            for c in text.chars() {
+                if let Some(mapped) = self.char_map.get(&c) {
+                    if apply_labialized && mapped.chars().count() == 1 {
+                        if let Some(mc) = mapped.chars().next() {
+                            if let Some(lab) = self.labialized_map.get(&mc) {
+                                normalized.push_str(lab);
+                                continue;
+                            }
+                        }
+                    }
+                    normalized.push_str(mapped);
+                    continue;
                 }
                 if apply_labialized {
                     if let Some(mapped_str) = self.labialized_map.get(&c) {
@@ -152,8 +161,8 @@ impl WasmNormalizer {
 
         let mut rust_char_map = HashMap::new();
         for (k, v) in char_map {
-            if let (Some(kc), Some(vc)) = (k.chars().next(), v.chars().next()) {
-                rust_char_map.insert(kc, vc);
+            if let Some(kc) = k.chars().next() {
+                rust_char_map.insert(kc, v);
             }
         }
 
@@ -411,13 +420,13 @@ impl WasmTransliterator {
     pub fn to_latin_with_mode(&self, text: &str, mode: &str) -> Result<String, JsValue> {
         self.inner
             .to_latin_with_mode(text, mode)
-            .map_err(|e| JsValue::from_str(&e))
+            .map_err(|e| JsError::new(&e).into())
     }
 
     pub fn from_latin_with_mode(&self, text: &str, mode: &str) -> Result<String, JsValue> {
         self.inner
             .from_latin_with_mode(text, mode)
-            .map_err(|e| JsValue::from_str(&e))
+            .map_err(|e| JsError::new(&e).into())
     }
 }
 
@@ -484,7 +493,7 @@ fn protect_script_initialisms(text: &str, ranges: &[(u32, u32)]) -> String {
                 }
                 let next_ok = end == len
                     || chars[end].is_whitespace()
-                    || matches!(chars[end], '።' | '?' | '!');
+                    || matches!(chars[end], '።' | '፧' | '፨' | '?' | '!');
                 if next_ok {
                     for &c in &chars[i..end] {
                         if c == '.' {
@@ -738,7 +747,6 @@ fn is_lex_stripped_char(c: char) -> bool {
             | '{'
             | '}'
             | '='
-            | '\\'
             | '-'
             | '_'
             | '`'
@@ -1364,15 +1372,15 @@ mod tests {
 
     fn test_normalizer() -> Normalizer {
         let mut char_map = HashMap::new();
-        char_map.insert('ሐ', 'ሃ');
-        char_map.insert('ኀ', 'ሃ');
-        char_map.insert('ሠ', 'ሰ');
+        char_map.insert('ሐ', "ሃ".to_string());
+        char_map.insert('ኀ', "ሃ".to_string());
+        char_map.insert('ሠ', "ሰ".to_string());
 
         let mut labialized_map = HashMap::new();
         labialized_map.insert('ቷ', "ቱዋ".to_string());
         labialized_map.insert('ሟ', "ሙዋ".to_string());
 
-        Normalizer::new(char_map, labialized_map, Some(2))
+        Normalizer::with_options(char_map, labialized_map, Some(2), None, true)
     }
 
     fn test_transliterator() -> Transliterator {
@@ -1416,8 +1424,8 @@ mod tests {
         );
 
         let mut cm = HashMap::new();
-        cm.insert('ሐ', 'ሀ');
-        cm.insert('ፅ', 'ጽ');
+        cm.insert('ሐ', "ሀ".to_string());
+        cm.insert('ፅ', "ጽ".to_string());
         let mut lm = HashMap::new();
         lm.insert('ቷ', "ቱዋ".to_string());
         let opt_in = Normalizer::with_options(cm, lm, Some(3), Some(1), false);

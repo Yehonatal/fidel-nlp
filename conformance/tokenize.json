@@ -34,5 +34,29 @@
     "input": "ልጁ፡በልቷል፡ቤተሰብም፡አለ።",
     "expected": ["ልጁ፡በልቷል፡ቤተሰብም፡አለ"],
     "note": "Single hulet neteb ፡ does NOT split sentences"
+  },
+  {
+    "fn": "sentence_tokenize",
+    "input": "መ.መ፧ ሰላም።",
+    "expected": ["መ.መ", "ሰላም"],
+    "note": "Initialism immediately before Ethiopic question mark ፧ stays intact"
+  },
+  {
+    "fn": "sentence_tokenize",
+    "input": "ስሪት 1.2.3 ነው።",
+    "expected": ["ስሪት 1.2.3 ነው"],
+    "note": "Multi-dot version numbers must not split mid-version"
+  },
+  {
+    "fn": "sentence_tokenize",
+    "input": "በዓ.ዓ ነበር።",
+    "expected": ["በዓ.ዓ ነበር"],
+    "note": "Preposition attached to dotted abbreviation stays intact"
+  },
+  {
+    "fn": "word_tokenize",
+    "input": "በዓ.ዓ ነበር።",
+    "expected": ["በዓ.ዓ", "ነበር"],
+    "note": "Preposition attached to dotted abbreviation stays a single token"
   }
 ]

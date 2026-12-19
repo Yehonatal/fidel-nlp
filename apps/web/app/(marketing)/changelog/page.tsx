@@ -26,11 +26,11 @@ export default function ChangelogPage() {
       ],
       features: [
         "Expanded conformance/stem.json to 27 stem cases (75 total per runtime, 300/300 checks passing across TypeScript, WASM, Python pure, and Python PyO3).",
-        "Added accuracy & search recall metrics alongside throughput on the landing page, a \"Why Not Regex or Ad-Hoc Scripts\" comparison, Optional Hosted Cloud API positioning, and an Amharic news search indexing recipe (/install#amharic-news-search).",
+        'Added accuracy & search recall metrics alongside throughput on the landing page, a "Why Not Regex or Ad-Hoc Scripts" comparison, Optional Hosted Cloud API positioning, and an Amharic news search indexing recipe (/install#amharic-news-search).',
       ],
       fixes: [
         "Stemmer: added guarded -አት plural suffix handling (ዓመታት → አመት, መንግስታት → መንግስት without over-stemming እናት/አባት/እሳት) and light-mode outer-preposition (የ/በ/ከ/ለ) lexicon lookup before prefix stripping (የተጨማሪ → ተጨማሪ, ከሃያ → ሀያ, በመስሪያ → መስሪያ).",
-        "Amharic Pack: added \"ኣት\" suffix and expanded stemmer.lexicon with high-frequency roots and Amharic cardinal numerals (አንድ–ሺህ); held-out test-split stemming accuracy improved to 67.16%.",
+        'Amharic Pack: added "ኣት" suffix and expanded stemmer.lexicon with high-frequency roots and Amharic cardinal numerals (አንድ–ሺህ); held-out test-split stemming accuracy improved to 67.16%.',
         "Playground & Benchmarks: fixed stray space and typo in the default Amharic demo sentence and updated the Benchmarks dataset disclaimer.",
       ],
     },

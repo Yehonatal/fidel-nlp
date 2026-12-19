@@ -34,11 +34,11 @@ function getCachedNormalizer(pack: LanguagePack): CachedNormalizer | null {
     if (hasGemination) {
       if (collapseTo !== undefined && collapseTo > 0) {
         // Collapse runs of >= threshold down to collapseTo
-        geminationRegex = new RegExp(`([^\\s])\\1{${threshold - 1},}`, "g");
+        geminationRegex = new RegExp(`([^\\s])\\1{${threshold - 1},}`, "gu");
         geminationReplacement = "$1".repeat(collapseTo);
       } else {
         // Legacy mode: collapse runs of > threshold down to threshold
-        geminationRegex = new RegExp(`([^\\s])\\1{${threshold},}`, "g");
+        geminationRegex = new RegExp(`([^\\s])\\1{${threshold},}`, "gu");
         geminationReplacement = "$1".repeat(threshold);
       }
     }
@@ -66,11 +66,7 @@ function getCachedNormalizer(pack: LanguagePack): CachedNormalizer | null {
  * @param options Optional normalization options (`{ expandLabialized?: boolean }`).
  * @returns The normalized string.
  */
-export function normalize(
-  text: string,
-  pack: LanguagePack,
-  options?: NormalizeOptions,
-): string {
+export function normalize(text: string, pack: LanguagePack, options?: NormalizeOptions): string {
   if (!text) {
     return "";
   }
@@ -84,10 +80,10 @@ export function normalize(
   const applyLabialized = expandLabialized && cached.hasLabializedMap;
   let normalized = text;
 
-  // 1 & 2. Apply char_map and (if enabled) labialized_map in a single pass
+  // 1 & 2. Apply char_map and (if enabled) labialized_map in a single pass over Unicode scalar values
   if (cached.hasCharMap || applyLabialized) {
     const { charMap, labializedMap } = cached;
-    const chars = normalized.split("");
+    const chars = Array.from(normalized);
     for (let i = 0; i < chars.length; i++) {
       let char = chars[i];
       if (charMap[char] !== undefined) {

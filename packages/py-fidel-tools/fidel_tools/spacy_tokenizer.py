@@ -1,4 +1,4 @@
-from .__init__ import Pipeline
+from . import Pipeline
 
 def get_spacy_tokenizer(nlp, pipeline: Pipeline):
     """

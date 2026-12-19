@@ -1,5 +1,5 @@
-import { getRequiredSession } from "@/lib/session";
 import DashboardNav from "@/components/dashboard-nav";
+import { getRequiredSession } from "@/lib/session";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const session = await getRequiredSession();

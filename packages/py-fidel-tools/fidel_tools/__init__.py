@@ -1,3 +1,6 @@
+from __future__ import annotations
+
+from collections import OrderedDict
 import re
 import math
 from .lang_am import get_amharic_pack
@@ -20,25 +23,54 @@ except ImportError:
     PyStemmer = None
     _HAS_NATIVE = False
 
-# Global caches for pack-derived lookups
-_REVERSE_MAP_CACHE = {}
-_STOPWORD_REGEX_CACHE = {}
-_AFFIX_CACHE = {}
-_EXCEPTION_KEYS_CACHE = {}
-_WORD_TOKENIZER_CACHE = {}
-_NUMBER_CONVERTER_CACHE = {}
-_SENTIMENT_CACHE = {}
+_MAX_CACHE_ENTRIES = 32
+
+
+class _IdentityLRUCache:
+    """Bounded cache keyed by object identity with a live-reference check to prevent id() reuse bugs."""
+
+    def __init__(self, max_entries: int = _MAX_CACHE_ENTRIES):
+        self._max_entries = max_entries
+        self._store: OrderedDict = OrderedDict()
+
+    def get(self, key, obj_refs):
+        entry = self._store.get(key)
+        if entry is None:
+            return False, None
+        saved_refs, value = entry
+        if len(saved_refs) != len(obj_refs) or any(a is not b for a, b in zip(saved_refs, obj_refs)):
+            return False, None
+        self._store.move_to_end(key)
+        return True, value
+
+    def set(self, key, obj_refs, value):
+        self._store[key] = (obj_refs, value)
+        self._store.move_to_end(key)
+        while len(self._store) > self._max_entries:
+            self._store.popitem(last=False)
+
+
+# Global bounded identity-checked caches for pack-derived lookups
+_REVERSE_MAP_CACHE = _IdentityLRUCache()
+_STOPWORD_REGEX_CACHE = _IdentityLRUCache()
+_AFFIX_CACHE = _IdentityLRUCache()
+_EXCEPTION_KEYS_CACHE = _IdentityLRUCache()
+_WORD_TOKENIZER_CACHE = _IdentityLRUCache()
+_NUMBER_CONVERTER_CACHE = _IdentityLRUCache()
+_SENTIMENT_CACHE = _IdentityLRUCache()
 _SENTENCE_DOT_PLACEHOLDER = "\uE000"
 _DEFAULT_ETHIOPIC_RANGES = ("1200-137F", "1380-139F", "2D80-2DDF", "AB00-AB2F")
+_ETHIOPIC_PUNCT_NUM_START = 0x1360
+_ETHIOPIC_PUNCT_NUM_END = 0x137F
 _DEFAULT_STOPWORD_PREFIXES = ("የ", "በ", "ከ", "ለ", "ስለ", "የሚ", "የማ")
 _DEFAULT_STOPWORD_SUFFIXES = ("ም", "ን")
 
 def _format_py_cp(cp: int) -> str:
     return f"\\u{cp:04x}" if cp <= 0xFFFF else f"\\U{cp:08x}"
 
-def _get_script_char_class(pack: dict) -> str:
+def _parse_unicode_ranges(pack: dict) -> list[tuple[int, int]]:
     ranges = (pack.get("meta") or {}).get("unicode_ranges") or _DEFAULT_ETHIOPIC_RANGES
-    parts = []
+    parsed = []
     for item in ranges:
         if not isinstance(item, str) or not item:
             continue
@@ -49,8 +81,29 @@ def _get_script_char_class(pack: dict) -> str:
         except ValueError:
             continue
         if 0 <= start <= end <= 0x10FFFF:
-            parts.append(_format_py_cp(start) if start == end else f"{_format_py_cp(start)}-{_format_py_cp(end)}")
-    return "".join(parts) if parts else r"\u1200-\u137f"
+            parsed.append((start, end))
+    return parsed if parsed else [(0x1200, 0x137F)]
+
+def _format_unicode_ranges(parsed: list[tuple[int, int]]) -> str:
+    return "".join(
+        _format_py_cp(start) if start == end else f"{_format_py_cp(start)}-{_format_py_cp(end)}"
+        for start, end in parsed
+    )
+
+def _get_script_char_class(pack: dict) -> str:
+    return _format_unicode_ranges(_parse_unicode_ranges(pack))
+
+def _get_word_char_class(pack: dict) -> str:
+    filtered = []
+    for start, end in _parse_unicode_ranges(pack):
+        if end < _ETHIOPIC_PUNCT_NUM_START or start > _ETHIOPIC_PUNCT_NUM_END:
+            filtered.append((start, end))
+            continue
+        if start < _ETHIOPIC_PUNCT_NUM_START:
+            filtered.append((start, _ETHIOPIC_PUNCT_NUM_START - 1))
+        if end > _ETHIOPIC_PUNCT_NUM_END:
+            filtered.append((_ETHIOPIC_PUNCT_NUM_END + 1, end))
+    return _format_unicode_ranges(filtered) if filtered else r"\u1200-\u135f"
 _DEFAULT_ETHIOPIC_NUMERALS = {
     "፩": 1, "፪": 2, "፫": 3, "፬": 4, "፭": 5, "፮": 6, "፯": 7, "፰": 8, "፱": 9,
     "፲": 10, "፳": 20, "፴": 30, "፵": 40, "፶": 50, "፷": 60, "፸": 70, "፹": 80, "፺": 90,
@@ -59,29 +112,33 @@ _DEFAULT_ETHIOPIC_NUMERALS = {
 
 def get_reverse_lookup(lookup_map: dict, char_map: dict | None = None) -> tuple[dict, int]:
     cache_key = (id(lookup_map), id(char_map) if char_map is not None else 0)
-    if cache_key not in _REVERSE_MAP_CACHE:
-        reverse = {}
-        max_key_len = 1
-        # First pass: prefer canonical keys not mapped away by char_map
-        for k, v in lookup_map.items():
-            if not v:
-                continue
-            if char_map and k in char_map:
-                continue
-            if v not in reverse:
-                reverse[v] = k
-                if len(v) > max_key_len:
-                    max_key_len = len(v)
-        # Second pass: fill remaining values
-        for k, v in lookup_map.items():
-            if not v:
-                continue
-            if v not in reverse:
-                reverse[v] = k
-                if len(v) > max_key_len:
-                    max_key_len = len(v)
-        _REVERSE_MAP_CACHE[cache_key] = (reverse, max_key_len)
-    return _REVERSE_MAP_CACHE[cache_key]
+    refs = (lookup_map, char_map)
+    hit, cached = _REVERSE_MAP_CACHE.get(cache_key, refs)
+    if hit:
+        return cached
+    reverse = {}
+    max_key_len = 1
+    # First pass: prefer canonical keys not mapped away by char_map
+    for k, v in lookup_map.items():
+        if not v:
+            continue
+        if char_map and k in char_map:
+            continue
+        if v not in reverse:
+            reverse[v] = k
+            if len(v) > max_key_len:
+                max_key_len = len(v)
+    # Second pass: fill remaining values
+    for k, v in lookup_map.items():
+        if not v:
+            continue
+        if v not in reverse:
+            reverse[v] = k
+            if len(v) > max_key_len:
+                max_key_len = len(v)
+    result = (reverse, max_key_len)
+    _REVERSE_MAP_CACHE.set(cache_key, refs, result)
+    return result
 
 def get_reverse_map(lookup_map: dict) -> dict:
     reverse, _ = get_reverse_lookup(lookup_map)
@@ -190,6 +247,7 @@ def sentence_tokenize(text: str, pack: dict) -> list:
     boundaries = (pack.get("tokenization") or {}).get("sentence_boundaries")
     if boundaries is None:
         boundaries = ["።", "፧", "፨", "፡፡", "?", "!", "."]
+    boundaries = [b for b in boundaries if b]
 
     if not boundaries:
         return [text]
@@ -198,14 +256,16 @@ def sentence_tokenize(text: str, pack: dict) -> list:
     protects_dot = "." in boundaries
     if protects_dot:
         pack_id = id(pack)
-        if pack_id not in _EXCEPTION_KEYS_CACHE:
+        hit, exc_keys = _EXCEPTION_KEYS_CACHE.get(pack_id, (pack,))
+        if not hit:
             exceptions = (pack.get("tokenization") or {}).get("exceptions") or {}
-            _EXCEPTION_KEYS_CACHE[pack_id] = sorted(
+            exc_keys = sorted(
                 (k for k in exceptions.keys() if "." in k),
                 key=len,
                 reverse=True,
             )
-        for abbr in _EXCEPTION_KEYS_CACHE[pack_id]:
+            _EXCEPTION_KEYS_CACHE.set(pack_id, (pack,), exc_keys)
+        for abbr in exc_keys:
             if abbr in prepared:
                 prepared = _replace_at_token_boundaries(
                     prepared, abbr, abbr.replace(".", _SENTENCE_DOT_PLACEHOLDER)
@@ -216,7 +276,7 @@ def sentence_tokenize(text: str, pack: dict) -> list:
             lambda m: m.group(1) + m.group(2).replace(".", _SENTENCE_DOT_PLACEHOLDER),
             prepared,
         )
-        prepared = re.sub(r"(\d)\.(\d)", rf"\1{_SENTENCE_DOT_PLACEHOLDER}\2", prepared)
+        prepared = re.sub(r"(?<=\d)\.(?=\d)", _SENTENCE_DOT_PLACEHOLDER, prepared)
 
     multi_char = sorted((b for b in boundaries if len(b) > 1), key=len, reverse=True)
     single_char = [b for b in boundaries if len(b) == 1]
@@ -246,7 +306,8 @@ def word_tokenize(text: str, pack: dict) -> list:
         return []
 
     pack_id = id(pack)
-    if pack_id not in _WORD_TOKENIZER_CACHE:
+    hit, cached_wt = _WORD_TOKENIZER_CACHE.get(pack_id, (pack,))
+    if not hit:
         tok_cfg = pack.get("tokenization") or {}
         exceptions = tok_cfg.get("exceptions") or {}
         sorted_keys = sorted((k for k in exceptions.keys() if k), key=len, reverse=True)
@@ -265,9 +326,10 @@ def word_tokenize(text: str, pack: dict) -> list:
         parts_pat = [re.escape(d) for d in multi]
         parts_pat.append(f"[{space_cls}{''.join(re.escape(d) for d in single)}]")
         split_regex = re.compile("(?:" + "|".join(parts_pat) + ")+")
-        _WORD_TOKENIZER_CACHE[pack_id] = (sorted_keys, split_regex, "." in delims)
+        cached_wt = (sorted_keys, split_regex, "." in delims)
+        _WORD_TOKENIZER_CACHE.set(pack_id, (pack,), cached_wt)
 
-    sorted_keys, split_regex, protects_dot = _WORD_TOKENIZER_CACHE[pack_id]
+    sorted_keys, split_regex, protects_dot = cached_wt
     placeholders = []
     prepared = text
 
@@ -308,7 +370,8 @@ def _get_number_converter(pack: dict | None):
         chars = "".join(re.escape(k) for k in _DEFAULT_ETHIOPIC_NUMERALS)
         return _DEFAULT_ETHIOPIC_NUMERALS, re.compile(rf"[{chars}]+")
     pack_id = id(pack)
-    if pack_id not in _NUMBER_CONVERTER_CACHE:
+    hit, cached_num = _NUMBER_CONVERTER_CACHE.get(pack_id, (pack,))
+    if not hit:
         num_map = dict(_DEFAULT_ETHIOPIC_NUMERALS)
         configured = (pack.get("numbers") or {}).get("ethiopic_to_arabic") or {}
         for k, v in configured.items():
@@ -319,8 +382,9 @@ def _get_number_converter(pack: dict | None):
             except (TypeError, ValueError):
                 pass
         chars = "".join(re.escape(k) for k in num_map)
-        _NUMBER_CONVERTER_CACHE[pack_id] = (num_map, re.compile(rf"[{chars}]+"))
-    return _NUMBER_CONVERTER_CACHE[pack_id]
+        cached_num = (num_map, re.compile(rf"[{chars}]+"))
+        _NUMBER_CONVERTER_CACHE.set(pack_id, (pack,), cached_num)
+    return cached_num
 
 def ethiopic_to_arabic_number(token: str, pack: dict | None = None) -> int | None:
     """
@@ -452,68 +516,71 @@ def _normalize_homophones(word: str, pack: dict) -> str:
 
 def _get_affixes(pack: dict):
     pack_id = id(pack)
-    if pack_id not in _AFFIX_CACHE:
-        stemmer_config = pack.get("stemmer") or {}
-        suffix_rewrites = stemmer_config.get("suffix_rewrites")
-        if suffix_rewrites is None:
-            suffix_rewrites = {"ዎ": "ኦ"}
-        extra_cv_suffixes = stemmer_config.get("extra_cv_suffixes")
-        if extra_cv_suffixes is None:
-            extra_cv_suffixes = ["tWa", "tuWa", "Wa"]
+    hit, cached_affix = _AFFIX_CACHE.get(pack_id, (pack,))
+    if hit:
+        return cached_affix
+    stemmer_config = pack.get("stemmer") or {}
+    suffix_rewrites = stemmer_config.get("suffix_rewrites")
+    if suffix_rewrites is None:
+        suffix_rewrites = {"ዎ": "ኦ"}
+    extra_cv_suffixes = stemmer_config.get("extra_cv_suffixes")
+    if extra_cv_suffixes is None:
+        extra_cv_suffixes = ["tWa", "tuWa", "Wa"]
 
-        sfx_map: dict[str, tuple[str, int, str]] = {}
+    sfx_map: dict[str, tuple[str, int, str]] = {}
 
-        def add_sfx(cv: str, raw_len: int, raw: str):
-            if not cv:
-                return
-            existing = sfx_map.get(cv)
-            if existing is None or raw_len > existing[1]:
-                sfx_map[cv] = (cv, raw_len, raw)
+    def add_sfx(cv: str, raw_len: int, raw: str):
+        if not cv:
+            return
+        existing = sfx_map.get(cv)
+        if existing is None or raw_len > existing[1]:
+            sfx_map[cv] = (cv, raw_len, raw)
 
-        for suffix in stemmer_config.get("suffixes") or []:
-            raw_len = len(suffix)
-            norm_sfx = _normalize_homophones(suffix, pack)
-            t = felig_transliterate(norm_sfx, "am", pack)
-            add_sfx(t, raw_len, norm_sfx)
-            for from_prefix, to_prefix in suffix_rewrites.items():
-                if suffix.startswith(from_prefix):
-                    alt = _normalize_homophones(to_prefix + suffix[len(from_prefix) :], pack)
-                    alt_t = felig_transliterate(alt, "am", pack)
-                    add_sfx(alt_t, raw_len, alt)
-        for extra in extra_cv_suffixes:
-            if extra:
-                add_sfx(extra, 1 if extra == "Wa" else 2, extra)
+    for suffix in stemmer_config.get("suffixes") or []:
+        raw_len = len(suffix)
+        norm_sfx = _normalize_homophones(suffix, pack)
+        t = felig_transliterate(norm_sfx, "am", pack)
+        add_sfx(t, raw_len, norm_sfx)
+        for from_prefix, to_prefix in suffix_rewrites.items():
+            if suffix.startswith(from_prefix):
+                alt = _normalize_homophones(to_prefix + suffix[len(from_prefix) :], pack)
+                alt_t = felig_transliterate(alt, "am", pack)
+                add_sfx(alt_t, raw_len, alt)
+    for extra in extra_cv_suffixes:
+        if extra:
+            add_sfx(extra, 1 if extra == "Wa" else 2, extra)
 
-        pfx_map: dict[str, tuple[str, int, str]] = {}
-        for prefix in stemmer_config.get("prefixes") or []:
-            raw_len = len(prefix)
-            norm_pfx = _normalize_homophones(prefix, pack)
-            t = felig_transliterate(norm_pfx, "am", pack)
-            if t and t not in pfx_map:
-                pfx_map[t] = (t, raw_len, norm_pfx)
+    pfx_map: dict[str, tuple[str, int, str]] = {}
+    for prefix in stemmer_config.get("prefixes") or []:
+        raw_len = len(prefix)
+        norm_pfx = _normalize_homophones(prefix, pack)
+        t = felig_transliterate(norm_pfx, "am", pack)
+        if t and t not in pfx_map:
+            pfx_map[t] = (t, raw_len, norm_pfx)
 
-        protected_set = {
-            _normalize_homophones(w, pack)
-            for w in (stemmer_config.get("protected_words") or [])
-            if w
-        }
-        lexicon_set = set(protected_set)
-        for w in stemmer_config.get("lexicon") or []:
-            if w:
-                lexicon_set.add(_normalize_homophones(w, pack))
-        sentiment_cfg = pack.get("sentiment") or {}
-        for w in (sentiment_cfg.get("positive_words") or {}).keys():
-            if w:
-                lexicon_set.add(_normalize_homophones(w, pack))
-        for w in (sentiment_cfg.get("negative_words") or {}).keys():
-            if w:
-                lexicon_set.add(_normalize_homophones(w, pack))
+    protected_set = {
+        _normalize_homophones(w, pack)
+        for w in (stemmer_config.get("protected_words") or [])
+        if w
+    }
+    lexicon_set = set(protected_set)
+    for w in stemmer_config.get("lexicon") or []:
+        if w:
+            lexicon_set.add(_normalize_homophones(w, pack))
+    sentiment_cfg = pack.get("sentiment") or {}
+    for w in (sentiment_cfg.get("positive_words") or {}).keys():
+        if w:
+            lexicon_set.add(_normalize_homophones(w, pack))
+    for w in (sentiment_cfg.get("negative_words") or {}).keys():
+        if w:
+            lexicon_set.add(_normalize_homophones(w, pack))
 
-        default_min_single = stemmer_config.get("min_single_affix_stem_length", 3)
-        pfx_arr = sorted(pfx_map.values(), key=lambda x: (-len(x[0]), x[0]))
-        sfx_arr = sorted(sfx_map.values(), key=lambda x: (-len(x[0]), x[0]))
-        _AFFIX_CACHE[pack_id] = (pfx_arr, sfx_arr, protected_set, lexicon_set, default_min_single)
-    return _AFFIX_CACHE[pack_id]
+    default_min_single = stemmer_config.get("min_single_affix_stem_length", 3)
+    pfx_arr = sorted(pfx_map.values(), key=lambda x: (-len(x[0]), x[0]))
+    sfx_arr = sorted(sfx_map.values(), key=lambda x: (-len(x[0]), x[0]))
+    cached_affix = (pfx_arr, sfx_arr, protected_set, lexicon_set, default_min_single)
+    _AFFIX_CACHE.set(pack_id, (pack,), cached_affix)
+    return cached_affix
 
 
 def _match_protected_word(
@@ -718,7 +785,8 @@ def remove_stopwords(corpus: str, pack: dict) -> str:
         return ""
 
     pack_id = id(pack)
-    if pack_id not in _STOPWORD_REGEX_CACHE:
+    hit, entry = _STOPWORD_REGEX_CACHE.get(pack_id, (pack,))
+    if not hit:
         stopwords = sorted(
             {normalize(w, pack) for w in (pack.get("stopwords") or []) if w},
             key=len,
@@ -726,7 +794,7 @@ def remove_stopwords(corpus: str, pack: dict) -> str:
         )
         stopwords = [w for w in stopwords if w]
         if not stopwords:
-            _STOPWORD_REGEX_CACHE[pack_id] = None
+            entry = None
         else:
             affixes = pack.get("stopword_affixes") or {}
             raw_prefixes = affixes.get("prefixes") if affixes.get("prefixes") is not None else _DEFAULT_STOPWORD_PREFIXES
@@ -743,16 +811,16 @@ def remove_stopwords(corpus: str, pack: dict) -> str:
             )
             prefixes = [p for p in prefixes if p]
             suffixes = [s for s in suffixes if s]
-            script_cls = _get_script_char_class(pack)
+            word_cls = _get_word_char_class(pack)
             alternation = "|".join(re.escape(w) for w in stopwords)
             pfx_grp = f"(?:{'|'.join(re.escape(p) for p in prefixes)})?" if prefixes else ""
             sfx_grp = f"(?:{'|'.join(re.escape(s) for s in suffixes)})?" if suffixes else ""
-            _STOPWORD_REGEX_CACHE[pack_id] = (
-                re.compile(rf"[{script_cls}]+"),
+            entry = (
+                re.compile(rf"[{word_cls}]+"),
                 re.compile(rf"^{pfx_grp}(?:{alternation}){sfx_grp}$"),
             )
+        _STOPWORD_REGEX_CACHE.set(pack_id, (pack,), entry)
 
-    entry = _STOPWORD_REGEX_CACHE[pack_id]
     if entry is None:
         return corpus
 
@@ -829,6 +897,12 @@ def index_query(query: str, pack: dict) -> dict:
     """
     Preprocesses and indexes a single query string.
     """
+    if not query:
+        return {
+            "corpus_size": 0,
+            "corpus_word_count": 0,
+            "words": {}
+        }
     index_data = {
         "corpus_size": 1,
         "corpus_word_count": len(query.split()),
@@ -928,55 +1002,58 @@ def _populate_sentiment_maps(
 
 def _get_sentiment_cache(pack: dict):
     pack_id = id(pack)
-    if pack_id not in _SENTIMENT_CACHE:
-        cfg = pack.get("sentiment") or {}
-        stopword_set = {normalize(sw, pack) for sw in (pack.get("stopwords") or []) if sw}
-        pos_exact, pos_stemmed, pos_skeleton = _populate_sentiment_maps(
-            cfg.get("positive_words"), stopword_set, pack
-        )
-        neg_exact, neg_stemmed, neg_skeleton = _populate_sentiment_maps(
-            cfg.get("negative_words"), stopword_set, pack
-        )
-        negators = {normalize(n, pack) for n in (cfg.get("negators") or []) if n}
-        raw_neg_prefixes = list(cfg.get("negation_prefixes") or []) + _DEFAULT_CONJUGATED_NEG_PREFIXES
-        neg_prefixes = sorted(
-            {normalize(p, pack) for p in raw_neg_prefixes if p},
-            key=len,
-            reverse=True,
-        )
-        affixes = pack.get("stopword_affixes") or {}
-        raw_suffixes = affixes.get("suffixes") if affixes.get("suffixes") is not None else _DEFAULT_STOPWORD_SUFFIXES
-        trailing_suffixes = sorted(
-            (normalize(s, pack) for s in raw_suffixes if s),
-            key=len,
-            reverse=True,
-        )
-        intensifiers = {
-            normalize(k, pack): float(v)
-            for k, v in (cfg.get("intensifiers") or {}).items()
-            if k and isinstance(v, (int, float)) and math.isfinite(v)
-        }
-        threshold = cfg.get("neutral_threshold")
-        neutral_threshold = (
-            float(threshold)
-            if isinstance(threshold, (int, float)) and math.isfinite(threshold) and threshold >= 0
-            else 0.15
-        )
-        _SENTIMENT_CACHE[pack_id] = (
-            pos_exact,
-            neg_exact,
-            pos_stemmed,
-            neg_stemmed,
-            pos_skeleton,
-            neg_skeleton,
-            stopword_set,
-            negators,
-            neg_prefixes,
-            trailing_suffixes,
-            intensifiers,
-            neutral_threshold,
-        )
-    return _SENTIMENT_CACHE[pack_id]
+    hit, cached_sent = _SENTIMENT_CACHE.get(pack_id, (pack,))
+    if hit:
+        return cached_sent
+    cfg = pack.get("sentiment") or {}
+    stopword_set = {normalize(sw, pack) for sw in (pack.get("stopwords") or []) if sw}
+    pos_exact, pos_stemmed, pos_skeleton = _populate_sentiment_maps(
+        cfg.get("positive_words"), stopword_set, pack
+    )
+    neg_exact, neg_stemmed, neg_skeleton = _populate_sentiment_maps(
+        cfg.get("negative_words"), stopword_set, pack
+    )
+    negators = {normalize(n, pack) for n in (cfg.get("negators") or []) if n}
+    raw_neg_prefixes = list(cfg.get("negation_prefixes") or []) + _DEFAULT_CONJUGATED_NEG_PREFIXES
+    neg_prefixes = sorted(
+        {normalize(p, pack) for p in raw_neg_prefixes if p},
+        key=len,
+        reverse=True,
+    )
+    affixes = pack.get("stopword_affixes") or {}
+    raw_suffixes = affixes.get("suffixes") if affixes.get("suffixes") is not None else _DEFAULT_STOPWORD_SUFFIXES
+    trailing_suffixes = sorted(
+        (normalize(s, pack) for s in raw_suffixes if s),
+        key=len,
+        reverse=True,
+    )
+    intensifiers = {
+        normalize(k, pack): float(v)
+        for k, v in (cfg.get("intensifiers") or {}).items()
+        if k and isinstance(v, (int, float)) and math.isfinite(v)
+    }
+    threshold = cfg.get("neutral_threshold")
+    neutral_threshold = (
+        float(threshold)
+        if isinstance(threshold, (int, float)) and math.isfinite(threshold) and threshold >= 0
+        else 0.15
+    )
+    cached_sent = (
+        pos_exact,
+        neg_exact,
+        pos_stemmed,
+        neg_stemmed,
+        pos_skeleton,
+        neg_skeleton,
+        stopword_set,
+        negators,
+        neg_prefixes,
+        trailing_suffixes,
+        intensifiers,
+        neutral_threshold,
+    )
+    _SENTIMENT_CACHE.set(pack_id, (pack,), cached_sent)
+    return cached_sent
 
 def _lookup_exact_polarity(token: str, pos_exact: dict, neg_exact: dict) -> float | None:
     if token in pos_exact:
@@ -1285,7 +1362,7 @@ class Pipeline:
             try:
                 boundaries = tok_cfg.get("sentence_boundaries")
                 if boundaries is None:
-                    boundaries = ["።", "?", "!", "."]
+                    boundaries = ["።", "፧", "፨", "፡፡", "?", "!", "."]
                 exception_keys = list((tok_cfg.get("exceptions") or {}).keys())
                 self._native_sentence_tokenizer = PySentenceTokenizer(
                     boundaries, exception_keys, unicode_ranges
@@ -1327,7 +1404,17 @@ class Pipeline:
 
     @property
     def is_native_enabled(self) -> bool:
-        return _HAS_NATIVE and self.wasm_normalizer is not None
+        return _HAS_NATIVE and any(
+            x is not None
+            for x in (
+                self.wasm_normalizer,
+                self._native_felig,
+                self._native_sera,
+                self._native_sentence_tokenizer,
+                self._native_lexical_analyzer,
+                self._native_stemmer,
+            )
+        )
 
     @property
     def isNativeEnabled(self) -> bool:
@@ -1373,6 +1460,9 @@ class Pipeline:
 
     def convertNumbers(self, text: str) -> str:
         return convert_numbers(text, self.pack)
+
+    def ethiopicToArabicNumber(self, token: str) -> int | None:
+        return ethiopic_to_arabic_number(token, self.pack)
 
     def analyzeSentiment(self, text: str) -> dict:
         return analyze_sentiment(text, self.pack)
@@ -1516,3 +1606,9 @@ class Pipeline:
 
     def analyze_sentiment(self, text: str) -> dict:
         return self.analyzeSentiment(text)
+
+    def ethiopic_to_arabic_number(self, token: str) -> int | None:
+        return self.ethiopicToArabicNumber(token)
+
+
+from .spacy_tokenizer import get_spacy_tokenizer  # noqa: E402,F401

@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import { Pipeline } from "@fidel-tools/core";
 import amPack from "@fidel-tools/lang-am/am.json";
-import { Check, Copy, ArrowRight } from "lucide-react";
+import { ArrowRight, Check, Copy } from "lucide-react";
+import { useEffect, useState } from "react";
 
 // Initialize local pipeline with imported Amharic pack
 const nlp = new Pipeline(amPack as any);
@@ -91,7 +91,7 @@ const nlp = new Pipeline(amPack);
 const normalized = nlp.normalize("ሐኪም ኀይሉ");`,
   };
 
-  const sanitize = (val: string) => val.replace(/[.\?"',/#!$%^&*;:፤።{}=\-_`~()]/g, "");
+  const sanitize = (val: string) => val.replace(/[.?"',/#!$%^&*;:፤።{}=\-_`~()]/g, "");
 
   const localJsNormalize = (text: string, pack: any): string => {
     if (!text) return "";
@@ -206,13 +206,16 @@ const normalized = nlp.normalize("ሐኪም ኀይሉ");`,
                       .split(/\s+/)
                       .filter(Boolean)
                       .map((word, i) => (
-                        <tr key={i} className="border-t border-black/[0.05] dark:border-white/[0.05]">
-                        <td className="py-0.5 pr-3 text-[#666661] dark:text-[#8e8e93]">{word}</td>
-                        <td className="py-0.5 text-[#111110] dark:text-[#f4f4f5] font-medium">
-                          {stems[i] ?? word}
-                        </td>
-                      </tr>
-                    ))}
+                        <tr
+                          key={i}
+                          className="border-t border-black/[0.05] dark:border-white/[0.05]"
+                        >
+                          <td className="py-0.5 pr-3 text-[#666661] dark:text-[#8e8e93]">{word}</td>
+                          <td className="py-0.5 text-[#111110] dark:text-[#f4f4f5] font-medium">
+                            {stems[i] ?? word}
+                          </td>
+                        </tr>
+                      ))}
                   </tbody>
                 </table>
               </div>
@@ -273,10 +276,7 @@ const normalized = nlp.normalize("ሐኪም ኀይሉ");`,
             </div>
             <div className="divide-y divide-black/[0.06] dark:divide-white/[0.06] max-h-[220px] overflow-y-auto pr-1">
               {stemmed.map((item, idx) => (
-                <div
-                  key={idx}
-                  className="flex items-center justify-between py-2 text-xs font-mono"
-                >
+                <div key={idx} className="flex items-center justify-between py-2 text-xs font-mono">
                   <span className="text-[#666661] dark:text-[#8e8e93] truncate max-w-[140px]">
                     {item.orig}
                   </span>

@@ -1,6 +1,6 @@
 import dns from "node:dns";
 import net from "node:net";
-import { neon, neonConfig, type NeonQueryFunction } from "@neondatabase/serverless";
+import { type NeonQueryFunction, neon, neonConfig } from "@neondatabase/serverless";
 import { drizzle } from "drizzle-orm/neon-http";
 import * as schema from "./schema";
 
@@ -13,10 +13,12 @@ if (typeof dns.setDefaultResultOrder === "function") {
   dns.setDefaultResultOrder("ipv4first");
 }
 
+// Only retry errors guaranteed to happen before an HTTP request body is sent
 const RETRYABLE_CONNECT_CODES = new Set([
-  "ETIMEDOUT",
+  "ECONNREFUSED",
   "ENETUNREACH",
   "EHOSTUNREACH",
+  "ENOTFOUND",
   "EAI_AGAIN",
   "UND_ERR_CONNECT_TIMEOUT",
 ]);

@@ -1,6 +1,5 @@
-import React from "react";
+import { Activity, Code2, Layers, Play, Sparkles, Terminal } from "lucide-react";
 import TokenBadge from "./TokenBadge";
-import { ArrowDown, Layers, Terminal, Sparkles, Code2, Activity, Play } from "lucide-react";
 
 interface PipelineVisualizerProps {
   inputText: string;
@@ -157,7 +156,9 @@ export default function PipelineVisualizer({ inputText, trace }: PipelineVisuali
           </p>
           <div className="flex flex-wrap gap-1.5 p-3 rounded-lg bg-zinc-50 dark:bg-black/40 border border-zinc-150 dark:border-zinc-900/60 max-h-[140px] overflow-y-auto">
             {trace.stem ? (
-              getWordTokens(trace.stem).map((s, idx) => <TokenBadge key={idx} token={s} type="stem" />)
+              getWordTokens(trace.stem).map((s, idx) => (
+                <TokenBadge key={idx} token={s} type="stem" />
+              ))
             ) : (
               <span className="text-xs text-zinc-400 italic">Processing...</span>
             )}

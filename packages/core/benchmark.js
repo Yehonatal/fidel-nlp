@@ -1,8 +1,8 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { Pipeline } from "./dist/pipeline.js";
 import { normalize as jsNormalize } from "./dist/normalizer.js";
+import { Pipeline } from "./dist/pipeline.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

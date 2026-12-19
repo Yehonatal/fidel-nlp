@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { ArrowRight, ChevronDown, Menu, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
 import ThemeToggle from "@/components/theme-toggle";
 import { useSession } from "@/lib/auth-client";
-import { ChevronDown, ArrowRight, Menu, X } from "lucide-react";
 
 export default function MarketingHeader() {
   const { data: session } = useSession();

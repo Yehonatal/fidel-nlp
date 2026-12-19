@@ -1,11 +1,7 @@
 "use client";
 
+import { CheckCircle, Cpu, TrendingUp } from "lucide-react";
 import { useState } from "react";
-import {
-  Cpu,
-  CheckCircle,
-  TrendingUp
-} from "lucide-react";
 
 export default function DevHubPage() {
   const [activeTab, setActiveTab] = useState<"performance" | "accuracy">("performance");
@@ -129,22 +125,23 @@ export default function DevHubPage() {
 
   return (
     <div className="space-y-8 w-full max-w-6xl mx-auto px-4 py-2 animate-in fade-in slide-in-from-bottom-4 duration-500">
-      
       {/* Hero Welcome banner with Uptime Status */}
       <div className="relative rounded-2xl border border-zinc-200 dark:border-zinc-900 bg-white/50 dark:bg-zinc-950/25 backdrop-blur-md p-6 md:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6 overflow-hidden">
         <div className="absolute top-0 right-0 w-64 h-64 bg-blue-500/5 rounded-full blur-3xl pointer-events-none" />
-        
+
         <div className="space-y-3 max-w-xl">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-500/5 dark:bg-blue-500/10 border border-blue-500/15 dark:border-blue-500/20 text-[10px] font-mono font-bold text-blue-600 dark:text-sky-400 uppercase tracking-wider">
             <Cpu className="w-3.5 h-3.5" />
             <span>Developer Sandbox & Verification Hub</span>
           </div>
-          
+
           <h2 className="text-3xl font-extrabold tracking-tight text-zinc-900 dark:text-white leading-tight">
             Developer Tools Hub
           </h2>
           <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed font-semibold">
-            Explore dynamically-compiled JS, WASM, and Python latency and accuracy benchmarks compared against world-class targets, and launch play sandboxes directly from the console sidebar.
+            Explore dynamically-compiled JS, WASM, and Python latency and accuracy benchmarks
+            compared against world-class targets, and launch play sandboxes directly from the
+            console sidebar.
           </p>
         </div>
 
@@ -159,7 +156,7 @@ export default function DevHubPage() {
               <span>OPERATIONAL</span>
             </div>
           </div>
-          
+
           <div className="space-y-1.5">
             <div className="flex gap-0.5 justify-between h-5">
               {Array.from({ length: 30 }).map((_, i) => {
@@ -169,11 +166,13 @@ export default function DevHubPage() {
                   <div
                     key={i}
                     className={`h-full flex-grow rounded-[2px] transition-colors ${
-                      isDegraded 
-                        ? "bg-amber-500/80 hover:bg-amber-500" 
+                      isDegraded
+                        ? "bg-amber-500/80 hover:bg-amber-500"
                         : "bg-emerald-500/85 hover:bg-emerald-500"
                     }`}
-                    title={isDegraded ? "Day 18: Latency surge (180ms p95)" : "Operational: 100% uptime"}
+                    title={
+                      isDegraded ? "Day 18: Latency surge (180ms p95)" : "Operational: 100% uptime"
+                    }
                   />
                 );
               })}
@@ -214,7 +213,6 @@ export default function DevHubPage() {
       {/* Tab 1: WASM vs JS vs Python Throughput & Latency */}
       {activeTab === "performance" && (
         <div className="space-y-8 animate-in fade-in duration-300">
-          
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {perfSuites.map((s, idx) => {
               const maxOps = Math.max(s.jsOps, s.wasmOps, s.pyOps);
@@ -223,14 +221,21 @@ export default function DevHubPage() {
               const jsPercent = (s.jsOps / maxOps) * 100;
 
               return (
-                <div key={idx} className="rounded-xl border border-zinc-200 dark:border-zinc-900 bg-white/40 dark:bg-zinc-950/15 p-6 space-y-6 flex flex-col justify-between">
+                <div
+                  key={idx}
+                  className="rounded-xl border border-zinc-200 dark:border-zinc-900 bg-white/40 dark:bg-zinc-950/15 p-6 space-y-6 flex flex-col justify-between"
+                >
                   <div className="space-y-4">
                     <div>
                       <h3 className="text-sm font-bold text-zinc-900 dark:text-white flex justify-between items-center">
                         <span>{s.title}</span>
-                        <span className="text-xs font-mono text-zinc-500 dark:text-zinc-400">{s.size}</span>
+                        <span className="text-xs font-mono text-zinc-500 dark:text-zinc-400">
+                          {s.size}
+                        </span>
                       </h3>
-                      <p className="text-xs font-mono text-zinc-550 truncate mt-1">Payload: "{s.payload}"</p>
+                      <p className="text-xs font-mono text-zinc-550 truncate mt-1">
+                        Payload: "{s.payload}"
+                      </p>
                     </div>
 
                     {/* Ops visual comparison */}
@@ -241,16 +246,24 @@ export default function DevHubPage() {
                           <span className="text-emerald-500">{s.pyOps.toLocaleString()} ops/s</span>
                         </div>
                         <div className="h-2 w-full bg-zinc-200 dark:bg-zinc-900 rounded-full overflow-hidden">
-                          <div className="h-full bg-emerald-500" style={{ width: `${pyPercent}%` }} />
+                          <div
+                            className="h-full bg-emerald-500"
+                            style={{ width: `${pyPercent}%` }}
+                          />
                         </div>
                       </div>
                       <div className="space-y-1">
                         <div className="flex justify-between items-center text-xs font-mono font-bold text-zinc-650 dark:text-zinc-400">
                           <span>WASM compiled normalizer</span>
-                          <span className="text-purple-500">{s.wasmOps.toLocaleString()} ops/s</span>
+                          <span className="text-purple-500">
+                            {s.wasmOps.toLocaleString()} ops/s
+                          </span>
                         </div>
                         <div className="h-2 w-full bg-zinc-200 dark:bg-zinc-900 rounded-full overflow-hidden">
-                          <div className="h-full bg-purple-500" style={{ width: `${wasmPercent}%` }} />
+                          <div
+                            className="h-full bg-purple-500"
+                            style={{ width: `${wasmPercent}%` }}
+                          />
                         </div>
                       </div>
                       <div className="space-y-1">
@@ -259,7 +272,10 @@ export default function DevHubPage() {
                           <span className="text-zinc-500">{s.jsOps.toLocaleString()} ops/s</span>
                         </div>
                         <div className="h-2 w-full bg-zinc-200 dark:bg-zinc-900 rounded-full overflow-hidden">
-                          <div className="h-full bg-zinc-400 dark:bg-zinc-700" style={{ width: `${jsPercent}%` }} />
+                          <div
+                            className="h-full bg-zinc-400 dark:bg-zinc-700"
+                            style={{ width: `${jsPercent}%` }}
+                          />
                         </div>
                       </div>
                     </div>
@@ -269,7 +285,8 @@ export default function DevHubPage() {
                     {/* Speedup badge */}
                     <div className="flex justify-between items-center bg-purple-500/5 border border-purple-500/10 rounded-lg p-3 text-xs">
                       <span className="font-mono text-zinc-500 font-semibold uppercase tracking-wider text-xs flex items-center gap-1">
-                        <TrendingUp className="w-3.5 h-3.5 text-purple-500" /> Compiled Speedup (WASM/JS)
+                        <TrendingUp className="w-3.5 h-3.5 text-purple-500" /> Compiled Speedup
+                        (WASM/JS)
                       </span>
                       <span className="font-mono font-bold text-purple-500 text-sm">
                         {s.speedup}
@@ -283,28 +300,65 @@ export default function DevHubPage() {
                       </span>
                       <div className="grid grid-cols-3 gap-2 text-[11px] font-mono">
                         <div>
-                          <div className="text-zinc-450 font-bold mb-1 border-b border-zinc-200 dark:border-zinc-900 pb-0.5">JS</div>
-                          <div className="flex justify-between text-zinc-500"><span>p50:</span> <span className="font-bold text-zinc-700 dark:text-zinc-300">{s.jsLat.p50}</span></div>
-                          <div className="flex justify-between text-zinc-500"><span>p95:</span> <span className="font-bold text-zinc-700 dark:text-zinc-300">{s.jsLat.p95}</span></div>
-                          <div className="flex justify-between text-zinc-500"><span>p99:</span> <span className="font-bold text-zinc-700 dark:text-zinc-300">{s.jsLat.p99}</span></div>
+                          <div className="text-zinc-450 font-bold mb-1 border-b border-zinc-200 dark:border-zinc-900 pb-0.5">
+                            JS
+                          </div>
+                          <div className="flex justify-between text-zinc-500">
+                            <span>p50:</span>{" "}
+                            <span className="font-bold text-zinc-700 dark:text-zinc-300">
+                              {s.jsLat.p50}
+                            </span>
+                          </div>
+                          <div className="flex justify-between text-zinc-500">
+                            <span>p95:</span>{" "}
+                            <span className="font-bold text-zinc-700 dark:text-zinc-300">
+                              {s.jsLat.p95}
+                            </span>
+                          </div>
+                          <div className="flex justify-between text-zinc-500">
+                            <span>p99:</span>{" "}
+                            <span className="font-bold text-zinc-700 dark:text-zinc-300">
+                              {s.jsLat.p99}
+                            </span>
+                          </div>
                         </div>
                         <div>
-                          <div className="text-purple-400 font-bold mb-1 border-b border-zinc-155 dark:border-zinc-900 pb-0.5">WASM</div>
-                          <div className="flex justify-between text-zinc-500"><span>p50:</span> <span className="font-bold text-zinc-700 dark:text-zinc-300">{s.wasLat.p50}</span></div>
-                          <div className="flex justify-between text-zinc-500"><span>p95:</span> <span className="font-bold text-zinc-700 dark:text-zinc-300">{s.wasLat.p95}</span></div>
-                          <div className="flex justify-between text-zinc-500"><span>p99:</span> <span className="font-bold text-zinc-700 dark:text-zinc-300">{s.wasLat.p99}</span></div>
+                          <div className="text-purple-400 font-bold mb-1 border-b border-zinc-155 dark:border-zinc-900 pb-0.5">
+                            WASM
+                          </div>
+                          <div className="flex justify-between text-zinc-500">
+                            <span>p50:</span>{" "}
+                            <span className="font-bold text-zinc-700 dark:text-zinc-300">
+                              {s.wasLat.p50}
+                            </span>
+                          </div>
+                          <div className="flex justify-between text-zinc-500">
+                            <span>p95:</span>{" "}
+                            <span className="font-bold text-zinc-700 dark:text-zinc-300">
+                              {s.wasLat.p95}
+                            </span>
+                          </div>
+                          <div className="flex justify-between text-zinc-500">
+                            <span>p99:</span>{" "}
+                            <span className="font-bold text-zinc-700 dark:text-zinc-300">
+                              {s.wasLat.p99}
+                            </span>
+                          </div>
                         </div>
                         <div>
-                          <div className="text-emerald-500 font-bold mb-1 border-b border-zinc-155 dark:border-zinc-900 pb-0.5">Python</div>
+                          <div className="text-emerald-500 font-bold mb-1 border-b border-zinc-155 dark:border-zinc-900 pb-0.5">
+                            Python
+                          </div>
                           <div className="flex flex-col text-zinc-500 mt-1">
                             <span>avg:</span>
-                            <span className="font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">{s.pyLat.avg}</span>
+                            <span className="font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">
+                              {s.pyLat.avg}
+                            </span>
                           </div>
                         </div>
                       </div>
                     </div>
                   </div>
-
                 </div>
               );
             })}
@@ -316,17 +370,22 @@ export default function DevHubPage() {
               Linguistic Overhead Analysis
             </h4>
             <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed font-semibold">
-              <strong>Boundary-Crossing Overhead Gate:</strong> WebAssembly compiles to native machine code. However, passing strings between the JS runtime and WASM linear heap requires allocating buffers and encoding/decoding text to UTF-8 bytes. For very short payloads (e.g. 15 chars), this overhead gates the transition speed. For larger payloads (200 - 2,000+ chars), the compile speed benefits dominate, giving the compiled Rust normalizer a <strong>1.34x speedup</strong>. The native Python package runs Rust code directly on its native bindings, completely bypassing JS bridge conversions to yield up to <strong>2,000,000+ ops/sec</strong> on short strings.
+              <strong>Boundary-Crossing Overhead Gate:</strong> WebAssembly compiles to native
+              machine code. However, passing strings between the JS runtime and WASM linear heap
+              requires allocating buffers and encoding/decoding text to UTF-8 bytes. For very short
+              payloads (e.g. 15 chars), this overhead gates the transition speed. For larger
+              payloads (200 - 2,000+ chars), the compile speed benefits dominate, giving the
+              compiled Rust normalizer a <strong>1.34x speedup</strong>. The native Python package
+              runs Rust code directly on its native bindings, completely bypassing JS bridge
+              conversions to yield up to <strong>2,000,000+ ops/sec</strong> on short strings.
             </p>
           </div>
-
         </div>
       )}
 
       {/* Tab 2: Accuracy Target Gaps */}
       {activeTab === "accuracy" && (
         <div className="space-y-8 animate-in fade-in duration-300">
-          
           {/* Main Gaps Table */}
           <div className="rounded-xl border border-zinc-200 dark:border-zinc-900 bg-white/30 dark:bg-zinc-950/15 overflow-hidden">
             <div className="overflow-x-auto">
@@ -345,14 +404,18 @@ export default function DevHubPage() {
                   {accuracyGaps.map((g, idx) => {
                     return (
                       <tr key={idx} className="hover:bg-zinc-100/20 dark:hover:bg-zinc-950/10">
-                        <td className="p-4 font-bold text-zinc-800 dark:text-zinc-200">{g.component}</td>
+                        <td className="p-4 font-bold text-zinc-800 dark:text-zinc-200">
+                          {g.component}
+                        </td>
                         <td className="p-4 text-zinc-500">{g.metric}</td>
                         <td className="p-4 text-center font-bold">
                           {g.customVal || `${g.actual}%`}
                         </td>
                         <td className="p-4 text-center text-zinc-400">{g.min}%</td>
                         <td className="p-4">
-                          <span className={`px-2 py-0.5 rounded border text-[11px] font-bold uppercase tracking-wider ${g.color}`}>
+                          <span
+                            className={`px-2 py-0.5 rounded border text-[11px] font-bold uppercase tracking-wider ${g.color}`}
+                          >
                             {g.status}
                           </span>
                         </td>
@@ -365,11 +428,15 @@ export default function DevHubPage() {
                             </div>
                             <div className="h-2 w-full bg-zinc-200 dark:bg-zinc-900 rounded-full overflow-hidden relative">
                               {/* Minimum Target Line mark */}
-                              <div className="absolute top-0 bottom-0 border-l border-zinc-300 dark:border-zinc-700 z-10" style={{ left: `${g.min}%` }} />
+                              <div
+                                className="absolute top-0 bottom-0 border-l border-zinc-300 dark:border-zinc-700 z-10"
+                                style={{ left: `${g.min}%` }}
+                              />
                               {/* Actual bar fill */}
-                              <div className={`h-full ${
-                                g.isBelow ? "bg-rose-500" : "bg-emerald-500"
-                              }`} style={{ width: `${g.actual}%` }} />
+                              <div
+                                className={`h-full ${g.isBelow ? "bg-rose-500" : "bg-emerald-500"}`}
+                                style={{ width: `${g.actual}%` }}
+                              />
                             </div>
                           </div>
                         </td>
@@ -388,7 +455,11 @@ export default function DevHubPage() {
                 <CheckCircle className="w-4 h-4" /> 1. Morphological Stemmer
               </div>
               <p className="text-xs sm:text-[13px] text-zinc-600 dark:text-zinc-400 leading-relaxed font-semibold">
-                <strong>Accuracy: 95.60% (World-Class, v0.3.0)</strong>. Protected lexeme guards, normalized affix matching, `-a` vowel restoration, and minimum root-length preservation protect stems like <code>በላ</code>, <code>ከፈለ</code>, and <code>አፍሪካ</code> (regular: 91.71%, irregular: 99.46%, ambiguous: 100.00%). Remaining misses involve internal vowel-template inflections.
+                <strong>Accuracy: 95.60% (World-Class, v0.3.0)</strong>. Protected lexeme guards,
+                normalized affix matching, `-a` vowel restoration, and minimum root-length
+                preservation protect stems like <code>በላ</code>, <code>ከፈለ</code>, and{" "}
+                <code>አፍሪካ</code> (regular: 91.71%, irregular: 99.46%, ambiguous: 100.00%).
+                Remaining misses involve internal vowel-template inflections.
               </p>
             </div>
             <div className="rounded-xl border border-zinc-200 dark:border-zinc-900 bg-white/40 dark:bg-zinc-950/15 p-5 space-y-3">
@@ -396,7 +467,10 @@ export default function DevHubPage() {
                 <CheckCircle className="w-4 h-4" /> 2. Sentence Tokenizer
               </div>
               <p className="text-xs sm:text-[13px] text-zinc-600 dark:text-zinc-400 leading-relaxed font-semibold">
-                <strong>Boundary F1: 100.00% (World-Class)</strong>. Standard Ethiopic word separators (hulet neteb <code>፡</code>) and protected abbreviations (e.g. <code>ት/ቤት</code>) are preserved intact without false sentence splits across all 2,000 benchmark cases.
+                <strong>Boundary F1: 100.00% (World-Class)</strong>. Standard Ethiopic word
+                separators (hulet neteb <code>፡</code>) and protected abbreviations (e.g.{" "}
+                <code>ት/ቤት</code>) are preserved intact without false sentence splits across all
+                2,000 benchmark cases.
               </p>
             </div>
             <div className="rounded-xl border border-zinc-200 dark:border-zinc-900 bg-white/40 dark:bg-zinc-950/15 p-5 space-y-3">
@@ -404,14 +478,15 @@ export default function DevHubPage() {
                 <CheckCircle className="w-4 h-4" /> 3. Normalizer &amp; Runtime
               </div>
               <p className="text-xs sm:text-[13px] text-zinc-600 dark:text-zinc-400 leading-relaxed font-semibold">
-                <strong>Recall: 100.00% (World-Class)</strong>. Homophone and labialized variant normalization reaches 100.00% across all variants of ሐ/ሀ/ኀ and ሰ/ሠ, while WASM (up to 1.47x vs JS) and PyO3 native bindings deliver sub-millisecond latency. Stopword sweeps maintain 100.00% precision.
+                <strong>Recall: 100.00% (World-Class)</strong>. Homophone and labialized variant
+                normalization reaches 100.00% across all variants of ሐ/ሀ/ኀ and ሰ/ሠ, while WASM (up
+                to 1.47x vs JS) and PyO3 native bindings deliver sub-millisecond latency. Stopword
+                sweeps maintain 100.00% precision.
               </p>
             </div>
           </div>
-
         </div>
       )}
-
     </div>
   );
 }

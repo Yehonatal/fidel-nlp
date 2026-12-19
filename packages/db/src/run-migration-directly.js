@@ -1,37 +1,46 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { neon } from "@neondatabase/serverless";
-import fs from "fs";
-import path from "path";
 
-// Paths
-const envPath = path.resolve("../../apps/web/.env.local");
-
-if (!fs.existsSync(envPath)) {
-  console.error("❌ apps/web/.env.local not found!");
+if (process.env.NODE_ENV === "production") {
+  console.error("❌ Refusing to run destructive reset script in NODE_ENV=production.");
   process.exit(1);
 }
 
-// Parse env file
-const envContent = fs.readFileSync(envPath, "utf-8");
-let databaseUrl = "";
+if (!process.argv.includes("--force-reset")) {
+  console.error(
+    "❌ This script DROPS all database tables. Pass --force-reset explicitly if you intend to wipe the database.",
+  );
+  process.exit(1);
+}
 
-for (const line of envContent.split("\n")) {
-  const match = line.match(/^\s*DATABASE_URL\s*=\s*["']?(.*?)["']?\s*$/);
-  if (match) {
-    databaseUrl = match[1];
-    break;
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const envPath = path.resolve(__dirname, "../../../apps/web/.env.local");
+
+let databaseUrl = process.env.DATABASE_URL || "";
+
+if (!databaseUrl && fs.existsSync(envPath)) {
+  const envContent = fs.readFileSync(envPath, "utf-8");
+  for (const line of envContent.split("\n")) {
+    const match = line.match(/^\s*DATABASE_URL\s*=\s*["']?(.*?)["']?\s*$/);
+    if (match) {
+      databaseUrl = match[1];
+      break;
+    }
   }
 }
 
 if (!databaseUrl) {
-  console.error("❌ DATABASE_URL not found in .env.local");
+  console.error("❌ DATABASE_URL not found in environment or apps/web/.env.local");
   process.exit(1);
 }
 
 console.log("Connecting directly to database...");
 const sql = neon(databaseUrl);
 
-// Dropping existing tables to avoid conflict with partially created schemas
 const tablesToDrop = [
+  "refresh_tokens",
   "accounts",
   "api_keys",
   "sessions",
@@ -39,6 +48,8 @@ const tablesToDrop = [
   "usage_logs",
   "users",
   "verifications",
+  "subscribers",
+  "internal_auth",
 ];
 
 console.log("Cleaning up existing tables...");
@@ -47,40 +58,37 @@ for (const table of tablesToDrop) {
     await sql(`DROP TABLE IF EXISTS "${table}" CASCADE;`);
     console.log(`Dropped table "${table}" (if existed)`);
   } catch (err) {
-    console.warn(`Could not drop table "${table}":`, err.message);
+    console.warn(`Could not drop table "${table}":`, err instanceof Error ? err.message : err);
   }
 }
 
 try {
-  await sql(`DROP TYPE IF EXISTS "api_key_status" CASCADE;`);
+  await sql('DROP TYPE IF EXISTS "api_key_status" CASCADE;');
   console.log('Dropped type "api_key_status" (if existed)');
 } catch (err) {
-  console.warn("Could not drop type:", err.message);
+  console.warn("Could not drop type:", err instanceof Error ? err.message : err);
 }
 
-const sqlFilePath = path.resolve("./migrations/0000_thankful_titanium_man.sql");
-if (!fs.existsSync(sqlFilePath)) {
-  console.error("❌ Migration SQL file not found!");
-  process.exit(1);
-}
-
-const sqlContent = fs.readFileSync(sqlFilePath, "utf-8");
-
-// Split by statement-breakpoint
-const statements = sqlContent
-  .split("--> statement-breakpoint")
-  .map((s) => s.trim())
-  .filter(Boolean);
-
-console.log(`\nExecuting ${statements.length} migration statement(s) directly...`);
+const migrationFiles = ["0000_thankful_titanium_man.sql", "0001_sync_schema.sql"];
+const migrationsDir = path.resolve(__dirname, "../migrations");
 
 async function run() {
-  for (let i = 0; i < statements.length; i++) {
-    const stmt = statements[i];
-    console.log(`\n--- Executing statement ${i + 1}/${statements.length} ---`);
-    console.log(stmt);
-    await sql(stmt);
-    console.log("✅ Success");
+  for (const file of migrationFiles) {
+    const sqlFilePath = path.join(migrationsDir, file);
+    if (!fs.existsSync(sqlFilePath)) {
+      throw new Error(`Migration SQL file not found: ${sqlFilePath}`);
+    }
+    const sqlContent = fs.readFileSync(sqlFilePath, "utf-8");
+    const statements = sqlContent
+      .split("--> statement-breakpoint")
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    console.log(`\nExecuting ${statements.length} statement(s) from ${file}...`);
+    for (let i = 0; i < statements.length; i++) {
+      await sql(statements[i]);
+      console.log(`  ✅ [${i + 1}/${statements.length}]`);
+    }
   }
   console.log("\n🎉 Database tables created successfully from scratch!");
 }

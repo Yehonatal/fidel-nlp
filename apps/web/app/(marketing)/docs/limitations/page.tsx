@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
+import Link from "next/link";
 
 export default function LimitationsPage() {
   return (
@@ -63,8 +63,8 @@ export default function LimitationsPage() {
             <p className="text-[13px] text-[#666661] dark:text-[#8e8e93] leading-relaxed">
               Amharic contains multiple Ethiopic consonant families that share identical phonetic
               realizations. Because ASCII SERA and Felig represent pronunciation rather than glyph
-              identity, reverse transliteration (<code className="font-mono">fromLatin</code>) cannot
-              recover the original non-canonical glyph:
+              identity, reverse transliteration (<code className="font-mono">fromLatin</code>)
+              cannot recover the original non-canonical glyph:
             </p>
             <ul className="space-y-2 text-[13px] text-[#666661] dark:text-[#8e8e93]">
               <li className="flex items-baseline gap-2.5 leading-relaxed">
@@ -143,8 +143,8 @@ export default function LimitationsPage() {
               The stemmer defaults to <code className="font-mono">mode: &quot;light&quot;</code>,
               prioritizing search precision and avoiding over-stripping of uninflected roots (such
               as <code className="font-mono">አዲስ</code>, <code className="font-mono">ከተማ</code>,{" "}
-              <code className="font-mono">መኪና</code>, <code className="font-mono">ጊዜ</code>). On
-              201 held-out real inflected words in{" "}
+              <code className="font-mono">መኪና</code>, <code className="font-mono">ጊዜ</code>). On 201
+              held-out real inflected words in{" "}
               <code className="font-mono">benchmark/data/gold_stems.json</code>, overall accuracy is
               measured honestly without synthetic affix concatenation; irregular Ge&apos;ez broken
               plurals (e.g. <code className="font-mono">መጽሐፍት</code>) and complex templatic verb

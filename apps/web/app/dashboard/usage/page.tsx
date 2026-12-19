@@ -1,6 +1,6 @@
-import { getRequiredSession } from "@/lib/session";
 import { db, usageLogs } from "@fidel-tools/db";
-import { eq, desc, count, gte, and, sum } from "drizzle-orm";
+import { and, count, desc, eq, gte, sum } from "drizzle-orm";
+import { getRequiredSession } from "@/lib/session";
 
 export default async function UsagePage() {
   const session = await getRequiredSession();
@@ -171,11 +171,7 @@ export default async function UsagePage() {
                 style={{
                   width: `${usagePercent}%`,
                   background:
-                    usagePercent > 90
-                      ? "#ef4444"
-                      : usagePercent > 70
-                        ? "#f59e0b"
-                        : "currentColor",
+                    usagePercent > 90 ? "#ef4444" : usagePercent > 70 ? "#f59e0b" : "currentColor",
                 }}
               />
             </div>

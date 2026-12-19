@@ -1,10 +1,10 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import { AlertTriangle, BarChart2, RefreshCw } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import CodeSnippet from "@/components/CodeSnippet";
 import KeywordCloud from "@/components/KeywordCloud";
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
-import { BarChart2, AlertTriangle, RefreshCw } from "lucide-react";
 
 export default function AnalyzePage() {
   const [text, setText] = useState(

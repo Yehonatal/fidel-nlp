@@ -1,12 +1,15 @@
 import {
-  pgTable,
-  text,
-  timestamp,
   boolean,
+  index,
   integer,
   pgEnum,
+  pgTable,
+  serial,
+  text,
+  timestamp,
+  uniqueIndex,
   uuid,
-  index,
+  varchar,
 } from "drizzle-orm/pg-core";
 
 // ── Better Auth core tables (must match BA's expected shape) ──────────────────
@@ -64,6 +67,21 @@ export const verifications = pgTable("verifications", {
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
+// ── Subscribers & Internal Auth ───────────────────────────────────────────────
+
+export const subscribers = pgTable("subscribers", {
+  id: serial("id").primaryKey(),
+  email: varchar("email", { length: 255 }).notNull().unique(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const internalAuth = pgTable("internal_auth", {
+  id: serial("id").primaryKey(),
+  passkeyHash: text("passkey_hash").notNull().unique(),
+  passphraseHash: text("passphrase_hash").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
 // ── API Keys ──────────────────────────────────────────────────────────────────
 
 export const apiKeyStatusEnum = pgEnum("api_key_status", ["active", "revoked"]);
@@ -99,7 +117,12 @@ export const refreshTokens = pgTable(
     apiKeyId: uuid("api_key_id").references(() => apiKeys.id, { onDelete: "cascade" }),
     expiresAt: timestamp("expires_at").notNull(),
     createdAt: timestamp("created_at").notNull().defaultNow(),
-  }
+  },
+  (t) => [
+    index("refresh_tokens_user_id_idx").on(t.userId),
+    index("refresh_tokens_api_key_id_idx").on(t.apiKeyId),
+    index("refresh_tokens_expires_at_idx").on(t.expiresAt),
+  ],
 );
 
 // ── Usage Tracking ────────────────────────────────────────────────────────────
@@ -128,13 +151,20 @@ export const usageLogs = pgTable(
 );
 
 // Monthly aggregates (updated by a cron or triggers)
-export const usageAggregates = pgTable("usage_aggregates", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  userId: text("user_id")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
-  year: integer("year").notNull(),
-  month: integer("month").notNull(),
-  requestCount: integer("request_count").notNull().default(0),
-  tokensProcessed: integer("tokens_processed").notNull().default(0),
-});
+export const usageAggregates = pgTable(
+  "usage_aggregates",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    year: integer("year").notNull(),
+    month: integer("month").notNull(),
+    requestCount: integer("request_count").notNull().default(0),
+    tokensProcessed: integer("tokens_processed").notNull().default(0),
+  },
+  (t) => [
+    uniqueIndex("usage_aggregates_user_year_month_idx").on(t.userId, t.year, t.month),
+    index("usage_aggregates_user_id_idx").on(t.userId),
+  ],
+);

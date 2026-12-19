@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import { RefreshCw, Type } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import CodeSnippet from "@/components/CodeSnippet";
 import DiffHighlighter from "@/components/DiffHighlighter";
-import { Type, RefreshCw } from "lucide-react";
 
 export default function NormalizePage() {
   const [rawText, setRawText] = useState("ሐኪሙ ኀይሉ ትላንትና ሠላምታ ሰጥቶን ወደ ት/ቤት ሄደ።");
@@ -69,7 +69,8 @@ const handleInputChange = async (val: string) => {
           </h2>
         </div>
         <p className="text-xs font-medium text-zinc-555 dark:text-zinc-400 max-w-3xl leading-relaxed font-sans">
-          This module acts as a live &quot;spellcheck compiler&quot; that collapses spelling inconsistencies as the user types.
+          This module acts as a live &quot;spellcheck compiler&quot; that collapses spelling
+          inconsistencies as the user types.
         </p>
       </div>
 

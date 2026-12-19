@@ -3,7 +3,7 @@ import type { DocIndexData, QueryIndexData } from "./indexer.js";
 import { indexDocuments, indexQuery } from "./indexer.js";
 import { lexAnalyze } from "./lexical_analyzer.js";
 import { normalize } from "./normalizer.js";
-import { convertNumbers } from "./number_converter.js";
+import { convertNumbers, ethiopicToArabicNumber } from "./number_converter.js";
 import { sentenceTokenize } from "./sentence_tokenizer.js";
 import { analyzeSentiment } from "./sentiment.js";
 import { stem } from "./stemmer.js";
@@ -34,6 +34,7 @@ type CoreNativeModule = {
     normalize(text: string): string;
     normalize_with_options?(text: string, expandLabialized?: boolean): string;
     normalize_batch(texts: string[]): string[];
+    free?(): void;
   };
   WasmTransliterator?: new (
     lookupMap: Record<string, string>,
@@ -43,6 +44,7 @@ type CoreNativeModule = {
     from_latin(text: string): string;
     to_latin_with_mode?(text: string, mode: string): string;
     from_latin_with_mode?(text: string, mode: string): string;
+    free?(): void;
   };
   WasmSentenceTokenizer?: new (
     boundaries: string[],
@@ -50,11 +52,13 @@ type CoreNativeModule = {
     unicodeRanges?: string[],
   ) => {
     tokenize(text: string): string[];
+    free?(): void;
   };
   WasmLexicalAnalyzer?: new (
     exceptions: Record<string, string[]>,
   ) => {
     analyze(corpus: string): string;
+    free?(): void;
   };
   WasmStemmer?: new (
     prefixes: string[],
@@ -69,6 +73,7 @@ type CoreNativeModule = {
   ) => {
     stem(word: string): string;
     stem_with_mode?(word: string, mode: string, minSingleLen?: number): string;
+    free?(): void;
   };
 };
 
@@ -105,7 +110,7 @@ export class Pipeline {
   private wasmStemmer: InstanceType<NonNullable<CoreNativeModule["WasmStemmer"]>> | null = null;
 
   constructor(private pack: LanguagePack) {
-    if (!wasmSupported || !coreNative) {
+    if (!(wasmSupported && coreNative)) {
       return;
     }
 
@@ -145,7 +150,15 @@ export class Pipeline {
 
     if (coreNative.WasmSentenceTokenizer) {
       try {
-        const boundaries = pack.tokenization?.sentence_boundaries || ["።", "?", "!", "."];
+        const boundaries = pack.tokenization?.sentence_boundaries || [
+          "።",
+          "፧",
+          "፨",
+          "፡፡",
+          "?",
+          "!",
+          ".",
+        ];
         const exceptionKeys = Object.keys(pack.tokenization?.exceptions || {});
         this.wasmSentenceTokenizer = new coreNative.WasmSentenceTokenizer(
           boundaries,
@@ -194,7 +207,32 @@ export class Pipeline {
   }
 
   get isNativeEnabled(): boolean {
-    return wasmSupported && this.wasmNormalizer !== null;
+    return (
+      wasmSupported &&
+      Boolean(
+        this.wasmNormalizer ||
+          this.wasmFeligTransliterator ||
+          this.wasmSeraTransliterator ||
+          this.wasmSentenceTokenizer ||
+          this.wasmLexicalAnalyzer ||
+          this.wasmStemmer,
+      )
+    );
+  }
+
+  dispose(): void {
+    this.wasmNormalizer?.free?.();
+    this.wasmNormalizer = null;
+    this.wasmFeligTransliterator?.free?.();
+    this.wasmFeligTransliterator = null;
+    this.wasmSeraTransliterator?.free?.();
+    this.wasmSeraTransliterator = null;
+    this.wasmSentenceTokenizer?.free?.();
+    this.wasmSentenceTokenizer = null;
+    this.wasmLexicalAnalyzer?.free?.();
+    this.wasmLexicalAnalyzer = null;
+    this.wasmStemmer?.free?.();
+    this.wasmStemmer = null;
   }
 
   get stopwords(): string[] {
@@ -255,6 +293,11 @@ export class Pipeline {
     return convertNumbers(text, this.pack);
   }
 
+  ethiopicToArabicNumber(input: string): number | null {
+    if (!input) return null;
+    return ethiopicToArabicNumber(input, this.pack);
+  }
+
   analyzeSentiment(text: string): SentimentResult {
     return analyzeSentiment(text, this.pack);
   }
@@ -273,7 +316,10 @@ export class Pipeline {
             options?.minSingleAffixStemLength,
           );
         }
-        if (options === undefined) {
+        if (
+          options === undefined ||
+          (options.mode === undefined && options.minSingleAffixStemLength === undefined)
+        ) {
           return this.wasmStemmer.stem(word);
         }
       } catch {
@@ -304,7 +350,10 @@ export class Pipeline {
     if (!word) return "";
     const mode = options?.onUnmapped ?? "passthrough";
     if (this.wasmFeligTransliterator) {
-      if (mode !== "passthrough" && typeof this.wasmFeligTransliterator.to_latin_with_mode === "function") {
+      if (
+        mode !== "passthrough" &&
+        typeof this.wasmFeligTransliterator.to_latin_with_mode === "function"
+      ) {
         return lang === "am"
           ? this.wasmFeligTransliterator.to_latin_with_mode(word, mode)
           : this.wasmFeligTransliterator.from_latin_with_mode!(word, mode);
@@ -327,7 +376,10 @@ export class Pipeline {
     if (!word) return "";
     const mode = options?.onUnmapped ?? "passthrough";
     if (this.wasmSeraTransliterator) {
-      if (mode !== "passthrough" && typeof this.wasmSeraTransliterator.to_latin_with_mode === "function") {
+      if (
+        mode !== "passthrough" &&
+        typeof this.wasmSeraTransliterator.to_latin_with_mode === "function"
+      ) {
         return lang === "am"
           ? this.wasmSeraTransliterator.to_latin_with_mode(word, mode)
           : this.wasmSeraTransliterator.from_latin_with_mode!(word, mode);
@@ -390,10 +442,7 @@ export class Pipeline {
   }
 
   indexQuery(query: string): QueryIndexData {
-    if (!query) {
-      return { corpus_size: 0, corpus_word_count: 0, words: {} };
-    }
-    return indexQuery(query, this.pack);
+    return indexQuery(query || "", this.pack);
   }
 
   weighTerms(index: DocIndexData | QueryIndexData, type: "doc" | "query") {

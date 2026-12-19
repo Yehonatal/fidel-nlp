@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import Link from "next/link";
+import { useState } from "react";
 import UnderConstructionOverlay from "@/components/under-construction-overlay";
 
 export default function InfrastructurePage() {

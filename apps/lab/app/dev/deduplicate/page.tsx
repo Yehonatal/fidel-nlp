@@ -1,10 +1,10 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import { AlertTriangle, CopyCheck } from "lucide-react";
+import { useEffect, useState } from "react";
 import CodeSnippet from "@/components/CodeSnippet";
 import SimilarityMeter from "@/components/SimilarityMeter";
 import TokenBadge from "@/components/TokenBadge";
-import { CopyCheck, ArrowRight, AlertTriangle } from "lucide-react";
 
 export default function DeduplicatePage() {
   const [textA, setTextA] = useState("ሐኪሙ ትናንትና ማታ ወደ አዲስ አበባ ሄዶ ነበረ። እዚያም ብዙ ልጆችን አይቷል።");

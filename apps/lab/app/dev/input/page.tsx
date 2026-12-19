@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import { CheckCircle2, RefreshCw, Type } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import CodeSnippet from "@/components/CodeSnippet";
 import DiffHighlighter from "@/components/DiffHighlighter";
-import { Type, Sparkles, CheckCircle2, RefreshCw } from "lucide-react";
 
 export default function InputPage() {
   const [rawText, setRawText] = useState("ሐኪሙ ኀይሉ ትላንትና ሠላምታ ሰጥቶን ወደ ት/ቤት ሄደ።");

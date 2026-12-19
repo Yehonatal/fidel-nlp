@@ -1,10 +1,10 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { ChevronRight } from "lucide-react";
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import OnboardingWizard from "@/components/onboarding-wizard";
 import QuickStartClient from "@/components/quick-start-client";
-import { ChevronRight } from "lucide-react";
 
 interface ApiKey {
   id: string;
